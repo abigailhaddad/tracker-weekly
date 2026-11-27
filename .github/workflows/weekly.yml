@@ -1,0 +1,58 @@
+# Builds one tracker issue's weekly email (Jones Act, Paperwork Reduction Act). Manual only for now: no schedule
+# until the drafts are approved.
+#
+# Secrets: BUTTONDOWN_API_KEY (only for mode draft/send). No LLM is used anywhere.
+# Mode dry-run (default) writes the email to out/ and uploads it as a run artifact; nothing goes to Buttondown.
+# A quiet week (nothing happened) writes only out/<week>_<issue>.json and sends nothing in any mode.
+name: Weekly tracker topics
+
+on:
+  workflow_dispatch:
+    inputs:
+      issues:
+        description: "Comma-separated tracker slugs"
+        default: "jones_act,pra"
+      week:
+        description: "Monday the week starts (blank = last full week)"
+        required: false
+      mode:
+        description: "dry-run writes files only; draft saves Buttondown drafts; send emails subscribers"
+        type: choice
+        options: [dry-run, draft, send]
+        default: dry-run
+
+permissions:
+  contents: read
+
+jobs:
+  week:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      BUTTONDOWN_API_KEY: ${{ secrets.BUTTONDOWN_API_KEY }}
+      PYTHONUNBUFFERED: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e ".[test]"
+      - run: pytest -q
+      - name: Build the week
+        run: |
+          set -o pipefail
+          IFS=',' read -ra ISSUES <<< "${{ inputs.issues }}"
+          for issue in "${ISSUES[@]}"; do
+            ARGS=(--issue "$issue" --mode "${{ inputs.mode }}" --out out)
+            if [ -n "${{ inputs.week }}" ]; then ARGS+=(--week "${{ inputs.week }}"); fi
+            tracker-weekly "${ARGS[@]}" 2> >(tee -a out-stderr.log >&2)
+          done
+      - name: Keep the emails and log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tracker-weekly-${{ github.run_id }}
+          path: |
+            out/
+            out-stderr.log
+          retention-days: 90

@@ -1,0 +1,1901 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<billStatus>
+  <version>3.0.0</version>
+  <bill>
+    <number>5526</number>
+    <updateDate>2026-11-20T13:50:25Z</updateDate>
+    <updateDateIncludingText>2026-11-20T13:50:25Z</updateDateIncludingText>
+    <originChamber>Senate</originChamber>
+    <originChamberCode>S</originChamberCode>
+    <type>S</type>
+    <introducedDate>2026-09-24</introducedDate>
+    <congress>119</congress>
+    <legislationUrl>https://www.congress.gov/bill/119th-congress/senate-bill/5526</legislationUrl>
+    <committees>
+      <item>
+        <systemCode>ssaf00</systemCode>
+        <name>Agriculture, Nutrition, and Forestry Committee</name>
+        <chamber>Senate</chamber>
+        <type>Standing</type>
+        <activities>
+          <item>
+            <name>Reported Original Measure</name>
+            <date>2026-09-24T17:44:39Z</date>
+          </item>
+        </activities>
+      </item>
+    </committees>
+    <relatedBills>
+      <item>
+        <title>LABEL Act</title>
+        <congress>119</congress>
+        <number>10580</number>
+        <type>HR</type>
+        <latestAction>
+          <actionDate>2026-09-24</actionDate>
+          <text>Referred to the House Committee on Agriculture.</text>
+        </latestAction>
+        <relationshipDetails>
+          <item>
+            <type>Related bill</type>
+            <identifiedBy>CRS</identifiedBy>
+          </item>
+        </relationshipDetails>
+      </item>
+      <item>
+        <title>A bill to direct the Secretary of Agriculture to improve safety standards for wildland firefighters.</title>
+        <congress>119</congress>
+        <number>5439</number>
+        <type>S</type>
+        <latestAction>
+          <actionDate>2026-09-17</actionDate>
+          <text>Read twice and referred to the Committee on Agriculture, Nutrition, and Forestry.</text>
+        </latestAction>
+        <relationshipDetails>
+          <item>
+            <type>Related bill</type>
+            <identifiedBy>CRS</identifiedBy>
+          </item>
+        </relationshipDetails>
+      </item>
+      <item>
+        <title>Farm, Food, and National Security Act of 2026</title>
+        <congress>119</congress>
+        <number>7567</number>
+        <type>HR</type>
+        <latestAction>
+          <actionDate>2026-05-19</actionDate>
+          <text>Received in the Senate.</text>
+        </latestAction>
+        <relationshipDetails>
+          <item>
+            <type>Related bill</type>
+            <identifiedBy>CRS</identifiedBy>
+          </item>
+        </relationshipDetails>
+      </item>
+      <item>
+        <title>AG VETS Act</title>
+        <congress>119</congress>
+        <number>1230</number>
+        <type>HR</type>
+        <latestAction>
+          <actionDate>2025-12-19</actionDate>
+          <text>Referred to the Subcommittee on Economic Opportunity.</text>
+        </latestAction>
+        <relationshipDetails>
+          <item>
+            <type>Related bill</type>
+            <identifiedBy>CRS</identifiedBy>
+          </item>
+        </relationshipDetails>
+      </item>
+      <item>
+        <title>Rural Water System Disaster Preparedness and Assistance Act</title>
+        <congress>119</congress>
+        <number>1019</number>
+        <type>S</type>
+        <latestAction>
+          <actionDate>2025-03-13</actionDate>
+          <text>Read twice and referred to the Committee on Agriculture, Nutrition, and Forestry.</text>
+        </latestAction>
+        <relationshipDetails>
+          <item>
+            <type>Related bill</type>
+            <identifiedBy>CRS</identifiedBy>
+          </item>
+        </relationshipDetails>
+      </item>
+      <item>
+        <title>Mid-South Oilseed Double Cropping Study Act of 2025</title>
+        <congress>119</congress>
+        <number>2395</number>
+        <type>S</type>
+        <latestAction>
+          <actionDate>2025-07-23</actionDate>
+          <text>Read twice and referred to the Committee on Agriculture, Nutrition, and Forestry.</text>
+        </latestAction>
+        <relationshipDetails>
+          <item>
+            <type>Related bill</type>
+            <identifiedBy>CRS</identifiedBy>
+          </item>
+        </relationshipDetails>
+      </item>
+      <item>
+        <title>Rural Hospital Revitalization Act of 2026</title>
+        <congress>119</congress>
+        <number>9005</number>
+        <type>HR</type>
+        <latestAction>
+          <actionDate>2026-05-21</actionDate>
+          <text>Referred to the House Committee on Agriculture.</text>
+        </latestAction>
+        <relationshipDetails>
+          <item>
+            <type>Related bill</type>
+            <identifiedBy>CRS</identifiedBy>
+          </item>
+        </relationshipDetails>
+      </item>
+      <item>
+        <title>Rural Hospital Revitalization Act of 2026</title>
+        <congress>119</congress>
+        <number>4141</number>
+        <type>S</type>
+        <latestAction>
+          <actionDate>2026-03-19</actionDate>
+          <text>Read twice and referred to the Committee on Agriculture, Nutrition, and Forestry.</text>
+        </latestAction>
+        <relationshipDetails>
+          <item>
+            <type>Related bill</type>
+            <identifiedBy>CRS</identifiedBy>
+          </item>
+        </relationshipDetails>
+      </item>
+      <item>
+        <title>Civilian Conservation Center Enhancement Act of 2025</title>
+        <congress>119</congress>
+        <number>1788</number>
+        <type>S</type>
+        <latestAction>
+          <actionDate>2025-05-15</actionDate>
+          <text>Read twice and referred to the Committee on Agriculture, Nutrition, and Forestry.</text>
+        </latestAction>
+        <relationshipDetails>
+          <item>
+            <type>Related bill</type>
+            <identifiedBy>CRS</identifiedBy>
+          </item>
+        </relationshipDetails>
+      </item>
+      <item>
+        <title>Healthy H2O Act</title>
+        <congress>119</congress>
+        <number>2436</number>
+        <type>S</type>
+        <latestAction>
+          <actionDate>2025-07-24</actionDate>
+          <text>Read twice and referred to the Committee on Agriculture, Nutrition, and Forestry.</text>
+        </latestAction>
+        <relationshipDetails>
+          <item>
+            <type>Related bill</type>
+            <identifiedBy>CRS</identifiedBy>
+          </item>
+        </relationshipDetails>
+      </item>
+      <item>
+        <title>LAST ACRE Act of 2025</title>
+        <congress>119</congress>
+        <number>1617</number>
+        <type>S</type>
+        <latestAction>
+          <actionDate>2025-05-06</actionDate>
+          <text>Read twice and referred to the Committee on Agriculture, Nutrition, and Forestry.</text>
+        </latestAction>
+        <relationshipDetails>
+          <item>
+            <type>Related bill</type>
+            <identifiedBy>CRS</identifiedBy>
+          </item>
+        </relationshipDetails>
+      </item>
+      <item>
+        <title>Fertilizer Transparency Act of 2026</title>
+        <congress>119</congress>
+        <number>8104</number>
+        <type>HR</type>
+        <latestAction>
+          <actionDate>2026-03-26</actionDate>
+          <text>Referred to the House Committee on Agriculture.</text>
+        </latestAction>
+        <relationshipDetails>
+          <item>
+            <type>Related bill</type>
+            <identifiedBy>CRS</identifiedBy>
+          </item>
+        </relationshipDetails>
+      </item>
+      <item>
+        <title>Fertilizer Transparency Act of 2026</title>
+        <congress>119</congress>
+        <number>4152</number>
+        <type>S</type>
+        <latestAction>
+          <actionDate>2026-03-19</actionDate>
+          <text>Read twice and referred to the Committee on Agriculture, Nutrition, and Forestry. (text: CR S1369-1370)</text>
+        </latestAction>
+        <relationshipDetails>
+          <item>
+            <type>Related bill</type>
+            <identifiedBy>CRS</identifiedBy>
+          </item>
+        </relationshipDetails>
+      </item>
+      <item>
+        <title>Ensuring Disaster Recovery and Resilience for Specialty Crops Act</title>
+        <congress>119</congress>
+        <number>4661</number>
+        <type>S</type>
+        <latestAction>
+          <actionDate>2026-06-02</actionDate>
+          <text>Read twice and referred to the Committee on Agriculture, Nutrition, and Forestry.</text>
+        </latestAction>
+        <relationshipDetails>
+          <item>
+            <type>Related bill</type>
+            <identifiedBy>CRS</identifiedBy>
+          </item>
+        </relationshipDetails>
+      </item>
+      <item>
+        <title>Civilian Conservation Center Enhancement Act of 2025</title>
+        <congress>119</congress>
+        <number>3465</number>
+        <type>HR</type>
+        <latestAction>
+          <actionDate>2025-05-15</actionDate>
+          <text>Referred to the Committee on Natural Resources, and in addition to the Committees on Education and Workforce, and Agriculture, for a period to be subsequently determined by the Speaker, in each case for consideration of such provisions as fall within the jurisdiction of the committee concerned.</text>
+        </latestAction>
+        <relationshipDetails>
+          <item>
+            <type>Related bill</type>
+            <identifiedBy>CRS</identifiedBy>
+          </item>
+        </relationshipDetails>
+      </item>
+      <item>
+        <title>Forest Conservation Easement Program Act of 2025</title>
+        <congress>119</congress>
+        <number>1050</number>
+        <type>S</type>
+        <latestAction>
+          <actionDate>2025-03-13</actionDate>
+          <text>Read twice and referred to the Committee on Agriculture, Nutrition, and Forestry.</text>
+        </latestAction>
+        <relationshipDetails>
+          <item>
+            <type>Related bill</type>
+            <identifiedBy>CRS</identifiedBy>
+          </item>
+        </relationshipDetails>
+      </item>
+      <item>
+        <title>Collaborative Forest Landscape Restoration Program Reauthorization Act of 2025</title>
+        <congress>119</congress>
+        <number>3361</number>
+        <type>HR</type>
+        <latestAction>
+          <actionDate>2025-05-13</actionDate>
+          <text>Referred to the Committee on Agriculture, and in addition to the Committee on Natural Resources, for a period to be subsequently determined by the Speaker, in each case for consideration of such provisions as fall within the jurisdiction of the committee concerned.</text>
+        </latestAction>
+        <relationshipDetails>
+          <item>
+            <type>Related bill</type>
+            <identifiedBy>CRS</identifiedBy>
+          </item>
+        </relationshipDetails>
+      </item>
+      <item>
+        <title>Collaborative Forest Landscape Restoration Program Reauthorization Act of 2025</title>
+        <congress>119</congress>
+        <number>1662</number>
+        <type>S</type>
+        <latestAction>
+          <actionDate>2025-05-07</actionDate>
+          <text>Read twice and referred to the Committee on Agriculture, Nutrition, and Forestry.</text>
+        </latestAction>
+        <relationshipDetails>
+          <item>
+            <type>Related bill</type>
+            <identifiedBy>CRS</identifiedBy>
+          </item>
+        </relationshipDetails>
+      </item>
+      <item>
+        <title>United States Grain Standards Reauthorization Act of 2025</title>
+        <congress>119</congress>
+        <number>4550</number>
+        <type>HR</type>
+        <latestAction>
+          <actionDate>2025-11-04</actionDate>
+          <text>Placed on Senate Legislative Calendar under General Orders. Calendar No. 263.</text>
+        </latestAction>
+        <relationshipDetails>
+          <item>
+            <type>Related bill</type>
+            <identifiedBy>CRS</identifiedBy>
+          </item>
+        </relationshipDetails>
+      </item>
+      <item>
+        <title>CFTC Whistleblower Protection and Program Improvement Act of 2026</title>
+        <congress>119</congress>
+        <number>5161</number>
+        <type>S</type>
+        <latestAction>
+          <actionDate>2026-07-29</actionDate>
+          <text>Read twice and referred to the Committee on Agriculture, Nutrition, and Forestry.</text>
+        </latestAction>
+        <relationshipDetails>
+          <item>
+            <type>Related bill</type>
+            <identifiedBy>CRS</identifiedBy>
+          </item>
+        </relationshipDetails>
+      </item>
+      <item>
+        <title>Increased TSP Access Act of 2025</title>
+        <congress>119</congress>
+        <number>1150</number>
+        <type>S</type>
+        <latestAction>
+          <actionDate>2025-03-26</actionDate>
+          <text>Read twice and referred to the Committee on Agriculture, Nutrition, and Forestry.</text>
+        </latestAction>
+        <relationshipDetails>
+          <item>
+            <type>Related bill</type>
+            <identifiedBy>CRS</identifiedBy>
+          </item>
+        </relationshipDetails>
+      </item>
+      <item>
+        <title>Nationwide Consumer and Fuel Retailer Choice Act of 2025</title>
+        <congress>119</congress>
+        <number>593</number>
+        <type>S</type>
+        <latestAction>
+          <actionDate>2025-02-13</actionDate>
+          <text>Read twice and referred to the Committee on Environment and Public Works.</text>
+        </latestAction>
+        <relationshipDetails>
+          <item>
+            <type>Related bill</type>
+            <identifiedBy>CRS</identifiedBy>
+          </item>
+        </relationshipDetails>
+      </item>
+      <item>
+        <title>Colonel Gary LaGrange AgVets Act of 2026</title>
+        <congress>119</congress>
+        <number>5218</number>
+        <type>S</type>
+        <latestAction>
+          <actionDate>2026-08-03</actionDate>
+          <text>Read twice and referred to the Committee on Agriculture, Nutrition, and Forestry.</text>
+        </latestAction>
+        <relationshipDetails>
+          <item>
+            <type>Related bill</type>
+            <identifiedBy>CRS</identifiedBy>
+          </item>
+        </relationshipDetails>
+      </item>
+      <item>
+        <title>Farmers First Act of 2025</title>
+        <congress>119</congress>
+        <number>2282</number>
+        <type>S</type>
+        <latestAction>
+          <actionDate>2025-07-15</actionDate>
+          <text>Read twice and referred to the Committee on Agriculture, Nutrition, and Forestry.</text>
+        </latestAction>
+        <relationshipDetails>
+          <item>
+            <type>Related bill</type>
+            <identifiedBy>CRS</identifiedBy>
+          </item>
+        </relationshipDetails>
+      </item>
+      <item>
+        <title>To amend the Clean Air Act with respect to the ethanol waiver for Reid Vapor Pressure under that Act, and for other purposes.</title>
+        <congress>119</congress>
+        <number>1346</number>
+        <type>HR</type>
+        <latestAction>
+          <actionDate>2026-05-14</actionDate>
+          <text>Received in the Senate and Read twice and referred to the Committee on Environment and Public Works.</text>
+        </latestAction>
+        <relationshipDetails>
+          <item>
+            <type>Related bill</type>
+            <identifiedBy>CRS</identifiedBy>
+          </item>
+        </relationshipDetails>
+      </item>
+      <item>
+        <title>Farmer to Farmer Education Act of 2026</title>
+        <congress>119</congress>
+        <number>8533</number>
+        <type>HR</type>
+        <latestAction>
+          <actionDate>2026-04-27</actionDate>
+          <text>Referred to the House Committee on Agriculture.</text>
+        </latestAction>
+        <relationshipDetails>
+          <item>
+            <type>Related bill</type>
+            <identifiedBy>CRS</identifiedBy>
+          </item>
+        </relationshipDetails>
+      </item>
+      <item>
+        <title>Farmer to Farmer Education Act of 2025</title>
+        <congress>119</congress>
+        <number>1769</number>
+        <type>S</type>
+        <latestAction>
+          <actionDate>2025-05-14</actionDate>
+          <text>Read twice and referred to the Committee on Agriculture, Nutrition, and Forestry.</text>
+        </latestAction>
+        <relationshipDetails>
+          <item>
+            <type>Related bill</type>
+            <identifiedBy>CRS</identifiedBy>
+          </item>
+        </relationshipDetails>
+      </item>
+      <item>
+        <title>Assistance for Rural Water Systems Act of 2025</title>
+        <congress>119</congress>
+        <number>783</number>
+        <type>S</type>
+        <latestAction>
+          <actionDate>2025-02-27</actionDate>
+          <text>Read twice and referred to the Committee on Agriculture, Nutrition, and Forestry.</text>
+        </latestAction>
+        <relationshipDetails>
+          <item>
+            <type>Related bill</type>
+            <identifiedBy>CRS</identifiedBy>
+          </item>
+        </relationshipDetails>
+      </item>
+      <item>
+        <title>Risk-based Oversight for Integrity Act</title>
+        <congress>119</congress>
+        <number>4904</number>
+        <type>S</type>
+        <latestAction>
+          <actionDate>2026-06-24</actionDate>
+          <text>Read twice and referred to the Committee on Agriculture, Nutrition, and Forestry.</text>
+        </latestAction>
+        <relationshipDetails>
+          <item>
+            <type>Related bill</type>
+            <identifiedBy>CRS</identifiedBy>
+          </item>
+        </relationshipDetails>
+      </item>
+      <item>
+        <title>Promoting Precision Agriculture Act</title>
+        <congress>119</congress>
+        <number>1985</number>
+        <type>HR</type>
+        <latestAction>
+          <actionDate>2025-03-28</actionDate>
+          <text>Referred to the Subcommittee on Commodity Markets, Digital Assets, and Rural Development.</text>
+        </latestAction>
+        <relationshipDetails>
+          <item>
+            <type>Related bill</type>
+            <identifiedBy>CRS</identifiedBy>
+          </item>
+        </relationshipDetails>
+      </item>
+      <item>
+        <title>Assistance for Rural Water Systems Act of 2026</title>
+        <congress>119</congress>
+        <number>7530</number>
+        <type>HR</type>
+        <latestAction>
+          <actionDate>2026-03-20</actionDate>
+          <text>Referred to the Subcommittee on Commodity Markets, Digital Assets, and Rural Development.</text>
+        </latestAction>
+        <relationshipDetails>
+          <item>
+            <type>Related bill</type>
+            <identifiedBy>CRS</identifiedBy>
+          </item>
+        </relationshipDetails>
+      </item>
+      <item>
+        <title>To require the Secretary of Agriculture to release a reversionary interest in certain land in the Black River State Forest in Millston, Wisconsin, and for other purposes.</title>
+        <congress>119</congress>
+        <number>5866</number>
+        <type>HR</type>
+        <latestAction>
+          <actionDate>2025-12-02</actionDate>
+          <text>Referred to the Subcommittee on Forestry and Horticulture.</text>
+        </latestAction>
+        <relationshipDetails>
+          <item>
+            <type>Related bill</type>
+            <identifiedBy>CRS</identifiedBy>
+          </item>
+        </relationshipDetails>
+      </item>
+      <item>
+        <title>Healthy H2O Act</title>
+        <congress>119</congress>
+        <number>4721</number>
+        <type>HR</type>
+        <latestAction>
+          <actionDate>2025-07-23</actionDate>
+          <text>Referred to the House Committee on Agriculture.</text>
+        </latestAction>
+        <relationshipDetails>
+          <item>
+            <type>Related bill</type>
+            <identifiedBy>CRS</identifiedBy>
+          </item>
+        </relationshipDetails>
+      </item>
+      <item>
+        <title>Promoting Precision Agriculture Act of 2025</title>
+        <congress>119</congress>
+        <number>507</number>
+        <type>S</type>
+        <latestAction>
+          <actionDate>2025-02-11</actionDate>
+          <text>Read twice and referred to the Committee on Agriculture, Nutrition, and Forestry. (text: CR S861-862)</text>
+        </latestAction>
+        <relationshipDetails>
+          <item>
+            <type>Related bill</type>
+            <identifiedBy>CRS</identifiedBy>
+          </item>
+        </relationshipDetails>
+      </item>
+      <item>
+        <title>Fair Milk Pricing for Farmers Act</title>
+        <congress>119</congress>
+        <number>295</number>
+        <type>HR</type>
+        <latestAction>
+          <actionDate>2025-02-14</actionDate>
+          <text>Referred to the Subcommittee on General Farm Commodities, Risk Management, and Credit.</text>
+        </latestAction>
+        <relationshipDetails>
+          <item>
+            <type>Related bill</type>
+            <identifiedBy>CRS</identifiedBy>
+          </item>
+        </relationshipDetails>
+      </item>
+      <item>
+        <title>Streamlining Conservation Practice Standards Act of 2025</title>
+        <congress>119</congress>
+        <number>1729</number>
+        <type>S</type>
+        <latestAction>
+          <actionDate>2025-05-13</actionDate>
+          <text>Read twice and referred to the Committee on Agriculture, Nutrition, and Forestry.</text>
+        </latestAction>
+        <relationshipDetails>
+          <item>
+            <type>Related bill</type>
+            <identifiedBy>CRS</identifiedBy>
+          </item>
+        </relationshipDetails>
+      </item>
+      <item>
+        <title>Connecting Rural Stakeholders Act</title>
+        <congress>119</congress>
+        <number>10997</number>
+        <type>HR</type>
+        <latestAction>
+          <actionDate>2026-11-11</actionDate>
+          <text>Referred to the House Committee on Agriculture.</text>
+        </latestAction>
+        <relationshipDetails>
+          <item>
+            <type>Related bill</type>
+            <identifiedBy>CRS</identifiedBy>
+          </item>
+        </relationshipDetails>
+      </item>
+      <item>
+        <title>Rural Borrowing Improvement Act</title>
+        <congress>119</congress>
+        <number>10995</number>
+        <type>HR</type>
+        <latestAction>
+          <actionDate>2026-11-11</actionDate>
+          <text>Referred to the House Committee on Agriculture.</text>
+        </latestAction>
+        <relationshipDetails>
+          <item>
+            <type>Related bill</type>
+            <identifiedBy>CRS</identifiedBy>
+          </item>
+        </relationshipDetails>
+      </item>
+      <item>
+        <title>Streamlining Government Programs for Rural Businesses Act</title>
+        <congress>119</congress>
+        <number>10996</number>
+        <type>HR</type>
+        <latestAction>
+          <actionDate>2026-11-11</actionDate>
+          <text>Referred to the House Committee on Agriculture.</text>
+        </latestAction>
+        <relationshipDetails>
+          <item>
+            <type>Related bill</type>
+            <identifiedBy>CRS</identifiedBy>
+          </item>
+        </relationshipDetails>
+      </item>
+      <item>
+        <title>American Beef Labeling Act of 2025</title>
+        <congress>119</congress>
+        <number>421</number>
+        <type>S</type>
+        <latestAction>
+          <actionDate>2025-02-05</actionDate>
+          <text>Read twice and referred to the Committee on Agriculture, Nutrition, and Forestry. (text: CR S668)</text>
+        </latestAction>
+        <relationshipDetails>
+          <item>
+            <type>Related bill</type>
+            <identifiedBy>CRS</identifiedBy>
+          </item>
+        </relationshipDetails>
+      </item>
+      <item>
+        <title>Expanding Local Meat Processing Act of 2025</title>
+        <congress>119</congress>
+        <number>782</number>
+        <type>S</type>
+        <latestAction>
+          <actionDate>2025-02-27</actionDate>
+          <text>Read twice and referred to the Committee on Agriculture, Nutrition, and Forestry.</text>
+        </latestAction>
+        <relationshipDetails>
+          <item>
+            <type>Related bill</type>
+            <identifiedBy>CRS</identifiedBy>
+          </item>
+        </relationshipDetails>
+      </item>
+      <item>
+        <title>Fishing Industry Credit Enhancement Act of 2025</title>
+        <congress>119</congress>
+        <number>1217</number>
+        <type>S</type>
+        <latestAction>
+          <actionDate>2025-03-31</actionDate>
+          <text>Read twice and referred to the Committee on Agriculture, Nutrition, and Forestry.</text>
+        </latestAction>
+        <relationshipDetails>
+          <item>
+            <type>Related bill</type>
+            <identifiedBy>CRS</identifiedBy>
+          </item>
+        </relationshipDetails>
+      </item>
+      <item>
+        <title>Farmers First Act of 2025</title>
+        <congress>119</congress>
+        <number>4400</number>
+        <type>HR</type>
+        <latestAction>
+          <actionDate>2025-07-15</actionDate>
+          <text>Referred to the House Committee on Agriculture.</text>
+        </latestAction>
+        <relationshipDetails>
+          <item>
+            <type>Related bill</type>
+            <identifiedBy>CRS</identifiedBy>
+          </item>
+        </relationshipDetails>
+      </item>
+      <item>
+        <title>CURD Act</title>
+        <congress>119</congress>
+        <number>184</number>
+        <type>S</type>
+        <latestAction>
+          <actionDate>2025-01-22</actionDate>
+          <text>Read twice and referred to the Committee on Health, Education, Labor, and Pensions.</text>
+        </latestAction>
+        <relationshipDetails>
+          <item>
+            <type>Related bill</type>
+            <identifiedBy>CRS</identifiedBy>
+          </item>
+        </relationshipDetails>
+      </item>
+      <item>
+        <title>A bill to release a Federal reversionary interest and convey mineral interests in Chester County, Tennessee, and for other purposes.</title>
+        <congress>119</congress>
+        <number>277</number>
+        <type>S</type>
+        <latestAction>
+          <actionDate>2025-10-27</actionDate>
+          <text>Placed on Senate Legislative Calendar under General Orders. Calendar No. 207.</text>
+        </latestAction>
+        <relationshipDetails>
+          <item>
+            <type>Related bill</type>
+            <identifiedBy>CRS</identifiedBy>
+          </item>
+        </relationshipDetails>
+      </item>
+      <item>
+        <title>A bill to amend the Act of June 22, 1948.</title>
+        <congress>119</congress>
+        <number>638</number>
+        <type>S</type>
+        <latestAction>
+          <actionDate>2025-10-27</actionDate>
+          <text>Placed on Senate Legislative Calendar under General Orders. Calendar No. 208.</text>
+        </latestAction>
+        <relationshipDetails>
+          <item>
+            <type>Related bill</type>
+            <identifiedBy>CRS</identifiedBy>
+          </item>
+        </relationshipDetails>
+      </item>
+      <item>
+        <title>Innovative FEED Act of 2025</title>
+        <congress>119</congress>
+        <number>2203</number>
+        <type>HR</type>
+        <latestAction>
+          <actionDate>2025-03-18</actionDate>
+          <text>Referred to the House Committee on Energy and Commerce.</text>
+        </latestAction>
+        <relationshipDetails>
+          <item>
+            <type>Related bill</type>
+            <identifiedBy>CRS</identifiedBy>
+          </item>
+        </relationshipDetails>
+      </item>
+      <item>
+        <title>A bill to require the Secretary of Agriculture to release a reversionary interest in certain land in the Black River State Forest in Millston, Wisconsin, and for other purposes.</title>
+        <congress>119</congress>
+        <number>1262</number>
+        <type>S</type>
+        <latestAction>
+          <actionDate>2025-10-27</actionDate>
+          <text>Placed on Senate Legislative Calendar under General Orders. Calendar No. 209.</text>
+        </latestAction>
+        <relationshipDetails>
+          <item>
+            <type>Related bill</type>
+            <identifiedBy>CRS</identifiedBy>
+          </item>
+        </relationshipDetails>
+      </item>
+      <item>
+        <title>To modify the boundaries of the Talladega National Forest, and for other purposes.</title>
+        <congress>119</congress>
+        <number>2740</number>
+        <type>HR</type>
+        <latestAction>
+          <actionDate>2025-04-08</actionDate>
+          <text>Referred to the House Committee on Agriculture.</text>
+        </latestAction>
+        <relationshipDetails>
+          <item>
+            <type>Related bill</type>
+            <identifiedBy>CRS</identifiedBy>
+          </item>
+        </relationshipDetails>
+      </item>
+      <item>
+        <title>A bill to modify the boundaries of the Talladega National Forest, and for other purposes.</title>
+        <congress>119</congress>
+        <number>1350</number>
+        <type>S</type>
+        <latestAction>
+          <actionDate>2025-10-27</actionDate>
+          <text>Placed on Senate Legislative Calendar under General Orders. Calendar No. 210.</text>
+        </latestAction>
+        <relationshipDetails>
+          <item>
+            <type>Related bill</type>
+            <identifiedBy>CRS</identifiedBy>
+          </item>
+        </relationshipDetails>
+      </item>
+      <item>
+        <title>To require the Secretary of Agriculture to convey a parcel of property of the Forest Service to Perry County, Arkansas, and for other purposes.</title>
+        <congress>119</congress>
+        <number>3187</number>
+        <type>HR</type>
+        <latestAction>
+          <actionDate>2025-12-16</actionDate>
+          <text>Received in the Senate. Read twice. Placed on Senate Legislative Calendar under General Orders. Calendar No. 295.</text>
+        </latestAction>
+        <relationshipDetails>
+          <item>
+            <type>Related bill</type>
+            <identifiedBy>CRS</identifiedBy>
+          </item>
+        </relationshipDetails>
+      </item>
+      <item>
+        <title>LAST ACRE Act of 2025</title>
+        <congress>119</congress>
+        <number>3212</number>
+        <type>HR</type>
+        <latestAction>
+          <actionDate>2025-05-06</actionDate>
+          <text>Referred to the Committee on Agriculture, and in addition to the Committee on Energy and Commerce, for a period to be subsequently determined by the Speaker, in each case for consideration of such provisions as fall within the jurisdiction of the committee concerned.</text>
+        </latestAction>
+        <relationshipDetails>
+          <item>
+            <type>Related bill</type>
+            <identifiedBy>CRS</identifiedBy>
+          </item>
+        </relationshipDetails>
+      </item>
+      <item>
+        <title>Virginia Wilderness Additions Act of 2025</title>
+        <congress>119</congress>
+        <number>1680</number>
+        <type>S</type>
+        <latestAction>
+          <actionDate>2025-10-27</actionDate>
+          <text>Placed on Senate Legislative Calendar under General Orders. Calendar No. 213.</text>
+        </latestAction>
+        <relationshipDetails>
+          <item>
+            <type>Related bill</type>
+            <identifiedBy>CRS</identifiedBy>
+          </item>
+        </relationshipDetails>
+      </item>
+      <item>
+        <title>Stratton Ridge Air Force Memorial Act</title>
+        <congress>119</congress>
+        <number>1876</number>
+        <type>S</type>
+        <latestAction>
+          <actionDate>2025-10-27</actionDate>
+          <text>Placed on Senate Legislative Calendar under General Orders. Calendar No. 215.</text>
+        </latestAction>
+        <relationshipDetails>
+          <item>
+            <type>Related bill</type>
+            <identifiedBy>CRS</identifiedBy>
+          </item>
+        </relationshipDetails>
+      </item>
+      <item>
+        <title>Innovative FEED Act of 2025</title>
+        <congress>119</congress>
+        <number>1906</number>
+        <type>S</type>
+        <latestAction>
+          <actionDate>2025-05-22</actionDate>
+          <text>Read twice and referred to the Committee on Agriculture, Nutrition, and Forestry.</text>
+        </latestAction>
+        <relationshipDetails>
+          <item>
+            <type>Related bill</type>
+            <identifiedBy>CRS</identifiedBy>
+          </item>
+        </relationshipDetails>
+      </item>
+      <item>
+        <title>Stratton Ridge Air Force Memorial Act</title>
+        <congress>119</congress>
+        <number>3584</number>
+        <type>HR</type>
+        <latestAction>
+          <actionDate>2025-05-23</actionDate>
+          <text>Referred to the House Committee on Agriculture.</text>
+        </latestAction>
+        <relationshipDetails>
+          <item>
+            <type>Related bill</type>
+            <identifiedBy>CRS</identifiedBy>
+          </item>
+        </relationshipDetails>
+      </item>
+      <item>
+        <title>A bill to direct the Secretary of Agriculture to convey certain National Forest System land located in Franklin County, Mississippi, and for other purposes.</title>
+        <congress>119</congress>
+        <number>2440</number>
+        <type>S</type>
+        <latestAction>
+          <actionDate>2025-10-27</actionDate>
+          <text>Placed on Senate Legislative Calendar under General Orders. Calendar No. 216.</text>
+        </latestAction>
+        <relationshipDetails>
+          <item>
+            <type>Related bill</type>
+            <identifiedBy>CRS</identifiedBy>
+          </item>
+        </relationshipDetails>
+      </item>
+      <item>
+        <title>Fertilizer Research Act of 2025</title>
+        <congress>119</congress>
+        <number>2808</number>
+        <type>S</type>
+        <latestAction>
+          <actionDate>2025-09-16</actionDate>
+          <text>Read twice and referred to the Committee on Agriculture, Nutrition, and Forestry.</text>
+        </latestAction>
+        <relationshipDetails>
+          <item>
+            <type>Related bill</type>
+            <identifiedBy>CRS</identifiedBy>
+          </item>
+        </relationshipDetails>
+      </item>
+      <item>
+        <title>Community College Agriculture Advancement Act of 2025</title>
+        <congress>119</congress>
+        <number>5468</number>
+        <type>HR</type>
+        <latestAction>
+          <actionDate>2025-12-02</actionDate>
+          <text>Referred to the Subcommittee on Conservation, Research, and Biotechnology.</text>
+        </latestAction>
+        <relationshipDetails>
+          <item>
+            <type>Related bill</type>
+            <identifiedBy>CRS</identifiedBy>
+          </item>
+        </relationshipDetails>
+      </item>
+      <item>
+        <title>An original bill to require the Secretary of Agriculture to convey a parcel of property of the Forest Service to Perry County, Arkansas, and for other purposes.</title>
+        <congress>119</congress>
+        <number>3095</number>
+        <type>S</type>
+        <latestAction>
+          <actionDate>2025-11-03</actionDate>
+          <text>Placed on Senate Legislative Calendar under General Orders. Calendar No. 259.</text>
+        </latestAction>
+        <relationshipDetails>
+          <item>
+            <type>Related bill</type>
+            <identifiedBy>CRS</identifiedBy>
+          </item>
+        </relationshipDetails>
+      </item>
+      <item>
+        <title>Increasing Tribal Input on Nutrition Act of 2025</title>
+        <congress>119</congress>
+        <number>3236</number>
+        <type>S</type>
+        <latestAction>
+          <actionDate>2025-11-20</actionDate>
+          <text>Read twice and referred to the Committee on Agriculture, Nutrition, and Forestry.</text>
+        </latestAction>
+        <relationshipDetails>
+          <item>
+            <type>Related bill</type>
+            <identifiedBy>CRS</identifiedBy>
+          </item>
+        </relationshipDetails>
+      </item>
+      <item>
+        <title>Fertilizer Research Act of 2025</title>
+        <congress>119</congress>
+        <number>6192</number>
+        <type>HR</type>
+        <latestAction>
+          <actionDate>2026-01-13</actionDate>
+          <text>Referred to the Subcommittee on Forestry and Horticulture.</text>
+        </latestAction>
+        <relationshipDetails>
+          <item>
+            <type>Related bill</type>
+            <identifiedBy>CRS</identifiedBy>
+          </item>
+        </relationshipDetails>
+      </item>
+      <item>
+        <title>Community College Agriculture Advancement Act of 2026</title>
+        <congress>119</congress>
+        <number>4730</number>
+        <type>S</type>
+        <latestAction>
+          <actionDate>2026-06-10</actionDate>
+          <text>Read twice and referred to the Committee on Agriculture, Nutrition, and Forestry.</text>
+        </latestAction>
+        <relationshipDetails>
+          <item>
+            <type>Related bill</type>
+            <identifiedBy>CRS</identifiedBy>
+          </item>
+        </relationshipDetails>
+      </item>
+      <item>
+        <title>Increasing Tribal Input on Nutrition Act of 2026</title>
+        <congress>119</congress>
+        <number>9425</number>
+        <type>HR</type>
+        <latestAction>
+          <actionDate>2026-06-24</actionDate>
+          <text>Referred to the House Committee on Agriculture.</text>
+        </latestAction>
+        <relationshipDetails>
+          <item>
+            <type>Related bill</type>
+            <identifiedBy>CRS</identifiedBy>
+          </item>
+        </relationshipDetails>
+      </item>
+      <item>
+        <title>Opening Programs to Organic Farms Act</title>
+        <congress>119</congress>
+        <number>4951</number>
+        <type>S</type>
+        <latestAction>
+          <actionDate>2026-07-13</actionDate>
+          <text>Read twice and referred to the Committee on Agriculture, Nutrition, and Forestry.</text>
+        </latestAction>
+        <relationshipDetails>
+          <item>
+            <type>Related bill</type>
+            <identifiedBy>CRS</identifiedBy>
+          </item>
+        </relationshipDetails>
+      </item>
+      <item>
+        <title>Opening Programs to Organic Farms Act</title>
+        <congress>119</congress>
+        <number>9968</number>
+        <type>HR</type>
+        <latestAction>
+          <actionDate>2026-07-27</actionDate>
+          <text>Referred to the House Committee on Agriculture.</text>
+        </latestAction>
+        <relationshipDetails>
+          <item>
+            <type>Related bill</type>
+            <identifiedBy>CRS</identifiedBy>
+          </item>
+        </relationshipDetails>
+      </item>
+      <item>
+        <title>Lake Winnibigoshish Land Exchange Act of 2025</title>
+        <congress>119</congress>
+        <number>197</number>
+        <type>HR</type>
+        <latestAction>
+          <actionDate>2025-10-27</actionDate>
+          <text>Placed on Senate Legislative Calendar under General Orders. Calendar No. 218.</text>
+        </latestAction>
+        <relationshipDetails>
+          <item>
+            <type>Related bill</type>
+            <identifiedBy>CRS</identifiedBy>
+          </item>
+        </relationshipDetails>
+      </item>
+      <item>
+        <title>FIR Act</title>
+        <congress>119</congress>
+        <number>598</number>
+        <type>HR</type>
+        <latestAction>
+          <actionDate>2025-02-28</actionDate>
+          <text>Referred to the Subcommittee on Forestry and Horticulture.</text>
+        </latestAction>
+        <relationshipDetails>
+          <item>
+            <type>Related bill</type>
+            <identifiedBy>CRS</identifiedBy>
+          </item>
+        </relationshipDetails>
+      </item>
+      <item>
+        <title>Fair Milk Pricing for Farmers Act</title>
+        <congress>119</congress>
+        <number>581</number>
+        <type>S</type>
+        <latestAction>
+          <actionDate>2025-02-13</actionDate>
+          <text>Read twice and referred to the Committee on Agriculture, Nutrition, and Forestry.</text>
+        </latestAction>
+        <relationshipDetails>
+          <item>
+            <type>Related bill</type>
+            <identifiedBy>CRS</identifiedBy>
+          </item>
+        </relationshipDetails>
+      </item>
+      <item>
+        <title>CURD Act</title>
+        <congress>119</congress>
+        <number>1394</number>
+        <type>HR</type>
+        <latestAction>
+          <actionDate>2025-02-14</actionDate>
+          <text>Referred to the House Committee on Energy and Commerce.</text>
+        </latestAction>
+        <relationshipDetails>
+          <item>
+            <type>Related bill</type>
+            <identifiedBy>CRS</identifiedBy>
+          </item>
+        </relationshipDetails>
+      </item>
+      <item>
+        <title>Fresh Produce for Families Act of 2026</title>
+        <congress>119</congress>
+        <number>4841</number>
+        <type>S</type>
+        <latestAction>
+          <actionDate>2026-06-18</actionDate>
+          <text>Read twice and referred to the Committee on Agriculture, Nutrition, and Forestry.</text>
+        </latestAction>
+        <relationshipDetails>
+          <item>
+            <type>Related bill</type>
+            <identifiedBy>CRS</identifiedBy>
+          </item>
+        </relationshipDetails>
+      </item>
+      <item>
+        <title>U.S. Swine Health Improvement Plan Act of 2026</title>
+        <congress>119</congress>
+        <number>4893</number>
+        <type>S</type>
+        <latestAction>
+          <actionDate>2026-06-24</actionDate>
+          <text>Read twice and referred to the Committee on Agriculture, Nutrition, and Forestry.</text>
+        </latestAction>
+        <relationshipDetails>
+          <item>
+            <type>Related bill</type>
+            <identifiedBy>CRS</identifiedBy>
+          </item>
+        </relationshipDetails>
+      </item>
+      <item>
+        <title>Fishing Industry Credit Enhancement Act of 2025</title>
+        <congress>119</congress>
+        <number>2518</number>
+        <type>HR</type>
+        <latestAction>
+          <actionDate>2025-04-18</actionDate>
+          <text>Referred to the Subcommittee on General Farm Commodities, Risk Management, and Credit.</text>
+        </latestAction>
+        <relationshipDetails>
+          <item>
+            <type>Related bill</type>
+            <identifiedBy>CRS</identifiedBy>
+          </item>
+        </relationshipDetails>
+      </item>
+      <item>
+        <title>Benton MacKaye National Scenic Trail Feasibility Study Act of 2026</title>
+        <congress>119</congress>
+        <number>2768</number>
+        <type>HR</type>
+        <latestAction>
+          <actionDate>2026-06-03</actionDate>
+          <text>Received in the Senate. Read twice. Placed on Senate Legislative Calendar under General Orders. Calendar No. 426.</text>
+        </latestAction>
+        <relationshipDetails>
+          <item>
+            <type>Related bill</type>
+            <identifiedBy>CRS</identifiedBy>
+          </item>
+        </relationshipDetails>
+      </item>
+      <item>
+        <title>Promoting Access to Local Agriculture Act of 2026</title>
+        <congress>119</congress>
+        <number>8424</number>
+        <type>HR</type>
+        <latestAction>
+          <actionDate>2026-04-21</actionDate>
+          <text>Referred to the Committee on Agriculture, and in addition to the Committee on Education and Workforce, for a period to be subsequently determined by the Speaker, in each case for consideration of such provisions as fall within the jurisdiction of the committee concerned.</text>
+        </latestAction>
+        <relationshipDetails>
+          <item>
+            <type>Related bill</type>
+            <identifiedBy>CRS</identifiedBy>
+          </item>
+        </relationshipDetails>
+      </item>
+      <item>
+        <title>Promoting Access to Local Agriculture Act of 2026</title>
+        <congress>119</congress>
+        <number>4483</number>
+        <type>S</type>
+        <latestAction>
+          <actionDate>2026-05-11</actionDate>
+          <text>Read twice and referred to the Committee on Agriculture, Nutrition, and Forestry.</text>
+        </latestAction>
+        <relationshipDetails>
+          <item>
+            <type>Related bill</type>
+            <identifiedBy>CRS</identifiedBy>
+          </item>
+        </relationshipDetails>
+      </item>
+    </relatedBills>
+    <actions>
+      <item>
+        <actionDate>2026-09-24</actionDate>
+        <sourceSystem>
+          <name>Senate</name>
+        </sourceSystem>
+        <text>Placed on Senate Legislative Calendar under General Orders. Calendar No. 683.</text>
+        <type>Calendars</type>
+      </item>
+      <item>
+        <actionDate>2026-09-24</actionDate>
+        <committees>
+          <item>
+            <systemCode>ssaf00</systemCode>
+            <name>Agriculture, Nutrition, and Forestry Committee</name>
+          </item>
+        </committees>
+        <sourceSystem>
+          <name>Senate</name>
+        </sourceSystem>
+        <text>Committee on Agriculture, Nutrition, and Forestry. Original measure reported to Senate by Senator Boozman. Without written report.</text>
+        <type>Committee</type>
+      </item>
+      <item>
+        <actionDate>2026-09-24</actionDate>
+        <text>Committee on Agriculture, Nutrition, and Forestry. Original measure reported to Senate by Senator Boozman. Without written report.</text>
+        <type>Committee</type>
+        <actionCode>14000</actionCode>
+        <sourceSystem>
+          <code>9</code>
+          <name>Library of Congress</name>
+        </sourceSystem>
+        <committees>
+          <item>
+            <systemCode>ssaf00</systemCode>
+            <name>Agriculture, Nutrition, and Forestry Committee</name>
+          </item>
+        </committees>
+      </item>
+    </actions>
+    <sponsors>
+      <item>
+        <bioguideId>B001236</bioguideId>
+        <fullName>Sen. Boozman, John [R-AR]</fullName>
+        <firstName>John</firstName>
+        <lastName>Boozman</lastName>
+        <party>R</party>
+        <state>AR</state>
+        <isByRequest>N</isByRequest>
+      </item>
+    </sponsors>
+    <cboCostEstimates>
+      <item>
+        <pubDate>2026-10-28T12:01:00Z</pubDate>
+        <title>Estimated Budgetary Effects of S. 5526, the Agricultural Act of 2026</title>
+        <url>https://www.cbo.gov/publication/62881</url>
+        <description>As ordered reported by the Senate Committee on Agriculture, Nutrition, and Forestry on September 16, 2026</description>
+      </item>
+    </cboCostEstimates>
+    <policyArea>
+      <name>Agriculture and Food</name>
+    </policyArea>
+    <subjects>
+      <legislativeSubjects>
+        <item>
+          <name>Accidents</name>
+          <updateDate>2026-11-02T15:38:42Z</updateDate>
+        </item>
+        <item>
+          <name>Advisory bodies</name>
+          <updateDate>2026-11-02T15:12:46Z</updateDate>
+        </item>
+        <item>
+          <name>Agricultural conservation and pollution</name>
+          <updateDate>2026-11-02T15:12:18Z</updateDate>
+        </item>
+        <item>
+          <name>Agricultural education</name>
+          <updateDate>2026-11-02T15:27:17Z</updateDate>
+        </item>
+        <item>
+          <name>Agricultural insurance</name>
+          <updateDate>2026-11-02T15:09:17Z</updateDate>
+        </item>
+        <item>
+          <name>Agricultural marketing and promotion</name>
+          <updateDate>2026-11-02T15:24:04Z</updateDate>
+        </item>
+        <item>
+          <name>Agricultural practices and innovations</name>
+          <updateDate>2026-11-02T15:11:57Z</updateDate>
+        </item>
+        <item>
+          <name>Agricultural prices, subsidies, credit</name>
+          <updateDate>2026-11-02T15:09:30Z</updateDate>
+        </item>
+        <item>
+          <name>Agricultural research</name>
+          <updateDate>2026-11-02T15:32:48Z</updateDate>
+        </item>
+        <item>
+          <name>Agricultural trade</name>
+          <updateDate>2026-11-02T15:14:33Z</updateDate>
+        </item>
+        <item>
+          <name>Alabama</name>
+          <updateDate>2026-11-02T15:38:12Z</updateDate>
+        </item>
+        <item>
+          <name>Alaska</name>
+          <updateDate>2026-11-02T15:28:51Z</updateDate>
+        </item>
+        <item>
+          <name>Alaska Natives and Hawaiians</name>
+          <updateDate>2026-11-02T15:33:03Z</updateDate>
+        </item>
+        <item>
+          <name>Alternative and renewable resources</name>
+          <updateDate>2026-11-02T15:39:34Z</updateDate>
+        </item>
+        <item>
+          <name>Animal and plant health</name>
+          <updateDate>2026-11-02T15:12:31Z</updateDate>
+        </item>
+        <item>
+          <name>Aquaculture</name>
+          <updateDate>2026-11-02T15:34:01Z</updateDate>
+        </item>
+        <item>
+          <name>Arkansas</name>
+          <updateDate>2026-11-02T15:36:56Z</updateDate>
+        </item>
+        <item>
+          <name>Atmospheric science and weather</name>
+          <updateDate>2026-11-02T15:34:13Z</updateDate>
+        </item>
+        <item>
+          <name>Aviation and airports</name>
+          <updateDate>2026-11-02T15:38:36Z</updateDate>
+        </item>
+        <item>
+          <name>Birds</name>
+          <updateDate>2026-11-02T15:35:40Z</updateDate>
+        </item>
+        <item>
+          <name>Business investment and capital</name>
+          <updateDate>2026-11-02T15:50:12Z</updateDate>
+        </item>
+        <item>
+          <name>Business records</name>
+          <updateDate>2026-11-02T15:09:53Z</updateDate>
+        </item>
+        <item>
+          <name>Buy American requirements</name>
+          <updateDate>2026-11-02T15:25:39Z</updateDate>
+        </item>
+        <item>
+          <name>Child care and development</name>
+          <updateDate>2026-11-02T15:31:11Z</updateDate>
+        </item>
+        <item>
+          <name>Civil actions and liability</name>
+          <updateDate>2026-11-02T15:40:59Z</updateDate>
+        </item>
+        <item>
+          <name>Commodity Credit Corporation</name>
+          <updateDate>2026-11-02T15:09:45Z</updateDate>
+        </item>
+        <item>
+          <name>Community life and organization</name>
+          <updateDate>2026-11-02T15:29:45Z</updateDate>
+        </item>
+        <item>
+          <name>Computer security and identity theft</name>
+          <updateDate>2026-11-02T15:25:02Z</updateDate>
+        </item>
+        <item>
+          <name>Computers and information technology</name>
+          <updateDate>2026-11-02T15:24:43Z</updateDate>
+        </item>
+        <item>
+          <name>Congressional oversight</name>
+          <updateDate>2026-11-02T15:31:31Z</updateDate>
+        </item>
+        <item>
+          <name>Cultural exchanges and relations</name>
+          <updateDate>2026-11-02T15:33:54Z</updateDate>
+        </item>
+        <item>
+          <name>Data collection, sharing, protection</name>
+          <updateDate>2026-11-02T15:50:31Z</updateDate>
+        </item>
+        <item>
+          <name>Disability assistance</name>
+          <updateDate>2026-11-02T15:34:57Z</updateDate>
+        </item>
+        <item>
+          <name>Disaster relief and insurance</name>
+          <updateDate>2026-11-02T15:12:04Z</updateDate>
+        </item>
+        <item>
+          <name>Economic development</name>
+          <updateDate>2026-11-02T15:26:24Z</updateDate>
+        </item>
+        <item>
+          <name>Education of the disadvantaged</name>
+          <updateDate>2026-11-02T15:33:31Z</updateDate>
+        </item>
+        <item>
+          <name>Educational facilities and institutions</name>
+          <updateDate>2026-11-02T15:27:44Z</updateDate>
+        </item>
+        <item>
+          <name>Educational technology and distance education</name>
+          <updateDate>2026-11-02T15:32:06Z</updateDate>
+        </item>
+        <item>
+          <name>Electric power generation and transmission</name>
+          <updateDate>2026-11-02T15:26:47Z</updateDate>
+        </item>
+        <item>
+          <name>Emergency communications systems</name>
+          <updateDate>2026-11-02T15:26:56Z</updateDate>
+        </item>
+        <item>
+          <name>Emergency planning and evacuation</name>
+          <updateDate>2026-11-02T15:28:04Z</updateDate>
+        </item>
+        <item>
+          <name>Employment discrimination and employee rights</name>
+          <updateDate>2026-11-02T15:41:58Z</updateDate>
+        </item>
+        <item>
+          <name>Energy efficiency and conservation</name>
+          <updateDate>2026-11-02T15:32:15Z</updateDate>
+        </item>
+        <item>
+          <name>Farmland</name>
+          <updateDate>2026-11-02T15:10:26Z</updateDate>
+        </item>
+        <item>
+          <name>Fires</name>
+          <updateDate>2026-11-02T15:34:36Z</updateDate>
+        </item>
+        <item>
+          <name>First responders and emergency personnel</name>
+          <updateDate>2026-11-02T15:28:13Z</updateDate>
+        </item>
+        <item>
+          <name>Food assistance and relief</name>
+          <updateDate>2026-11-02T15:12:37Z</updateDate>
+        </item>
+        <item>
+          <name>Food industry and services</name>
+          <updateDate>2026-11-02T15:50:26Z</updateDate>
+        </item>
+        <item>
+          <name>Food supply, safety, and labeling</name>
+          <updateDate>2026-11-02T15:10:07Z</updateDate>
+        </item>
+        <item>
+          <name>Foreign aid and international relief</name>
+          <updateDate>2026-11-02T15:24:16Z</updateDate>
+        </item>
+        <item>
+          <name>Forests, forestry, trees</name>
+          <updateDate>2026-11-02T15:12:11Z</updateDate>
+        </item>
+        <item>
+          <name>Fruit and vegetables</name>
+          <updateDate>2026-11-02T15:10:13Z</updateDate>
+        </item>
+        <item>
+          <name>Geography and mapping</name>
+          <updateDate>2026-11-02T15:37:38Z</updateDate>
+        </item>
+        <item>
+          <name>Georgia</name>
+          <updateDate>2026-11-02T15:38:21Z</updateDate>
+        </item>
+        <item>
+          <name>Government information and archives</name>
+          <updateDate>2026-11-02T15:41:10Z</updateDate>
+        </item>
+        <item>
+          <name>Government lending and loan guarantees</name>
+          <updateDate>2026-11-02T15:09:38Z</updateDate>
+        </item>
+        <item>
+          <name>Grain</name>
+          <updateDate>2026-11-02T15:10:19Z</updateDate>
+        </item>
+        <item>
+          <name>Health care coverage and access</name>
+          <updateDate>2026-11-02T15:29:18Z</updateDate>
+        </item>
+        <item>
+          <name>Health facilities and institutions</name>
+          <updateDate>2026-11-02T15:31:03Z</updateDate>
+        </item>
+        <item>
+          <name>Health personnel</name>
+          <updateDate>2026-11-02T15:31:46Z</updateDate>
+        </item>
+        <item>
+          <name>Health promotion and preventive care</name>
+          <updateDate>2026-11-02T15:30:56Z</updateDate>
+        </item>
+        <item>
+          <name>Health technology, devices, supplies</name>
+          <updateDate>2026-11-02T15:30:36Z</updateDate>
+        </item>
+        <item>
+          <name>Higher education</name>
+          <updateDate>2026-11-02T15:27:06Z</updateDate>
+        </item>
+        <item>
+          <name>Horticulture and plants</name>
+          <updateDate>2026-11-02T15:34:21Z</updateDate>
+        </item>
+        <item>
+          <name>Hospital care</name>
+          <updateDate>2026-11-02T15:31:19Z</updateDate>
+        </item>
+        <item>
+          <name>Illinois</name>
+          <updateDate>2026-11-02T15:37:45Z</updateDate>
+        </item>
+        <item>
+          <name>Indian claims</name>
+          <updateDate>2026-11-02T15:36:06Z</updateDate>
+        </item>
+        <item>
+          <name>Indian lands and resources rights</name>
+          <updateDate>2026-11-02T15:36:14Z</updateDate>
+        </item>
+        <item>
+          <name>Indian social and development programs</name>
+          <updateDate>2026-11-02T15:35:24Z</updateDate>
+        </item>
+        <item>
+          <name>Industrial facilities</name>
+          <updateDate>2026-11-02T15:27:53Z</updateDate>
+        </item>
+        <item>
+          <name>Inflation and prices</name>
+          <updateDate>2026-11-02T15:49:50Z</updateDate>
+        </item>
+        <item>
+          <name>Insects</name>
+          <updateDate>2026-11-02T15:34:29Z</updateDate>
+        </item>
+        <item>
+          <name>International organizations and cooperation</name>
+          <updateDate>2026-11-02T15:24:26Z</updateDate>
+        </item>
+        <item>
+          <name>Internet, web applications, social media</name>
+          <updateDate>2026-11-02T15:26:37Z</updateDate>
+        </item>
+        <item>
+          <name>Kentucky</name>
+          <updateDate>2026-11-02T15:36:41Z</updateDate>
+        </item>
+        <item>
+          <name>Lakes and rivers</name>
+          <updateDate>2026-11-02T15:37:11Z</updateDate>
+        </item>
+        <item>
+          <name>Land transfers</name>
+          <updateDate>2026-11-02T15:36:48Z</updateDate>
+        </item>
+        <item>
+          <name>Licensing and registrations</name>
+          <updateDate>2026-11-02T15:40:43Z</updateDate>
+        </item>
+        <item>
+          <name>Livestock</name>
+          <updateDate>2026-11-02T15:11:44Z</updateDate>
+        </item>
+        <item>
+          <name>Long-term, rehabilitative, and terminal care</name>
+          <updateDate>2026-11-02T15:31:53Z</updateDate>
+        </item>
+        <item>
+          <name>Low- and moderate-income housing</name>
+          <updateDate>2026-11-02T15:29:58Z</updateDate>
+        </item>
+        <item>
+          <name>Mammals</name>
+          <updateDate>2026-11-02T15:14:43Z</updateDate>
+        </item>
+        <item>
+          <name>Meat</name>
+          <updateDate>2026-11-02T15:50:17Z</updateDate>
+        </item>
+        <item>
+          <name>Mental health</name>
+          <updateDate>2026-11-02T15:30:48Z</updateDate>
+        </item>
+        <item>
+          <name>Minnesota</name>
+          <updateDate>2026-11-02T15:37:18Z</updateDate>
+        </item>
+        <item>
+          <name>Minority and disadvantaged businesses</name>
+          <updateDate>2026-11-02T15:33:46Z</updateDate>
+        </item>
+        <item>
+          <name>Minority education</name>
+          <updateDate>2026-11-02T15:33:14Z</updateDate>
+        </item>
+        <item>
+          <name>Mississippi</name>
+          <updateDate>2026-11-02T15:37:03Z</updateDate>
+        </item>
+        <item>
+          <name>Motor fuels</name>
+          <updateDate>2026-11-02T15:39:48Z</updateDate>
+        </item>
+        <item>
+          <name>National and community service</name>
+          <updateDate>2026-11-02T15:35:33Z</updateDate>
+        </item>
+        <item>
+          <name>Natural disasters</name>
+          <updateDate>2026-11-02T15:34:45Z</updateDate>
+        </item>
+        <item>
+          <name>North Carolina</name>
+          <updateDate>2026-11-02T15:38:29Z</updateDate>
+        </item>
+        <item>
+          <name>Outdoor recreation</name>
+          <updateDate>2026-11-02T15:32:39Z</updateDate>
+        </item>
+        <item>
+          <name>Parks, recreation areas, trails</name>
+          <updateDate>2026-11-02T15:37:52Z</updateDate>
+        </item>
+        <item>
+          <name>Pest management</name>
+          <updateDate>2026-11-02T15:14:49Z</updateDate>
+        </item>
+        <item>
+          <name>Poverty and welfare assistance</name>
+          <updateDate>2026-11-02T15:12:53Z</updateDate>
+        </item>
+        <item>
+          <name>Preschool education</name>
+          <updateDate>2026-11-02T15:33:21Z</updateDate>
+        </item>
+        <item>
+          <name>Public participation and lobbying</name>
+          <updateDate>2026-11-02T15:30:14Z</updateDate>
+        </item>
+        <item>
+          <name>Public-private cooperation</name>
+          <updateDate>2026-11-02T15:30:26Z</updateDate>
+        </item>
+        <item>
+          <name>Research and development</name>
+          <updateDate>2026-11-02T15:40:51Z</updateDate>
+        </item>
+        <item>
+          <name>Residential rehabilitation and home repair</name>
+          <updateDate>2026-11-02T15:32:24Z</updateDate>
+        </item>
+        <item>
+          <name>Retail and wholesale trades</name>
+          <updateDate>2026-11-02T15:25:20Z</updateDate>
+        </item>
+        <item>
+          <name>Roads and highways</name>
+          <updateDate>2026-11-02T15:35:50Z</updateDate>
+        </item>
+        <item>
+          <name>Rural conditions and development</name>
+          <updateDate>2026-11-02T15:25:46Z</updateDate>
+        </item>
+        <item>
+          <name>Seafood</name>
+          <updateDate>2026-11-02T15:24:34Z</updateDate>
+        </item>
+        <item>
+          <name>Small business</name>
+          <updateDate>2026-11-02T15:29:36Z</updateDate>
+        </item>
+        <item>
+          <name>Social security and elderly assistance</name>
+          <updateDate>2026-11-02T15:25:32Z</updateDate>
+        </item>
+        <item>
+          <name>Social work, volunteer service, charitable organizations</name>
+          <updateDate>2026-11-02T15:35:06Z</updateDate>
+        </item>
+        <item>
+          <name>Soil pollution</name>
+          <updateDate>2026-11-02T15:40:05Z</updateDate>
+        </item>
+        <item>
+          <name>Solid waste and recycling</name>
+          <updateDate>2026-11-02T15:29:08Z</updateDate>
+        </item>
+        <item>
+          <name>Supply chain</name>
+          <updateDate>2026-11-02T15:10:00Z</updateDate>
+        </item>
+        <item>
+          <name>Technology transfer and commercialization</name>
+          <updateDate>2026-11-02T15:29:29Z</updateDate>
+        </item>
+        <item>
+          <name>Telephone and wireless communication</name>
+          <updateDate>2026-11-02T15:25:10Z</updateDate>
+        </item>
+        <item>
+          <name>Tennessee</name>
+          <updateDate>2026-11-02T15:35:58Z</updateDate>
+        </item>
+        <item>
+          <name>Travel and tourism</name>
+          <updateDate>2026-11-02T15:32:32Z</updateDate>
+        </item>
+        <item>
+          <name>Urban and suburban affairs and development</name>
+          <updateDate>2026-11-02T15:39:57Z</updateDate>
+        </item>
+        <item>
+          <name>Veterans' education, employment, rehabilitation</name>
+          <updateDate>2026-11-02T15:35:17Z</updateDate>
+        </item>
+        <item>
+          <name>Veterinary medicine and animal diseases</name>
+          <updateDate>2026-11-02T15:32:57Z</updateDate>
+        </item>
+        <item>
+          <name>Virginia</name>
+          <updateDate>2026-11-02T15:36:25Z</updateDate>
+        </item>
+        <item>
+          <name>Vocational and technical education</name>
+          <updateDate>2026-11-02T15:30:07Z</updateDate>
+        </item>
+        <item>
+          <name>Water quality</name>
+          <updateDate>2026-11-02T15:28:58Z</updateDate>
+        </item>
+        <item>
+          <name>Water use and supply</name>
+          <updateDate>2026-11-02T15:27:29Z</updateDate>
+        </item>
+        <item>
+          <name>West Virginia</name>
+          <updateDate>2026-11-02T15:36:33Z</updateDate>
+        </item>
+        <item>
+          <name>Wetlands</name>
+          <updateDate>2026-11-02T15:12:23Z</updateDate>
+        </item>
+        <item>
+          <name>Wilderness and natural areas, wildlife refuges, wild rivers, habitats</name>
+          <updateDate>2026-11-02T15:38:06Z</updateDate>
+        </item>
+        <item>
+          <name>Wildlife conservation and habitat protection</name>
+          <updateDate>2026-11-02T15:38:52Z</updateDate>
+        </item>
+        <item>
+          <name>Wisconsin</name>
+          <updateDate>2026-11-02T15:37:27Z</updateDate>
+        </item>
+      </legislativeSubjects>
+      <policyArea>
+        <name>Agriculture and Food</name>
+        <updateDate>2026-09-29T15:10:56Z</updateDate>
+      </policyArea>
+    </subjects>
+    <summaries>
+      <summary>
+        <versionCode>25</versionCode>
+        <actionDate>2026-09-24</actionDate>
+        <actionDesc>Reported to Senate</actionDesc>
+        <updateDate>2026-11-20T13:46:32Z</updateDate>
+        <text><![CDATA[<p><strong>Agricultural Act of 2026</strong></p><p>This bill (commonly known as the farm bill) reauthorizes through FY2031 and modifies Department of Agriculture programs that address</p><ul><li>commodity support,</li><li>conservation,</li><li>trade and international food aid,</li><li>nutrition assistance,</li><li>farm credit,</li><li>rural development,</li><li>research and extension activities,</li><li>forestry,</li><li>energy,</li><li>horticulture,</li><li>crop insurance,</li><li>livestock, </li><li>foreign investments in U.S. agricultural land, and</li><li>the year-round sale of E15 (an ethanol and gasoline fuel blend) and the Renewable Fuel Standard.</li></ul>]]></text>
+      </summary>
+    </summaries>
+    <title>Agricultural Act of 2026</title>
+    <titles>
+      <item>
+        <titleType>Display Title</titleType>
+        <titleTypeCode>45</titleTypeCode>
+        <title>Agricultural Act of 2026</title>
+        <updateDate>2026-09-26T10:58:28Z</updateDate>
+      </item>
+      <item>
+        <titleType>Short Title(s) as Reported to Senate</titleType>
+        <titleTypeCode>103</titleTypeCode>
+        <title>Agricultural Act of 2026</title>
+        <updateDate>2026-09-26T07:53:20Z</updateDate>
+        <chamberCode>S</chamberCode>
+        <chamberName>Senate</chamberName>
+        <billTextVersionName>Reported to Senate</billTextVersionName>
+        <billTextVersionCode>RS</billTextVersionCode>
+      </item>
+      <item>
+        <titleType>Short Title(s) as Reported to Senate for portions of this bill</titleType>
+        <titleTypeCode>108</titleTypeCode>
+        <title>Enhanced Cybersecurity for SNAP Act of 2026</title>
+        <updateDate>2026-09-26T07:53:20Z</updateDate>
+        <chamberCode>S</chamberCode>
+        <chamberName>Senate</chamberName>
+        <billTextVersionName>Reported to Senate</billTextVersionName>
+        <billTextVersionCode>RS</billTextVersionCode>
+      </item>
+      <item>
+        <titleType>Short Title(s) as Reported to Senate for portions of this bill</titleType>
+        <titleTypeCode>108</titleTypeCode>
+        <title>Watershed Protection and Flood Prevention Act</title>
+        <updateDate>2026-09-26T07:53:20Z</updateDate>
+        <chamberCode>S</chamberCode>
+        <chamberName>Senate</chamberName>
+        <billTextVersionName>Reported to Senate</billTextVersionName>
+        <billTextVersionCode>RS</billTextVersionCode>
+      </item>
+      <item>
+        <titleType>Official Title as Introduced</titleType>
+        <titleTypeCode>6</titleTypeCode>
+        <title>An original bill to provide for the reform and continuation of agricultural and other programs of the Department of Agriculture through fiscal year 2031, and for other purposes.</title>
+        <updateDate>2026-09-25T10:56:50Z</updateDate>
+      </item>
+    </titles>
+    <textVersions>
+      <item>
+        <type>Reported to Senate</type>
+        <date>2026-09-24T04:00:00Z</date>
+        <formats>
+          <item>
+            <url>https://www.govinfo.gov/content/pkg/BILLS-119s5526rs/xml/BILLS-119s5526rs.xml</url>
+          </item>
+        </formats>
+      </item>
+    </textVersions>
+    <latestAction>
+      <actionDate>2026-09-24</actionDate>
+      <text>Placed on Senate Legislative Calendar under General Orders. Calendar No. 683.</text>
+    </latestAction>
+  </bill>
+  <dublinCore xmlns:dc="http://purl.org/dc/elements/1.1/">
+    <dc:format>text/xml</dc:format>
+    <dc:language>EN</dc:language>
+    <dc:rights>Pursuant to Title 17 Section 105 of the United States Code, this file is not subject to copyright protection and is in the public domain.</dc:rights>
+    <dc:contributor>Congressional Research Service, Library of Congress</dc:contributor>
+    <dc:description>This file contains bill summaries and statuses for federal legislation. A bill summary describes the most significant provisions of a piece of legislation and details the effects the legislative text may have on current law and federal programs. Bill summaries are authored by the Congressional Research Service (CRS) of the Library of Congress. As stated in Public Law 91-510 (2 USC 166 (d)(6)), one of the duties of CRS is "to prepare summaries and digests of bills and resolutions of a public general nature introduced in the Senate or House of Representatives". For more information, refer to the User Guide that accompanies this file.</dc:description>
+  </dublinCore>
+</billStatus>

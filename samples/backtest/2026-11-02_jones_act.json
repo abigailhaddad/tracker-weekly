@@ -1,0 +1,28 @@
+{
+  "issue": "jones_act",
+  "topic": "Jones Act",
+  "week_start": "2026-11-02",
+  "week_end": "2026-11-08",
+  "as_of": "2026-11-09T15:00:00+00:00",
+  "commit": "10e9e84d5c738ecce08e06e952480996be378b12",
+  "commit_date": "2026-11-08T16:45:31.000Z",
+  "generated_at": "2026-11-08T16:45:07+00:00",
+  "prev_commit": "390f439b1e2f3eb4debb1d672b74684fbeed1201",
+  "prev_commit_date": "2026-11-01T16:54:24.000Z",
+  "quiet": true,
+  "counts": {
+    "new_bills": 0,
+    "new_bill_actions": 0,
+    "actions": 0,
+    "bills_with_actions": 0,
+    "floor": 0,
+    "late_actions": 0,
+    "late_floor": 0
+  },
+  "excluded": {
+    "actions_on_related_or_none_bills": 0,
+    "actions_on_bills_not_in_bill_list": 0,
+    "floor_sections_about_neighbour_only": 0,
+    "new_bills_related_or_none": 0
+  }
+}

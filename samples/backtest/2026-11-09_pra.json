@@ -1,0 +1,28 @@
+{
+  "issue": "pra",
+  "topic": "Paperwork Reduction Act",
+  "week_start": "2026-11-09",
+  "week_end": "2026-11-15",
+  "as_of": "2026-11-16T15:00:00+00:00",
+  "commit": "4b5d7fc94fa44c5956e6f8da19630580bf824361",
+  "commit_date": "2026-11-15T17:13:13.000Z",
+  "generated_at": "2026-11-15T17:12:56+00:00",
+  "prev_commit": "10e9e84d5c738ecce08e06e952480996be378b12",
+  "prev_commit_date": "2026-11-08T16:45:31.000Z",
+  "quiet": false,
+  "counts": {
+    "new_bills": 2,
+    "new_bill_actions": 4,
+    "actions": 7,
+    "bills_with_actions": 1,
+    "floor": 0,
+    "late_actions": 0,
+    "late_floor": 0
+  },
+  "excluded": {
+    "actions_on_related_or_none_bills": 0,
+    "actions_on_bills_not_in_bill_list": 0,
+    "floor_sections_about_neighbour_only": 0,
+    "new_bills_related_or_none": 0
+  }
+}

@@ -1,0 +1,1 @@
+jones_act 2026-08-31, 2026-09-07, 2026-09-14: no run possible. The Jones Act site JSON is not in the HF dataset at the Monday cutoffs for these weeks; the tracker backfilled the Jones Act on 2026-09-22.

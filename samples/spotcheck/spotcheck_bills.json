@@ -1,0 +1,553 @@
+[
+  {
+    "issue": "jones_act",
+    "week": "2026-10-05",
+    "section": "new_bills",
+    "bill": "119-hr-10667",
+    "title_ours": "Disaster Recovery and Resilience Act of 2026",
+    "title_src": "Disaster Recovery and Resilience Act of 2026",
+    "title_ok": true,
+    "introduced_ours": "2026-10-01",
+    "introduced_src": "2026-10-01",
+    "introduced_ok": true,
+    "sponsor_ours": "Rep. Foxx, Virginia [R-NC-5]",
+    "sponsor_src": "Rep. Foxx, Virginia [R-NC-5]",
+    "actions_in_email": 2,
+    "email_actions_not_in_billstatus": [],
+    "billstatus_actions_in_window_not_in_email": [],
+    "billstatus_updated": "2026-10-20T17:13:51Z",
+    "source": "https://www.govinfo.gov/bulkdata/BILLSTATUS/119/hr/BILLSTATUS-119hr10667.xml",
+    "email_actions": [
+      [
+        "2026-10-01",
+        "Introduced in House"
+      ],
+      [
+        "2026-10-01",
+        "Referred to the House Committee on Transportation and Infrastructure."
+      ]
+    ]
+  },
+  {
+    "issue": "jones_act",
+    "week": "2026-11-09",
+    "section": "new_bills",
+    "bill": "119-hr-10971",
+    "title_ours": "Gulf Maritime Restoration Act",
+    "title_src": "Gulf Maritime Restoration Act",
+    "title_ok": true,
+    "introduced_ours": "2026-11-10",
+    "introduced_src": "2026-11-10",
+    "introduced_ok": true,
+    "sponsor_ours": "Rep. Cloud, Michael [R-TX-27]",
+    "sponsor_src": "Rep. Cloud, Michael [R-TX-27]",
+    "actions_in_email": 2,
+    "email_actions_not_in_billstatus": [],
+    "billstatus_actions_in_window_not_in_email": [],
+    "billstatus_updated": "2026-11-14T16:41:25Z",
+    "source": "https://www.govinfo.gov/bulkdata/BILLSTATUS/119/hr/BILLSTATUS-119hr10971.xml",
+    "email_actions": [
+      [
+        "2026-11-10",
+        "Introduced in House"
+      ],
+      [
+        "2026-11-10",
+        "Referred to the House Committee on Transportation and Infrastructure."
+      ]
+    ]
+  },
+  {
+    "issue": "pra",
+    "week": "2026-11-16",
+    "section": "actions",
+    "bill": "119-hr-7934",
+    "title_ours": "Settlement Agreement Information Database Act of 2026",
+    "title_src": "Settlement Agreement Information Database Act of 2026",
+    "title_ok": true,
+    "introduced_ours": "2026-03-16",
+    "introduced_src": "2026-03-16",
+    "introduced_ok": true,
+    "sponsor_ours": "Rep. Palmer, Gary J. [R-AL-6]",
+    "sponsor_src": "Rep. Palmer, Gary J. [R-AL-6]",
+    "actions_in_email": 7,
+    "email_actions_not_in_billstatus": [],
+    "billstatus_actions_in_window_not_in_email": [],
+    "billstatus_updated": "2026-11-20T21:43:05Z",
+    "source": "https://www.govinfo.gov/bulkdata/BILLSTATUS/119/hr/BILLSTATUS-119hr7934.xml",
+    "email_actions": [
+      [
+        "2026-11-18",
+        "Considered under suspension of the rules. (consideration: CR H6270-6273)"
+      ],
+      [
+        "2026-11-18",
+        "DEBATE - The House proceeded with forty minutes of debate on H.R. 7934."
+      ],
+      [
+        "2026-11-18",
+        "Motion to reconsider laid on the table Agreed to without objection."
+      ],
+      [
+        "2026-11-18",
+        "Mr. Palmer moved to suspend the rules and pass the bill."
+      ],
+      [
+        "2026-11-18",
+        "On motion to suspend the rules and pass the bill Agreed to by voice vote. (text: CR H6270-6271)"
+      ],
+      [
+        "2026-11-18",
+        "Passed/agreed to in House: On motion to suspend the rules and pass the bill Agreed to by voice vote. (text: CR H6270-6271)"
+      ],
+      [
+        "2026-11-19",
+        "Received in the Senate."
+      ]
+    ]
+  },
+  {
+    "issue": "pra",
+    "week": "2026-11-16",
+    "section": "late_actions",
+    "bill": "119-hr-10474",
+    "title_ours": "CISA Force Structure Assessment Act",
+    "title_src": "CISA Force Structure Assessment Act",
+    "title_ok": true,
+    "introduced_ours": "2026-09-16",
+    "introduced_src": "2026-09-16",
+    "introduced_ok": true,
+    "sponsor_ours": "Rep. Walkinshaw, James R. [D-VA-11]",
+    "sponsor_src": "Rep. Walkinshaw, James R. [D-VA-11]",
+    "actions_in_email": 1,
+    "email_actions_not_in_billstatus": [],
+    "billstatus_actions_in_window_not_in_email": [],
+    "billstatus_updated": "2026-11-20T09:07:23Z",
+    "source": "https://www.govinfo.gov/bulkdata/BILLSTATUS/119/hr/BILLSTATUS-119hr10474.xml",
+    "email_actions": [
+      [
+        "2026-09-17",
+        "Referred to the Subcommittee on Cybersecurity and Infrastructure Protection."
+      ]
+    ]
+  },
+  {
+    "issue": "pra",
+    "week": "2026-09-21",
+    "section": "new_bills",
+    "bill": "119-hr-10410",
+    "title_ours": "Educating Future Nurses Act",
+    "title_src": "Educating Future Nurses Act",
+    "title_ok": true,
+    "introduced_ours": "2026-09-16",
+    "introduced_src": "2026-09-16",
+    "introduced_ok": true,
+    "sponsor_ours": "Rep. Underwood, Lauren [D-IL-14]",
+    "sponsor_src": "Rep. Underwood, Lauren [D-IL-14]",
+    "actions_in_email": 2,
+    "email_actions_not_in_billstatus": [],
+    "billstatus_actions_in_window_not_in_email": [],
+    "billstatus_updated": "2026-11-10T14:14:27Z",
+    "source": "https://www.govinfo.gov/bulkdata/BILLSTATUS/119/hr/BILLSTATUS-119hr10410.xml",
+    "email_actions": [
+      [
+        "2026-09-16",
+        "Introduced in House"
+      ],
+      [
+        "2026-09-16",
+        "Referred to the Committee on Ways and Means, and in addition to the Committee on Energy and Commerce, for a period to be subsequently determined by the Speaker, in each case for consideration of such provisions as fall within the jurisdiction of the committee concerned."
+      ]
+    ]
+  },
+  {
+    "issue": "pra",
+    "week": "2026-09-21",
+    "section": "new_bills",
+    "bill": "119-hr-10474",
+    "title_ours": "CISA Force Structure Assessment Act",
+    "title_src": "CISA Force Structure Assessment Act",
+    "title_ok": true,
+    "introduced_ours": "2026-09-16",
+    "introduced_src": "2026-09-16",
+    "introduced_ok": true,
+    "sponsor_ours": "Rep. Walkinshaw, James R. [D-VA-11]",
+    "sponsor_src": "Rep. Walkinshaw, James R. [D-VA-11]",
+    "actions_in_email": 2,
+    "email_actions_not_in_billstatus": [],
+    "billstatus_actions_in_window_not_in_email": [
+      [
+        "2026-09-17",
+        "Referred to the Subcommittee on Cybersecurity and Infrastructure Protection."
+      ]
+    ],
+    "billstatus_updated": "2026-11-20T09:07:23Z",
+    "source": "https://www.govinfo.gov/bulkdata/BILLSTATUS/119/hr/BILLSTATUS-119hr10474.xml",
+    "email_actions": [
+      [
+        "2026-09-16",
+        "Introduced in House"
+      ],
+      [
+        "2026-09-16",
+        "Referred to the Committee on Homeland Security, and in addition to the Committees on Oversight and Government Reform, and Energy and Commerce, for a period to be subsequently determined by the Speaker, in each case for consideration of such provisions as fall within the jurisdiction of the committee concerned."
+      ]
+    ]
+  },
+  {
+    "issue": "pra",
+    "week": "2026-09-21",
+    "section": "new_bills",
+    "bill": "119-hr-10492",
+    "title_ours": "Wildland Firefighter Health and Safety Act",
+    "title_src": "Wildland Firefighter Health and Safety Act",
+    "title_ok": true,
+    "introduced_ours": "2026-09-17",
+    "introduced_src": "2026-09-17",
+    "introduced_ok": true,
+    "sponsor_ours": "Rep. Dexter, Maxine [D-OR-3]",
+    "sponsor_src": "Rep. Dexter, Maxine [D-OR-3]",
+    "actions_in_email": 2,
+    "email_actions_not_in_billstatus": [],
+    "billstatus_actions_in_window_not_in_email": [],
+    "billstatus_updated": "2026-11-21T03:06:33Z",
+    "source": "https://www.govinfo.gov/bulkdata/BILLSTATUS/119/hr/BILLSTATUS-119hr10492.xml",
+    "email_actions": [
+      [
+        "2026-09-17",
+        "Introduced in House"
+      ],
+      [
+        "2026-09-17",
+        "Referred to the Committee on Natural Resources, and in addition to the Committees on Agriculture, and Education and Workforce, for a period to be subsequently determined by the Speaker, in each case for consideration of such provisions as fall within the jurisdiction of the committee concerned."
+      ]
+    ]
+  },
+  {
+    "issue": "pra",
+    "week": "2026-09-21",
+    "section": "new_bills",
+    "bill": "119-s-5433",
+    "title_ours": "Wildland Firefighter Health and Safety Act",
+    "title_src": "Wildland Firefighter Health and Safety Act",
+    "title_ok": true,
+    "introduced_ours": "2026-09-17",
+    "introduced_src": "2026-09-17",
+    "introduced_ok": true,
+    "sponsor_ours": "Sen. Padilla, Alex [D-CA]",
+    "sponsor_src": "Sen. Padilla, Alex [D-CA]",
+    "actions_in_email": 2,
+    "email_actions_not_in_billstatus": [],
+    "billstatus_actions_in_window_not_in_email": [],
+    "billstatus_updated": "2026-10-09T17:40:07Z",
+    "source": "https://www.govinfo.gov/bulkdata/BILLSTATUS/119/s/BILLSTATUS-119s5433.xml",
+    "email_actions": [
+      [
+        "2026-09-17",
+        "Introduced in Senate"
+      ],
+      [
+        "2026-09-17",
+        "Read twice and referred to the Committee on Homeland Security and Governmental Affairs."
+      ]
+    ]
+  },
+  {
+    "issue": "pra",
+    "week": "2026-09-21",
+    "section": "new_bills",
+    "bill": "119-s-5526",
+    "title_ours": "Agricultural Act of 2026",
+    "title_src": "Agricultural Act of 2026",
+    "title_ok": true,
+    "introduced_ours": "2026-09-24",
+    "introduced_src": "2026-09-24",
+    "introduced_ok": true,
+    "sponsor_ours": "Sen. Boozman, John [R-AR]",
+    "sponsor_src": "Sen. Boozman, John [R-AR]",
+    "actions_in_email": 2,
+    "email_actions_not_in_billstatus": [],
+    "billstatus_actions_in_window_not_in_email": [],
+    "billstatus_updated": "2026-11-20T13:50:25Z",
+    "source": "https://www.govinfo.gov/bulkdata/BILLSTATUS/119/s/BILLSTATUS-119s5526.xml",
+    "email_actions": [
+      [
+        "2026-09-24",
+        "Committee on Agriculture, Nutrition, and Forestry. Original measure reported to Senate by Senator Boozman. Without written report."
+      ],
+      [
+        "2026-09-24",
+        "Placed on Senate Legislative Calendar under General Orders. Calendar No. 683."
+      ]
+    ]
+  },
+  {
+    "issue": "pra",
+    "week": "2026-09-21",
+    "section": "late_actions",
+    "bill": "119-hr-9821",
+    "title_ours": "Shared Values Act",
+    "title_src": "Shared Values Act",
+    "title_ok": true,
+    "introduced_ours": "2026-07-21",
+    "introduced_src": "2026-07-21",
+    "introduced_ok": true,
+    "sponsor_ours": "Rep. Underwood, Lauren [D-IL-14]",
+    "sponsor_src": "Rep. Underwood, Lauren [D-IL-14]",
+    "actions_in_email": 1,
+    "email_actions_not_in_billstatus": [],
+    "billstatus_actions_in_window_not_in_email": [],
+    "billstatus_updated": "2026-11-07T00:23:50Z",
+    "source": "https://www.govinfo.gov/bulkdata/BILLSTATUS/119/hr/BILLSTATUS-119hr9821.xml",
+    "email_actions": [
+      [
+        "2026-07-28",
+        "Referred to the Subcommittee on Health."
+      ]
+    ]
+  },
+  {
+    "issue": "pra",
+    "week": "2026-09-14",
+    "section": "actions",
+    "bill": "119-hr-9086",
+    "title_ours": "Foreign Service Modernization Act",
+    "title_src": "Foreign Service Modernization Act",
+    "title_ok": true,
+    "introduced_ours": "2026-06-02",
+    "introduced_src": "2026-06-02",
+    "introduced_ok": true,
+    "sponsor_ours": "Rep. Lawler, Michael [R-NY-17]",
+    "sponsor_src": "Rep. Lawler, Michael [R-NY-17]",
+    "actions_in_email": 7,
+    "email_actions_not_in_billstatus": [
+      [
+        "2026-09-16",
+        "Considered under suspension of the rules."
+      ],
+      [
+        "2026-09-16",
+        "On motion to suspend the rules and pass the bill, as amended Agreed to by voice vote."
+      ]
+    ],
+    "billstatus_actions_in_window_not_in_email": [
+      [
+        "2026-09-16",
+        "Considered under suspension of the rules. (consideration: CR H5913-5924)"
+      ],
+      [
+        "2026-09-16",
+        "On motion to suspend the rules and pass the bill, as amended Agreed to by voice vote. (text: CR H5913-5922)"
+      ]
+    ],
+    "billstatus_updated": "2026-11-04T21:39:20Z",
+    "source": "https://www.govinfo.gov/bulkdata/BILLSTATUS/119/hr/BILLSTATUS-119hr9086.xml",
+    "email_actions": [
+      [
+        "2026-09-16",
+        "Considered under suspension of the rules."
+      ],
+      [
+        "2026-09-16",
+        "DEBATE - The House proceeded with forty minutes of debate on H.R. 9086."
+      ],
+      [
+        "2026-09-16",
+        "Motion to reconsider laid on the table Agreed to without objection."
+      ],
+      [
+        "2026-09-16",
+        "Mr. Lawler moved to suspend the rules and pass the bill, as amended."
+      ],
+      [
+        "2026-09-16",
+        "On motion to suspend the rules and pass the bill, as amended Agreed to by voice vote."
+      ],
+      [
+        "2026-09-16",
+        "Passed/agreed to in House: On motion to suspend the rules and pass the bill, as amended Agreed to by voice vote."
+      ],
+      [
+        "2026-09-17",
+        "Received in the Senate and Read twice and referred to the Committee on Foreign Relations."
+      ]
+    ]
+  },
+  {
+    "issue": "pra",
+    "week": "2026-09-14",
+    "section": "actions",
+    "bill": "119-hr-8800",
+    "title_ours": "National Defense Authorization Act for Fiscal Year 2027",
+    "title_src": "National Defense Authorization Act for Fiscal Year 2027",
+    "title_ok": true,
+    "introduced_ours": "2026-05-13",
+    "introduced_src": "2026-05-13",
+    "introduced_ok": true,
+    "sponsor_ours": "Rep. Rogers, Mike D. [R-AL-3]",
+    "sponsor_src": "Rep. Rogers, Mike D. [R-AL-3]",
+    "actions_in_email": 1,
+    "email_actions_not_in_billstatus": [],
+    "billstatus_actions_in_window_not_in_email": [],
+    "billstatus_updated": "2026-11-18T20:12:07Z",
+    "source": "https://www.govinfo.gov/bulkdata/BILLSTATUS/119/hr/BILLSTATUS-119hr8800.xml",
+    "email_actions": [
+      [
+        "2026-09-14",
+        "Received in the Senate."
+      ]
+    ]
+  },
+  {
+    "issue": "pra",
+    "week": "2026-11-09",
+    "section": "new_bills",
+    "bill": "119-s-5697",
+    "title_ours": "Information Quality Assurance Act of 2026",
+    "title_src": "Information Quality Assurance Act of 2026",
+    "title_ok": true,
+    "introduced_ours": "2026-11-10",
+    "introduced_src": "2026-11-10",
+    "introduced_ok": true,
+    "sponsor_ours": "Sen. Lankford, James [R-OK]",
+    "sponsor_src": "Sen. Lankford, James [R-OK]",
+    "actions_in_email": 2,
+    "email_actions_not_in_billstatus": [],
+    "billstatus_actions_in_window_not_in_email": [],
+    "billstatus_updated": "2026-11-20T13:39:18Z",
+    "source": "https://www.govinfo.gov/bulkdata/BILLSTATUS/119/s/BILLSTATUS-119s5697.xml",
+    "email_actions": [
+      [
+        "2026-11-10",
+        "Introduced in Senate"
+      ],
+      [
+        "2026-11-10",
+        "Read twice and referred to the Committee on Homeland Security and Governmental Affairs."
+      ]
+    ]
+  },
+  {
+    "issue": "pra",
+    "week": "2026-11-09",
+    "section": "actions",
+    "bill": "119-s-3923",
+    "title_ours": "Weather Research and Forecasting Innovation Reauthorization Act of 2026",
+    "title_src": "Weather Research and Forecasting Innovation Reauthorization Act of 2026",
+    "title_ok": true,
+    "introduced_ours": "2026-02-25",
+    "introduced_src": "2026-02-25",
+    "introduced_ok": true,
+    "sponsor_ours": "Sen. Cruz, Ted [R-TX]",
+    "sponsor_src": "Sen. Cruz, Ted [R-TX]",
+    "actions_in_email": 7,
+    "email_actions_not_in_billstatus": [],
+    "billstatus_actions_in_window_not_in_email": [],
+    "billstatus_updated": "2026-11-21T03:06:32Z",
+    "source": "https://www.govinfo.gov/bulkdata/BILLSTATUS/119/s/BILLSTATUS-119s3923.xml",
+    "email_actions": [
+      [
+        "2026-11-10",
+        "Measure laid before Senate by unanimous consent. (consideration: CR S5525-5562)"
+      ],
+      [
+        "2026-11-10",
+        "Passed Senate with an amendment by Unanimous Consent. (text: CR S5525-5562)"
+      ],
+      [
+        "2026-11-10",
+        "Passed/agreed to in Senate: Passed Senate with an amendment by Unanimous Consent."
+      ],
+      [
+        "2026-11-10",
+        "The committee amendments withdrawn by Unanimous Consent."
+      ],
+      [
+        "2026-11-12",
+        "Held at the desk."
+      ],
+      [
+        "2026-11-12",
+        "Message on Senate action sent to the House."
+      ],
+      [
+        "2026-11-12",
+        "Received in the House."
+      ]
+    ]
+  },
+  {
+    "issue": "pra",
+    "week": "2026-08-31",
+    "section": "actions",
+    "bill": "119-hr-10227",
+    "title_ours": "INSULIN Act of 2026",
+    "title_src": "INSULIN Act of 2026",
+    "title_ok": true,
+    "introduced_ours": "2026-09-02",
+    "introduced_src": "2026-09-02",
+    "introduced_ok": true,
+    "sponsor_ours": "Rep. DeGette, Diana [D-CO-1]",
+    "sponsor_src": "Rep. DeGette, Diana [D-CO-1]",
+    "actions_in_email": 2,
+    "email_actions_not_in_billstatus": [],
+    "billstatus_actions_in_window_not_in_email": [],
+    "billstatus_updated": "2026-11-21T09:07:24Z",
+    "source": "https://www.govinfo.gov/bulkdata/BILLSTATUS/119/hr/BILLSTATUS-119hr10227.xml",
+    "email_actions": [
+      [
+        "2026-09-02",
+        "Introduced in House"
+      ],
+      [
+        "2026-09-02",
+        "Referred to the Committee on Energy and Commerce, and in addition to the Committees on Ways and Means, and Education and Workforce, for a period to be subsequently determined by the Speaker, in each case for consideration of such provisions as fall within the jurisdiction of the committee concerned."
+      ]
+    ]
+  },
+  {
+    "issue": "pra",
+    "week": "2026-08-31",
+    "section": "actions",
+    "bill": "119-hr-5174",
+    "title_ours": "To make revisions in title 51, United States Code, as necessary to keep the title current, and to make technical amendments to improve the United States Code.",
+    "title_src": "To make revisions in title 51, United States Code, as necessary to keep the title current, and to make technical amendments to improve the United States Code.",
+    "title_ok": true,
+    "introduced_ours": "2025-09-08",
+    "introduced_src": "2025-09-08",
+    "introduced_ok": true,
+    "sponsor_ours": "Rep. Crockett, Jasmine [D-TX-30]",
+    "sponsor_src": "Rep. Crockett, Jasmine [D-TX-30]",
+    "actions_in_email": 6,
+    "email_actions_not_in_billstatus": [],
+    "billstatus_actions_in_window_not_in_email": [],
+    "billstatus_updated": "2026-09-15T10:56:37Z",
+    "source": "https://www.govinfo.gov/bulkdata/BILLSTATUS/119/hr/BILLSTATUS-119hr5174.xml",
+    "email_actions": [
+      [
+        "2026-08-31",
+        "Considered under suspension of the rules. (consideration: CR H5319-5335)"
+      ],
+      [
+        "2026-08-31",
+        "DEBATE - The House proceeded with forty minutes of debate on H.R. 5174."
+      ],
+      [
+        "2026-08-31",
+        "Motion to reconsider laid on the table Agreed to without objection."
+      ],
+      [
+        "2026-08-31",
+        "Mr. Schmidt moved to suspend the rules and pass the bill."
+      ],
+      [
+        "2026-08-31",
+        "On motion to suspend the rules and pass the bill Agreed to by voice vote. (text: CR H5319-5335)"
+      ],
+      [
+        "2026-08-31",
+        "Passed/agreed to in House: On motion to suspend the rules and pass the bill Agreed to by voice vote."
+      ]
+    ]
+  }
+]
