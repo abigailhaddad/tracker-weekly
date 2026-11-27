@@ -170,7 +170,7 @@ def test_missing_key_builds_without_the_opening_and_says_so(monkeypatch, data, c
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
     monkeypatch.setattr(llm, "_parse", fake_parse(exc=AssertionError("must not be called")))
     e = run.build("jones_act", MON, AS_OF)
-    assert e["opening"]["status"] == "skipped" and e["body"].startswith("What the Legislative Issue Tracker")
+    assert e["opening"]["status"] == "skipped" and e["body"].startswith("[All Jones Act bills on the tracker]")
     assert "ANTHROPIC_API_KEY is not set" in capsys.readouterr().err
 
 
