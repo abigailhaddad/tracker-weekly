@@ -73,7 +73,13 @@ def main(argv=None) -> int:
     ap.add_argument("--cache", type=Path, help="cache downloaded snapshots here (by commit id)")
     ap.add_argument("--check-buttondown", action="store_true",
                     help="in dry-run, also have topic-mail look up the tag and earlier sends (reads only)")
+    ap.add_argument("--preview-to", action="append", default=[],
+                    help="with --mode draft: also email a test copy of the draft to this address (repeatable)")
+    ap.add_argument("--example", action="store_true",
+                    help="label the draft an example (subject and edition), so it never counts as that week's edition")
     a = ap.parse_args(argv)
+    if a.preview_to and a.mode != "draft":
+        ap.error("--preview-to needs --mode draft (a test copy of a draft, never a send)")
     as_of = parse_as_of(a.as_of)
     start = dt.date.fromisoformat(a.week) if a.week else sel.last_full_week(as_of.astimezone(sel.EASTERN).date())
     if start.weekday() != 0:
@@ -93,7 +99,10 @@ def main(argv=None) -> int:
                       "file": str(stem.with_suffix(".md"))}))
     if a.mode != "dry-run" or a.check_buttondown:
         from topic_mail import send
-        r = send(e["meta"]["topic"], e["subject"][:250], e["body"], edition=str(start), mode=a.mode)
+        subject = ("[Example] " if a.example else "") + e["subject"]
+        edition = f"{start}-example" if a.example else str(start)
+        r = send(e["meta"]["topic"], subject[:250], e["body"], edition=edition, mode=a.mode,
+                 preview_to=a.preview_to or None)
         print(json.dumps({"topic": e["meta"]["topic"], **{x: r.get(x) for x in ("action", "id", "status", "tag_id")}}))
     return 0
 

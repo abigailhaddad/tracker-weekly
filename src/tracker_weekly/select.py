@@ -27,7 +27,7 @@ from zoneinfo import ZoneInfo
 
 EASTERN = ZoneInfo("America/New_York")
 EXCLUDED_TYPES = ("related", "none", None)  # as build.py's "what's new"
-LATE_LOOKBACK_DAYS = 365  # older than this is the tracker backfilling history, not news
+LATE_LOOKBACK_DAYS = 14  # two weeks before the week; older is backfill, not news (her call, 2026-11-27)
 NEW_BILL_ACTION_DAYS = 28  # a newly found bill lists its actions from the week and the 4 weeks before
 
 

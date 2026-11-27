@@ -110,7 +110,7 @@ def test_only_excluded_items_is_still_quiet():
 def test_related_and_none_bills_are_left_out_everywhere(match_type, shown):
     b = bill("119-hr-2", match_type, first_seen="2026-11-17T15:00:00+00:00")
     old = bill("119-hr-5", match_type)
-    s = snap([b, old], {"119-hr-2": [act("2026-11-18")], "119-hr-5": [act("2026-11-18"), act("2026-11-01", "Late.")]})
+    s = snap([b, old], {"119-hr-2": [act("2026-11-18")], "119-hr-5": [act("2026-11-18"), act("2026-11-05", "Late.")]})
     prev = snap([b, old], {"119-hr-5": [act("2026-11-18")]})
     wk = sel.week(s, prev, MON)
     assert (len(wk["new_bills"]) == 1) is shown
@@ -151,9 +151,11 @@ def test_record_citation_added_later_is_not_a_new_action():
 
 def test_late_floor_section_and_lookback():
     sp_old = {"granule_id": "old", "date": "2024-01-01", "mention_kind": "inserted_text", "title": "T"}
-    sp_new = {"granule_id": "may", "date": "2026-05-12", "mention_kind": "speech", "title": "Waiving the Jones Act"}
-    wk = sel.week(snap([], speeches=[sp_old, sp_new]), snap([]), MON)
-    assert [s["granule_id"] for s in wk["late_floor"]] == ["may"]   # older than a year is backfill, not news
+    sp_may = {"granule_id": "may", "date": "2026-05-12", "mention_kind": "speech", "title": "Waiving the Jones Act"}
+    sp_new = {"granule_id": "nov", "date": "2026-11-05", "mention_kind": "speech", "title": "T"}
+    sp_edge = {"granule_id": "edge", "date": "2026-11-01", "mention_kind": "speech", "title": "T"}  # 15 days before
+    wk = sel.week(snap([], speeches=[sp_old, sp_may, sp_new, sp_edge]), snap([]), MON)
+    assert [s["granule_id"] for s in wk["late_floor"]] == ["nov"]   # only the two weeks before the week
 
 
 # --- HTML / Markdown escaping ----------------------------------------------------------------
