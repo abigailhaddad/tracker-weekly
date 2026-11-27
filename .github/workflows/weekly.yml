@@ -8,7 +8,12 @@
 # A quiet week (nothing happened) writes only out/<week>_<issue>.json and sends nothing in any mode.
 name: Weekly tracker topics
 
+# Scheduled Mondays 23:30 UTC for the previous Monday–Sunday, after the tracker's daily data lands (17–22 UTC).
+# A scheduled run SENDS only when the repository variable SEND_ENABLED is "true"; otherwise it saves drafts.
+# Quiet weeks send nothing; stale tracker data (over 36 hours old) saves a draft instead (data.freshness).
 on:
+  schedule:
+    - cron: "30 23 * * 1"
   workflow_dispatch:
     inputs:
       issues:
@@ -49,9 +54,12 @@ jobs:
       - name: Build the week
         run: |
           set -o pipefail
-          IFS=',' read -ra ISSUES <<< "${{ inputs.issues }}"
+          IFS=',' read -ra ISSUES <<< "${{ inputs.issues || 'jones_act,pra' }}"
           for issue in "${ISSUES[@]}"; do
-            if [ "${{ inputs.example }}" = "true" ]; then
+            if [ "${{ github.event_name }}" = "schedule" ]; then
+              if [ "${{ vars.SEND_ENABLED }}" = "true" ]; then MODE=send; else MODE=draft; fi
+              ARGS=(--issue "$issue" --mode "$MODE" --out out)
+            elif [ "${{ inputs.example }}" = "true" ]; then
               if [ -z "$PREVIEW_TO" ]; then echo "::error::PREVIEW_TO secret not set"; exit 1; fi
               ARGS=(--issue "$issue" --mode draft --example --preview-to "$PREVIEW_TO" --out out)
             else
