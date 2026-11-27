@@ -3,6 +3,7 @@ written by Claude and has already passed opening.problems() before it gets here.
 from __future__ import annotations
 
 import datetime as dt
+import re
 import html
 from urllib.parse import quote
 
@@ -51,6 +52,33 @@ def week_label(start: dt.date) -> str:
             else f"{start:%B} {start.day} – {end:%B} {end.day}, {end.year}")
 
 
+_LISTED = re.compile(r"^(Rep|Sen|Del|Res\.\s*Comm)\.?\s+([^,\[]+?),\s*([^\[]+?)\s*\[([A-Z]{1,2})-([A-Z]{2})(?:-\d+)?\]")
+LABEL_WORDS = {"amends": "amends", "exempts": "exempts from", "references": "references"}
+
+
+def member(listed: str | None) -> str:
+    """Congress.gov's "Rep. Cloud, Michael [R-TX-27]" as "Rep. Michael Cloud (R-TX)"."""
+    m = _LISTED.match(str(listed or "").strip())
+    if not m:
+        return str(listed or "")
+    return f"{m.group(1)}. {m.group(3).strip()} {m.group(2).strip()} ({m.group(4)}-{m.group(5)})"
+
+
+def short_date(d, year: int | None = None) -> str:
+    """'2026-11-10' as 'Nov 10' (with the year when it isn't `year`)."""
+    try:
+        x = dt.date.fromisoformat(str(d)[:10])
+    except ValueError:
+        return str(d)
+    return f"{x:%b} {x.day}" + (f", {x.year}" if year and x.year != year else "")
+
+
+def short_week(start: dt.date) -> str:
+    end = start + dt.timedelta(days=6)
+    return (f"{start:%b} {start.day}–{end.day}, {end.year}" if start.month == end.month
+            else f"{start:%b} {start.day} – {end:%b} {end.day}, {end.year}")
+
+
 def _bill_head(slug: str, b: dict) -> str:
     title = esc(b.get("title")) if b.get("title") else "(no title in the data)"
     out = f"**[{esc(bill_label(b))}]({url(tracker_url(slug, 'bill', b['key']))})** — {title}"
@@ -59,24 +87,26 @@ def _bill_head(slug: str, b: dict) -> str:
     return out
 
 
-def new_bill_block(slug: str, item: dict, first_seen: str) -> list[str]:
+def new_bill_block(slug: str, item: dict, name: str, year: int) -> list[str]:
     b = item["bill"]
     bits = []
+    if b.get("sponsor_name"):
+        bits.append(esc(member(b["sponsor_name"])))
     if b.get("introduced_date"):
-        bits.append(f"Introduced {esc(b['introduced_date'])}" + (f" by {esc(b['sponsor_name'])}" if b.get("sponsor_name") else ""))
-    bits.append(f"first found by the tracker {first_seen}")
-    bits.append(f"tracker label: {esc(b.get('match_type'))}")
+        bits.append(f"introduced {short_date(b['introduced_date'], year)}")
+    if LABEL_WORDS.get(b.get("match_type")):
+        bits.append(f"{LABEL_WORDS[b['match_type']]} the {esc(name)}")
     if not item["actions"] and b.get("latest_action_date"):
-        bits.append(f"latest action {esc(b['latest_action_date'])}: {esc(b.get('latest_action_text'))}")
-    out = [f"- {_bill_head(slug, b)}  \n  " + "; ".join(bits) + "."]
-    out += [f"  - {esc(str(a.get('date'))[:10])}: {esc(a.get('text'))}" for a in item["actions"]]
+        bits.append(f"latest: {short_date(b['latest_action_date'], year)}, {esc(b.get('latest_action_text'))}")
+    out = [f"- {_bill_head(slug, b)}  \n  " + " · ".join(bits)]
+    out += [f"  - {short_date(a.get('date'), year)}: {esc(a.get('text'))}" for a in item["actions"]]
     return out
 
 
-def action_block(slug: str, item: dict) -> list[str]:
+def action_block(slug: str, item: dict, year: int | None = None) -> list[str]:
     out = [f"- {_bill_head(slug, item['bill'])}"]
     for a in item["actions"]:
-        out.append(f"  - {esc(str(a.get('date'))[:10])}: {esc(a.get('text'))}")
+        out.append(f"  - {short_date(a.get('date'), year)}: {esc(a.get('text'))}")
     return out
 
 
@@ -85,11 +115,11 @@ def _speaker(w: dict) -> str:
     return esc(w.get("name") or w.get("speaker")) + (f" ({esc(tag)})" if tag else "")
 
 
-def floor_line(slug: str, s: dict) -> str:
+def floor_line(slug: str, s: dict, year: int | None = None) -> str:
     chamber = CHAMBERS.get(str(s.get("chamber") or "").upper(), s.get("chamber") or "")
     who = ("speaking: " + ", ".join(_speaker(w) for w in s.get("speakers") or [])
            if s.get("mention_kind") == "speech" else "text printed in the Record, not a member's remarks")
-    out = (f"- {esc(s.get('date'))}, {esc(chamber)}: [{esc(s.get('title'))}]({url(tracker_url(slug, 'speech', s['granule_id']))})"
+    out = (f"- {short_date(s.get('date'), year)}, {esc(chamber)}: [{esc(s.get('title'))}]({url(tracker_url(slug, 'speech', s['granule_id']))})"
            f" — {who}")
     if s.get("url"):
         out += f" ([GovInfo]({url(s['url'])}))"
@@ -104,40 +134,29 @@ def count_actions(items: list[dict]) -> str:
 def body(slug: str, name: str, start: dt.date, wk: dict, generated_at: str, eastern_date,
          opening: str | None = None) -> str:
     end = start + dt.timedelta(days=6)
-    if opening:
-        out = [esc(opening), "",
-               f"Everything the Legislative Issue Tracker recorded on the {esc(name)} from Monday, {start:%B} {start.day} "
-               f"through Sunday, {end:%B} {end.day}, {end.year}, is below. "
-               f"[All {esc(name)} bills on the tracker]({url(f'{SITE}/#/issue/{slug}')}).", ""]
-    else:
-        out = [f"What the Legislative Issue Tracker recorded on the {esc(name)} from Monday, {start:%B} {start.day} "
-               f"through Sunday, {end:%B} {end.day}, {end.year}. "
-               f"[All {esc(name)} bills on the tracker]({url(f'{SITE}/#/issue/{slug}')}).", ""]
+    y = end.year
+    all_bills = f"[All {esc(name)} bills on the tracker]({url(f'{SITE}/#/issue/{slug}')})"
+    out = ([esc(opening), ""] if opening else []) + [all_bills + ".", ""]   # the subject already gives the week
     if wk["new_bills"]:
-        out += [f"## New bills found ({len(wk['new_bills'])})", ""]
+        out += ["## New bills", ""]
         for item in wk["new_bills"]:
-            out += new_bill_block(slug, item, eastern_date(item["bill"].get("first_seen_at")).isoformat())
+            out += new_bill_block(slug, item, name, y)
         out.append("")
     if wk["actions"]:
-        out += [f"## Actions this week ({count_actions(wk['actions'])})", ""]
+        out += ["## What happened this week", ""]
         for item in wk["actions"]:
-            out += action_block(slug, item)
+            out += action_block(slug, item, y)
         out.append("")
     if wk["floor"]:
-        out += [f"## Floor (Congressional Record) mentions ({len(wk['floor'])})", ""]
-        out += [floor_line(slug, s) for s in wk["floor"]] + [""]
+        out += ["## On the floor (Congressional Record)", ""]
+        out += [floor_line(slug, s, y) for s in wk["floor"]] + [""]
     if wk["late_actions"] or wk["late_floor"]:
         out += ["## Found this week, dated earlier", "",
-                f"Dated in the {LOOKBACK_WORDS} before this week, but not in the tracker's data when the previous email "
-                "was built: Congress posted it late, or the tracker's searches reached it late.", ""]
-        if wk["late_actions"]:
-            out += [f"Actions ({count_actions(wk['late_actions'])}):", ""]
-            for item in wk["late_actions"]:
-                out += action_block(slug, item)
-            out.append("")
-        if wk["late_floor"]:
-            out += [f"Floor mentions ({len(wk['late_floor'])}):", ""]
-            out += [floor_line(slug, s) for s in wk["late_floor"]] + [""]
+                f"Dated in the {LOOKBACK_WORDS} before this week; Congress posted it late, or the tracker found it late.", ""]
+        for item in wk["late_actions"]:
+            out += action_block(slug, item, y)
+        out += [floor_line(slug, s, y) for s in wk["late_floor"]]
+        out.append("")
     slug_site = slug.replace("_", "-")
     if opening:
         out += ["*Opening paragraph written by Claude, an AI model; every number, date, bill, name and committee "
