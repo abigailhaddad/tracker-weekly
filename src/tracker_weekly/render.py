@@ -138,16 +138,6 @@ def body(slug: str, name: str, start: dt.date, wk: dict, generated_at: str, east
         if wk["late_floor"]:
             out += [f"Floor mentions ({len(wk['late_floor'])}):", ""]
             out += [floor_line(slug, s) for s in wk["late_floor"]] + [""]
-    out += [f"*How this is made:* bills, actions and Congressional Record sections come from the "
-            f"[Legislative Issue Tracker]({SITE}), which pulls them daily from Congress.gov and GovInfo. "
-            "Actions and Record sections are listed by the date they happened; a newly found bill lists its "
-            "actions from the past five weeks. Bills the tracker labels "
-            "*related* (about a neighbouring statute) are left out, as are Record sections where every "
-            "passage is about a neighbouring statute. The tracker label says how a bill touches the statute: "
-            f"amends, exempts from, or references it. Data as of {esc(generated_at)}."
-            + (" The opening paragraph is written by Claude, an AI model, from the items listed here. Code checks "
-               "that every number, date, bill, name and committee in it appears in the tracker's data, and that each "
-               "bill it mentions comes with a supporting quote from that bill's title, text or actions; a paragraph "
-               "that fails is left out."
-               if opening else "")]
+    slug_site = slug.replace("_", "-")
+    out += [f"*How this is made, and past editions: https://data-stories.abigailhaddad.com/{slug_site}/#how*"]
     return "\n".join(out)

@@ -188,7 +188,8 @@ Rules:
 - Don't mention the tracker, its labels, the input, or what the input lacks. Don't count things unless
   the count is in "counts" or a cosponsor count.
 - No adjectives of judgment (significant, major, notable, key, landmark, sweeping), no advice to the
-  reader, no exclamation marks, no closing summary, no Markdown.
+  reader, no exclamation marks, no closing summary, no Markdown. Never use he, she, his or her for a member;
+  repeat the name or say "the sponsor".
 
 sources: for each bill you mention, give its bill number exactly as in the input and a short quote
 (at least four words) copied character for character from that bill's title, passage_from_bill_text,
@@ -232,6 +233,7 @@ COUNT_RE = re.compile(r"\b(\d+|" + "|".join(NUM_WORDS) + r")\s+(?:(?:new|more|ot
                       r"members?|resolutions?|measures?|items?)\b", re.I)
 VERB_STEMS = ("amend", "exempt", "repeal", "waive", "waiver", "prohibit", "eliminat", "expand", "restrict",
               "extend", "requir", "ban")
+GENDERED = re.compile(r"\b(?:he|she|him|her|his|hers|himself|herself)\b", re.I)
 HYPE = re.compile(r"\b(significant(?:ly)?|major|notabl[ey]|key|landmark|sweeping|historic|dramatic(?:ally)?|"
                   r"crucial|critical|important(?:ly)?|striking(?:ly)?|unprecedented|controversial|sweeping|"
                   r"game-?changer|momentum|signals?|poised)\b", re.I)
@@ -305,6 +307,8 @@ def problems(text: str, f: dict, sources: list[Source] | None = None, week_start
         out.append(f"too long ({len(sentences)} sentences, {len(t.split())} words)")
     if m := llm.META.search(t):
         out.append(f"meta prose: {m.group(0)!r}")
+    if m := GENDERED.search(re.sub(r'"[^"]*"|“[^”]*”', " ", t)):
+        out.append(f"gendered pronoun: {m.group(0)} (name the member or say the sponsor)")
     if m := HYPE.search(t):
         out.append(f"hype word: {m.group(0)!r}")
     if m := ADVICE.search(t):
