@@ -1,7 +1,9 @@
 # Builds one tracker issue's weekly email (Jones Act, Paperwork Reduction Act). Manual only for now: no schedule
 # until the drafts are approved.
 #
-# Secrets: BUTTONDOWN_API_KEY (only for mode draft/send). No LLM is used anywhere.
+# Secrets: BUTTONDOWN_API_KEY (only for mode draft/send); ANTHROPIC_API_KEY for the written opening paragraph
+# (claude-opus-5-5, checked in code: src/tracker_weekly/opening.py). Without ANTHROPIC_API_KEY the email is built
+# without the opening and the log says so. out/<week>_<issue>.opening.json keeps the facts sent and the result.
 # Mode dry-run (default) writes the email to out/ and uploads it as a run artifact; nothing goes to Buttondown.
 # A quiet week (nothing happened) writes only out/<week>_<issue>.json and sends nothing in any mode.
 name: Weekly tracker topics
@@ -30,6 +32,7 @@ jobs:
     timeout-minutes: 30
     env:
       BUTTONDOWN_API_KEY: ${{ secrets.BUTTONDOWN_API_KEY }}
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
       PYTHONUNBUFFERED: "1"
     steps:
       - uses: actions/checkout@v4

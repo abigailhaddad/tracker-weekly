@@ -4,6 +4,8 @@ version = "0.1.0"
 description = "Weekly legislative-issue-tracker topics (Jones Act, Paperwork Reduction Act) for the Federal Data Stories newsletter"
 requires-python = ">=3.11"
 dependencies = [
+    "anthropic>=0.75",
+    "pydantic>=2.7",
     "requests>=2.31",
     "topic-mail @ git+https://github.com/abigailhaddad/topic-mail@dcd7fd5",
 ]

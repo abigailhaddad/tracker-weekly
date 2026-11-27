@@ -10,16 +10,21 @@ run that morning would have seen. A week with nothing in it is quiet: no email i
 --check-buttondown it also asks topic-mail to look up the topic's tag and any earlier send of
 this edition (reads only, needs BUTTONDOWN_API_KEY). draft saves a checked Buttondown draft;
 send sends.
+
+The opening paragraph is written by Claude (opening.py) and needs ANTHROPIC_API_KEY. Without the key,
+or with --no-llm, or if the paragraph fails any check, the email is built without it and the run log
+says why. The facts given to Claude and the result are saved next to the email as <stem>.opening.json.
 """
 from __future__ import annotations
 
 import argparse
 import datetime as dt
 import json
+import os
 import sys
 from pathlib import Path
 
-from . import data, posts, render
+from . import data, opening, posts, render
 from . import select as sel
 
 ISSUES = {  # tracker slug: (Buttondown topic tag, name used in the email)
@@ -35,7 +40,28 @@ def parse_as_of(s: str | None) -> dt.datetime:
     return t if t.tzinfo else t.replace(tzinfo=dt.timezone.utc)
 
 
-def build(slug: str, start: dt.date, as_of: dt.datetime, cache: Path | None = None) -> dict:
+def llm_available() -> bool:
+    return bool(os.environ.get("ANTHROPIC_API_KEY", "").strip())
+
+
+def make_opening(slug: str, name: str, start: dt.date, wk: dict, core: dict, use_llm: bool | None) -> dict:
+    """The opening paragraph and why it was or wasn't kept. use_llm None means: if the key is set."""
+    if use_llm is None:
+        use_llm = llm_available()
+        if not use_llm:
+            print(f"{slug}: ANTHROPIC_API_KEY is not set; building the email without the opening paragraph", file=sys.stderr)
+    if not use_llm:
+        return {"status": "skipped", "text": None, "problems": [], "facts": opening.facts(name, start, wk, core)}
+    o = opening.write(name, start, wk, core)
+    if o["status"] == "kept":
+        print(f"{slug}: opening paragraph kept", file=sys.stderr)
+    else:
+        print(f"{slug}: opening paragraph left out ({o['status']}): {'; '.join(o['problems'])}", file=sys.stderr)
+    return o
+
+
+def build(slug: str, start: dt.date, as_of: dt.datetime, cache: Path | None = None,
+          use_llm: bool | None = None) -> dict:
     topic, name = ISSUES[slug]
     snap = data.snapshot(slug, as_of, cache)
     try:
@@ -56,11 +82,14 @@ def build(slug: str, start: dt.date, as_of: dt.datetime, cache: Path | None = No
                        "late_actions": sum(len(x["actions"]) for x in wk["late_actions"]),
                        "late_floor": len(wk["late_floor"])},
             "excluded": wk["excluded"]}
-    if wk["quiet"]:
-        return {"meta": meta, "subject": None, "body": None, "week": wk}
+    if wk["quiet"]:  # quiet weeks send nothing, and no model is called
+        return {"meta": meta, "subject": None, "body": None, "week": wk, "opening": None}
+    op = make_opening(slug, name, start, wk, snap["core"], use_llm)
+    meta["opening"] = {k: op.get(k) for k in ("status", "problems")}
     subject = f"{name}: week of {render.week_label(start)}"
-    body = render.body(slug, name, start, wk, snap["generated_at"], sel.eastern_date)
-    return {"meta": meta, "subject": subject, "body": body, "week": wk}
+    body = render.body(slug, name, start, wk, snap["generated_at"], sel.eastern_date,
+                       opening=op["text"] if op["status"] == "kept" else None)
+    return {"meta": meta, "subject": subject, "body": body, "week": wk, "opening": op}
 
 
 def main(argv=None) -> int:
@@ -77,6 +106,7 @@ def main(argv=None) -> int:
                     help="with --mode draft: also email a test copy of the draft to this address (repeatable)")
     ap.add_argument("--example", action="store_true",
                     help="label the draft an example (subject and edition), so it never counts as that week's edition")
+    ap.add_argument("--no-llm", action="store_true", help="build without the written opening paragraph")
     a = ap.parse_args(argv)
     if a.preview_to and a.mode != "draft":
         ap.error("--preview-to needs --mode draft (a test copy of a draft, never a send)")
@@ -87,7 +117,7 @@ def main(argv=None) -> int:
     if as_of.astimezone(sel.EASTERN).date() <= start + dt.timedelta(days=6):
         ap.error(f"--as-of {as_of.isoformat()} is before the week ends; the week would be incomplete")
 
-    e = build(a.issue, start, as_of, a.cache)
+    e = build(a.issue, start, as_of, a.cache, use_llm=False if a.no_llm else None)
     a.out.mkdir(parents=True, exist_ok=True)
     stem = a.out / f"{start}_{a.issue}"
     stem.with_suffix(".json").write_text(json.dumps(e["meta"], indent=2))
@@ -95,6 +125,7 @@ def main(argv=None) -> int:
         print(json.dumps({"issue": a.issue, "week": str(start), "quiet": True, "counts": e["meta"]["counts"]}))
         return 0
     stem.with_suffix(".md").write_text(e["subject"] + "\n\n" + e["body"] + "\n")
+    stem.with_suffix(".opening.json").write_text(json.dumps(e["opening"], indent=2, ensure_ascii=False))
     print(json.dumps({"issue": a.issue, "week": str(start), "quiet": False, "counts": e["meta"]["counts"],
                       "file": str(stem.with_suffix(".md"))}))
     if a.mode != "dry-run" or a.check_buttondown:

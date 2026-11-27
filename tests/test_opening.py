@@ -1,0 +1,188 @@
+"""The written opening: facts, the checks that drop it, and the email still going without it.
+No test calls the API: llm._parse is replaced by a fake that returns a fixed answer."""
+import datetime as dt
+import json
+from pathlib import Path
+
+import pytest
+
+from tracker_weekly import llm, opening, render, run
+from tracker_weekly import select as sel
+
+FIX = Path(__file__).parent / "fixtures"
+MON = dt.date(2026, 11, 9)
+AS_OF = dt.datetime(2026, 11, 16, 15, tzinfo=dt.timezone.utc)
+
+# Real facts built by opening.facts() from the tracker's data for these two weeks (dataset commits
+# 4b5d7fc and the 2026-11-22 publish).
+JONES = json.loads((FIX / "facts_2026-11-09_jones_act.json").read_text())
+PRA = json.loads((FIX / "facts_2026-11-16_pra.json").read_text())
+
+GOOD_JONES = ("Rep. Michael Cloud, a Texas Republican, introduced H.R. 10971, the Gulf Maritime Restoration Act, "
+              "on November 10. The bill would amend section 55122 of title 46 to provide an exemption to certain "
+              "floating dry docks in Ingleside, Texas. It was referred to the House Committee on Transportation and "
+              "Infrastructure.")
+GOOD_JONES_SRC = [{"bill": "H.R. 10971", "quote": "exemption to certain floating dry docks in Ingleside, Texas"}]
+GOOD_PRA = ("The House passed H.R. 7934, the Settlement Agreement Information Database Act of 2026, by voice vote on "
+            "Wednesday, November 18, under suspension of the rules. The bill, sponsored by Rep. Gary J. Palmer of "
+            "Alabama, uses the definition of agency in section 3502 of title 44. The Senate received it the next day.")
+GOOD_PRA_SRC = [{"bill": "H.R. 7934", "quote": "has the meaning given the term in section 3502 of title 44"}]
+
+
+def S(**kw):
+    return opening.Source(**kw)
+
+
+def srcs(lst):
+    return [S(**x) for x in lst]
+
+
+# ── the checks, on real facts ────────────────────────────────────────────────
+
+def test_good_openings_pass():
+    assert opening.problems(GOOD_JONES, JONES, srcs(GOOD_JONES_SRC), MON) == []
+    assert opening.problems(GOOD_PRA, PRA, srcs(GOOD_PRA_SRC), dt.date(2026, 11, 16)) == []
+
+
+@pytest.mark.parametrize("text,why", [
+    ("H.R. 7934 passed the House 410-5 on November 18.", "numbers not in the facts"),         # invented vote
+    ("The House passed S. 7934 by voice vote on November 18.", "bills not in the facts"),       # wrong bill type
+    ("The House passed H.R. 7935 by voice vote on November 18.", "numbers not in the facts"),   # wrong number
+    ("The House passed H.R. 7934 by voice vote on November 17.", "date not in the facts"),
+    ("The House passed H.R. 7934 by voice vote on Friday.", "weekday not in the facts"),
+    ("Based on the facts provided, the House passed H.R. 7934 by voice vote.", "meta prose"),
+    ("The passages do not describe what H.R. 7934 does beyond its title.", "meta prose"),
+    ("The House passed H.R. 7934 by voice vote!", "exclamation mark"),
+    ("In a significant step, the House passed H.R. 7934 by voice vote.", "hype word"),
+    ("Readers should watch the Senate, which received H.R. 7934 on November 19.", "advice"),
+    ("Rep. Gary J. Palmer and Sen. Warren moved H.R. 7934 through the House by voice vote.", "word not in the facts"),
+    ("H.R. 7934 went to the Committee on Oversight and Accountability.", "committee not in the facts"),
+    ("The House passed H.R. 7934, which would amend the Paperwork Reduction Act, by voice vote.", "verb not supported"),
+    ("The House passed three bills by voice vote, including H.R. 7934.", "count not computed"),
+])
+def test_bad_openings_are_dropped(text, why):
+    p = opening.problems(text, PRA, srcs(GOOD_PRA_SRC), dt.date(2026, 11, 16))
+    assert any(why in x for x in p), p
+
+
+def test_description_beyond_the_passage_is_dropped():
+    # The passage says "exemption to certain floating dry docks"; it never says the bill extends anything.
+    text = "H.R. 10971 would extend the Jones Act exemption for floating dry docks in Ingleside, Texas."
+    assert any("verb not supported" in x for x in opening.problems(text, JONES, srcs(GOOD_JONES_SRC), MON))
+
+
+def test_each_bill_needs_a_quote_from_its_own_text():
+    made_up = [{"bill": "H.R. 10971", "quote": "exempts Gulf restoration vessels from the coastwise laws"}]
+    p = opening.problems(GOOD_JONES, JONES, srcs(made_up), MON)
+    assert any("source quote not in" in x for x in p)
+    assert any("without a checked source" in x for x in p)
+    assert any("without a checked source" in x for x in opening.problems(GOOD_JONES, JONES, [], MON))
+
+
+def test_numbers_reads_commas_and_decimals():
+    assert llm.numbers("1,037 notices, 4.5 days, GS-15") == {"1037", "4.5", "15"}
+
+
+def test_mojibake_in_stored_passages_is_repaired():
+    assert opening.clean("is amendedâ\u0080\u0094 (1) by") == "is amended— (1) by"
+    assert opening.clean("Café plain") == "Café plain"
+
+
+# ── the whole build, with a fake model ───────────────────────────────────────
+
+def snap():
+    b = {"key": "119-hr-10971", "match_type": "exempts", "first_seen_at": "2026-11-11T17:57:28+00:00",
+         "congress": 119, "bill_type": "hr", "number": 10971, "title": "Gulf Maritime Restoration Act",
+         "introduced_date": "2026-11-10", "sponsor_name": "Rep. Cloud, Michael [R-TX-27]", "sponsor_party": "R",
+         "sponsor_state": "TX", "cosponsor_count": 0, "sections": [],
+         "excerpt": "exemption to certain floating dry docks in Ingleside, Texas. 1. Short title This Act may be cited as "
+                    "the Gulf Maritime Restoration Act . 2. Floating dry dock Section 55122 of title 46, United States "
+                    "Code, is amendedâ\u0080\u0094 (1) by redesignating subsection (c)",
+         "congress_url": "https://www.congress.gov/bill/119th-congress/house-bill/10971"}
+    backfill = {"key": "119-hr-1", "match_type": "references", "first_seen_at": "2026-09-22T14:00:00+00:00",
+                "congress": 119, "bill_type": "hr", "number": 1, "title": "Old"}
+    acts = {"119-hr-10971": [{"date": "2026-11-10", "text": "Introduced in House"},
+                             {"date": "2026-11-10", "text": "Referred to the House Committee on Transportation and Infrastructure.",
+                              "committees": ["Transportation and Infrastructure Committee"]}]}
+    return {"core": {"bills": [backfill, b], "speeches": [], "generated_at": "2026-11-15T17:12:56+00:00"},
+            "actions": acts, "commit": "c", "commit_date": "d", "generated_at": "2026-11-15T17:12:56+00:00"}
+
+
+def fake_parse(result=None, exc=None, calls=None):
+    def f(model_cls, system, user, effort, max_tokens=4000):
+        if calls is not None:
+            calls.append(user)
+        if exc:
+            raise exc
+        return model_cls(**result)
+    return f
+
+
+@pytest.fixture
+def data(monkeypatch):
+    s = snap()
+    monkeypatch.setattr(run.data, "snapshot", lambda slug, as_of, cache=None: s)
+    return s
+
+
+def test_good_text_is_kept_and_rendered_first(monkeypatch, data, capsys):
+    calls = []
+    monkeypatch.setattr(llm, "_parse", fake_parse({"paragraph": GOOD_JONES, "sources": GOOD_JONES_SRC}, calls=calls))
+    e = run.build("jones_act", MON, AS_OF, use_llm=True)
+    assert e["opening"]["status"] == "kept", e["opening"]["problems"]
+    assert e["body"].startswith(render.esc(GOOD_JONES))
+    assert "written by Claude" in e["body"]
+    assert "- **[H.R. 10971 (119th Congress)]" in e["body"]           # the list is still there
+    assert "floating dry docks in Ingleside, Texas" in calls[0]        # the stored passage reached the model
+    assert "â" not in calls[0]                                         # repaired before it was sent
+    assert "opening paragraph kept" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("paragraph", [
+    "Rep. Michael Cloud introduced H.R. 10971 on November 10 with 12 cosponsors.",   # invented number
+    "Rep. Michael Cloud introduced H.R. 10972 on November 10.",                     # invented bill
+    "The facts provided show that Rep. Michael Cloud introduced H.R. 10971.",       # meta prose
+])
+def test_failing_text_is_dropped_and_the_email_still_renders(monkeypatch, data, capsys, paragraph):
+    monkeypatch.setattr(llm, "_parse", fake_parse({"paragraph": paragraph, "sources": GOOD_JONES_SRC}))
+    e = run.build("jones_act", MON, AS_OF, use_llm=True)
+    assert e["opening"]["status"] == "dropped" and e["opening"]["problems"]
+    assert paragraph not in e["body"] and render.esc(paragraph) not in e["body"]
+    assert e["body"].startswith("What the Legislative Issue Tracker recorded on the Jones Act")
+    assert "written by Claude" not in e["body"]
+    assert "H.R. 10971 (119th Congress)" in e["body"]
+    assert e["meta"]["opening"]["status"] == "dropped"
+    assert "opening paragraph left out (dropped)" in capsys.readouterr().err
+
+
+def test_llm_failure_means_no_opening_but_the_email_renders(monkeypatch, data, capsys):
+    monkeypatch.setattr(llm, "_parse", fake_parse(exc=RuntimeError("no usable answer (stop_reason=refusal)")))
+    e = run.build("jones_act", MON, AS_OF, use_llm=True)
+    assert e["opening"]["status"] == "error" and e["subject"] == "Jones Act: week of November 9–15, 2026"
+    assert e["body"].startswith("What the Legislative Issue Tracker recorded")
+    assert "refusal" in capsys.readouterr().err
+
+
+def test_missing_key_builds_without_the_opening_and_says_so(monkeypatch, data, capsys):
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    monkeypatch.setattr(llm, "_parse", fake_parse(exc=AssertionError("must not be called")))
+    e = run.build("jones_act", MON, AS_OF)
+    assert e["opening"]["status"] == "skipped" and e["body"].startswith("What the Legislative Issue Tracker")
+    assert "ANTHROPIC_API_KEY is not set" in capsys.readouterr().err
+
+
+def test_quiet_week_calls_no_model(monkeypatch, data):
+    calls = []
+    monkeypatch.setattr(llm, "_parse", fake_parse({"paragraph": "x", "sources": []}, calls=calls))
+    e = run.build("jones_act", dt.date(2026, 11, 16), dt.datetime(2026, 11, 23, 15, tzinfo=dt.timezone.utc), use_llm=True)
+    assert e["meta"]["quiet"] and e["body"] is None and calls == []
+
+
+def test_opening_text_is_escaped(monkeypatch, data):
+    p = "Rep. Michael Cloud introduced H.R. 10971 on November 10 <b>[link](x)</b>."
+    body = render.body("jones_act", "Jones Act", MON, sel.week(snap(), None, MON), "g", sel.eastern_date, opening=p)
+    assert "<b>" not in body and "\\[link\\]" in body
+
+
+def test_late_section_wording_matches_the_lookback():
+    assert sel.LATE_LOOKBACK_DAYS == 14 and render.LOOKBACK_WORDS == "two weeks"

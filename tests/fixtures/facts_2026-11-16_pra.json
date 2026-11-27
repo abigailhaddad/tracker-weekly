@@ -1,0 +1,70 @@
+{
+ "statute": "Paperwork Reduction Act",
+ "week": {
+  "from": "2026-11-16 (Monday, November 16, 2026)",
+  "through": "2026-11-22 (Sunday, November 22, 2026)"
+ },
+ "counts": {
+  "new_bills_found": 0,
+  "bills_with_actions_this_week": 1,
+  "actions_this_week": 7,
+  "record_sections_this_week": 0,
+  "found_late_bills_with_actions": 0,
+  "found_late_actions": 0,
+  "found_late_record_sections": 0
+ },
+ "new_bills_found_this_week": [],
+ "actions_this_week": [
+  {
+   "bill": "H.R. 7934",
+   "congress": "119th Congress",
+   "title": "Settlement Agreement Information Database Act of 2026",
+   "how_it_touches_the_statute": "references",
+   "what_that_means": "cites or relies on the statute without changing it",
+   "sponsor": {
+    "as_listed": "Rep. Palmer, Gary J. [R-AL-6]",
+    "name": "Rep. Gary J. Palmer",
+    "party": "Republican",
+    "state": "Alabama"
+   },
+   "cosponsors": 1,
+   "introduced": "2026-03-16 (Monday, March 16, 2026)",
+   "passage_from_bill_text": "the following: 307. Information regarding settlement agreements (a) Definitions In this section: (1) Agency The term agency has the meaning given the term in section 3502 of title 44. (2) Covered settlement agreement (A) In general The term covered settlement agreement means a settlement agreement or deferred prosecution agreement that",
+   "actions": [
+    {
+     "date": "2026-11-18 (Wednesday, November 18, 2026)",
+     "text": "Considered under suspension of the rules. (consideration: CR H6270-6273)"
+    },
+    {
+     "date": "2026-11-18 (Wednesday, November 18, 2026)",
+     "text": "DEBATE - The House proceeded with forty minutes of debate on H.R. 7934."
+    },
+    {
+     "date": "2026-11-18 (Wednesday, November 18, 2026)",
+     "text": "Motion to reconsider laid on the table Agreed to without objection."
+    },
+    {
+     "date": "2026-11-18 (Wednesday, November 18, 2026)",
+     "text": "Mr. Palmer moved to suspend the rules and pass the bill."
+    },
+    {
+     "date": "2026-11-18 (Wednesday, November 18, 2026)",
+     "text": "On motion to suspend the rules and pass the bill Agreed to by voice vote. (text: CR H6270-6271)"
+    },
+    {
+     "date": "2026-11-18 (Wednesday, November 18, 2026)",
+     "text": "Passed/agreed to in House: On motion to suspend the rules and pass the bill Agreed to by voice vote. (text: CR H6270-6271)"
+    },
+    {
+     "date": "2026-11-19 (Thursday, November 19, 2026)",
+     "text": "Received in the Senate."
+    }
+   ]
+  }
+ ],
+ "congressional_record_this_week": [],
+ "found_this_week_but_dated_earlier": {
+  "actions": [],
+  "congressional_record": []
+ }
+}

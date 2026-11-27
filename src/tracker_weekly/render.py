@@ -1,4 +1,5 @@
-"""Markdown email bodies. Every line comes from the tracker's data; nothing is written by a model."""
+"""Markdown email bodies. The lists come from the tracker's data; the optional opening paragraph is
+written by Claude and has already passed opening.problems() before it gets here."""
 from __future__ import annotations
 
 import datetime as dt
@@ -8,6 +9,7 @@ from urllib.parse import quote
 SITE = ""
 BILL_TYPES = {"hr": "H.R.", "s": "S.", "hres": "H.Res.", "sres": "S.Res.", "hjres": "H.J.Res.",
               "sjres": "S.J.Res.", "hconres": "H.Con.Res.", "sconres": "S.Con.Res."}
+LOOKBACK_WORDS = "two weeks"  # select.LATE_LOOKBACK_DAYS = 14; a test keeps the two in step
 CHAMBERS = {"HOUSE": "House", "SENATE": "Senate", "EXTENSIONS": "Extensions of Remarks", "DIGEST": "Daily Digest"}
 
 
@@ -99,11 +101,18 @@ def count_actions(items: list[dict]) -> str:
     return f"{n} action{'s' if n != 1 else ''} on {len(items)} bill{'s' if len(items) != 1 else ''}"
 
 
-def body(slug: str, name: str, start: dt.date, wk: dict, generated_at: str, eastern_date) -> str:
+def body(slug: str, name: str, start: dt.date, wk: dict, generated_at: str, eastern_date,
+         opening: str | None = None) -> str:
     end = start + dt.timedelta(days=6)
-    out = [f"What the Legislative Issue Tracker recorded on the {esc(name)} from Monday, {start:%B} {start.day} "
-           f"through Sunday, {end:%B} {end.day}, {end.year}. "
-           f"[All {esc(name)} bills on the tracker]({url(f'{SITE}/#/issue/{slug}')}).", ""]
+    if opening:
+        out = [esc(opening), "",
+               f"Everything the Legislative Issue Tracker recorded on the {esc(name)} from Monday, {start:%B} {start.day} "
+               f"through Sunday, {end:%B} {end.day}, {end.year}, is below. "
+               f"[All {esc(name)} bills on the tracker]({url(f'{SITE}/#/issue/{slug}')}).", ""]
+    else:
+        out = [f"What the Legislative Issue Tracker recorded on the {esc(name)} from Monday, {start:%B} {start.day} "
+               f"through Sunday, {end:%B} {end.day}, {end.year}. "
+               f"[All {esc(name)} bills on the tracker]({url(f'{SITE}/#/issue/{slug}')}).", ""]
     if wk["new_bills"]:
         out += [f"## New bills found ({len(wk['new_bills'])})", ""]
         for item in wk["new_bills"]:
@@ -119,7 +128,7 @@ def body(slug: str, name: str, start: dt.date, wk: dict, generated_at: str, east
         out += [floor_line(slug, s) for s in wk["floor"]] + [""]
     if wk["late_actions"] or wk["late_floor"]:
         out += ["## Found this week, dated earlier", "",
-                "Dated in the year before this week, but not in the tracker's data when the previous email "
+                f"Dated in the {LOOKBACK_WORDS} before this week, but not in the tracker's data when the previous email "
                 "was built: Congress posted it late, or the tracker's searches reached it late.", ""]
         if wk["late_actions"]:
             out += [f"Actions ({count_actions(wk['late_actions'])}):", ""]
@@ -135,5 +144,10 @@ def body(slug: str, name: str, start: dt.date, wk: dict, generated_at: str, east
             "actions from the past five weeks. Bills the tracker labels "
             "*related* (about a neighbouring statute) are left out, as are Record sections where every "
             "passage is about a neighbouring statute. The tracker label says how a bill touches the statute: "
-            f"amends, exempts from, or references it. Data as of {esc(generated_at)}."]
+            f"amends, exempts from, or references it. Data as of {esc(generated_at)}."
+            + (" The opening paragraph is written by Claude, an AI model, from the items listed here. Code checks "
+               "that every number, date, bill, name and committee in it appears in the tracker's data, and that each "
+               "bill it mentions comes with a supporting quote from that bill's title, text or actions; a paragraph "
+               "that fails is left out."
+               if opening else "")]
     return "\n".join(out)
