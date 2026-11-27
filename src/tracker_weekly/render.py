@@ -139,5 +139,8 @@ def body(slug: str, name: str, start: dt.date, wk: dict, generated_at: str, east
             out += [f"Floor mentions ({len(wk['late_floor'])}):", ""]
             out += [floor_line(slug, s) for s in wk["late_floor"]] + [""]
     slug_site = slug.replace("_", "-")
+    if opening:
+        out += ["*Opening paragraph written by Claude, an AI model; every number, date, bill, name and committee "
+                "in it is checked in code against the tracker's data.*", ""]
     out += [f"*How this is made, and past editions: https://data-stories.abigailhaddad.com/{slug_site}/#how*"]
     return "\n".join(out)
