@@ -19,7 +19,7 @@ import json
 import sys
 from pathlib import Path
 
-from . import data, render
+from . import data, posts, render
 from . import select as sel
 
 ISSUES = {  # tracker slug: (Buttondown topic tag, name used in the email)
@@ -104,6 +104,9 @@ def main(argv=None) -> int:
         r = send(e["meta"]["topic"], subject[:250], e["body"], edition=edition, mode=a.mode,
                  preview_to=a.preview_to or None)
         print(json.dumps({"topic": e["meta"]["topic"], **{x: r.get(x) for x in ("action", "id", "status", "tag_id")}}))
+        if a.mode == "send" and not a.example and posts.was_sent(r):
+            p = posts.write_post(Path("."), e["meta"]["topic"], a.issue.replace("_", "-"), str(start), e["subject"], e["body"])
+            print(json.dumps({"post": str(p)}))
     return 0
 
 
