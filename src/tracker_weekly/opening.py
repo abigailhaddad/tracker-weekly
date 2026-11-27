@@ -199,7 +199,7 @@ tracker_note or one of its action texts, that your sentence about it rests on.""
 def _call(name: str, ftext: str, redo: str | None = None) -> Opening:
     user = f"Statute: {name}\n\nThis week:\n{ftext}"
     if redo:
-        user += f"\n\nYour previous paragraph was:\n{redo}\n\nIt is too long. Rewrite it in at most 5 sentences and 130 words, keeping only what matters most. Same rules."
+        user += f"\n\nYour previous paragraph was:\n{redo}\n\nIt is too long. Rewrite it in at most 5 sentences and 150 words, keeping only what matters most. Same rules."
     return llm._parse(Opening, SYSTEM, user, effort="high", max_tokens=8000)
 
 
@@ -303,7 +303,7 @@ def problems(text: str, f: dict, sources: list[Source] | None = None, week_start
     if "!" in t:
         out.append("exclamation mark")
     sentences = count_sentences(t)
-    if len(sentences) > 5 or len(t.split()) > 130:
+    if len(sentences) > 5 or len(t.split()) > 150:
         out.append(f"too long ({len(sentences)} sentences, {len(t.split())} words)")
     if m := llm.META.search(t):
         out.append(f"meta prose: {m.group(0)!r}")
