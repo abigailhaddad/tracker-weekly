@@ -280,6 +280,16 @@ def _phrase_ok(phrase: str, ftext_norm: str) -> bool:
     return llm.norm(phrase) in ftext_norm
 
 
+# Periods that end an abbreviation, not a sentence: H.R. 7934, S. 69, Rep. Palmer, U.S. Code, No. 724.
+_ABBREV = re.compile(r"\b(?:H\.\s?R|H\.\s?J\.\s?Res|S\.\s?J\.\s?Res|H\.\s?Res|S\.\s?Res|H\.\s?Con\.\s?Res|S\.\s?Con\.\s?Res"
+                     r"|U\.\s?S\.\s?C|U\.\s?S|S|Rep|Reps|Sen|Sens|Del|Mr|Ms|Mrs|Dr|Jr|Sr|No|Nos|St|Gen|Lt|Col|Sec|Inc|Co|[A-Z])\.")
+
+
+def count_sentences(t: str) -> list[str]:
+    masked = _ABBREV.sub(lambda m: m.group(0).replace(".", "\x00"), t)
+    return [x for x in re.split(r"(?<=[.?])\s+(?=[A-Z])", masked) if x.strip()]
+
+
 def problems(text: str, f: dict, sources: list[Source] | None = None, week_start: dt.date | None = None) -> list[str]:
     """Every reason the paragraph can't be used; empty means it passes."""
     ftext = facts_text(f)
@@ -290,7 +300,7 @@ def problems(text: str, f: dict, sources: list[Source] | None = None, week_start
         return ["empty"]
     if "!" in t:
         out.append("exclamation mark")
-    sentences = [s for s in re.split(r"(?<=[.?])\s+(?=[A-Z])", t) if s.strip()]
+    sentences = count_sentences(t)
     if len(sentences) > 5 or len(t.split()) > 130:
         out.append(f"too long ({len(sentences)} sentences, {len(t.split())} words)")
     if m := llm.META.search(t):

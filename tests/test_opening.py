@@ -204,3 +204,10 @@ def test_too_long_is_rewritten_once_then_checked(monkeypatch):
     monkeypatch.setattr(opening, "problems", lambda t, f, s, st: ["too long (8 sentences, 24 words)"] if t != good_text else [])
     r = opening.write("Jones Act", dt.date(2026, 11, 9), {}, {})
     assert r["status"] == "kept" and r["text"] == good_text and len(calls) == 2 and calls[1]
+
+
+def test_sentence_count_ignores_bill_and_title_abbreviations():
+    from tracker_weekly import opening
+    t = ("H.R. 7934 from Rep. Gary J. Palmer passed on November 18. Sen. Eric Schmitt's S. 69 was reported. "
+         "It amends 46 U.S.C. 55122 and is Calendar No. 724. Rep. Pat Harrigan introduced H.R. 11100.")
+    assert len(opening.count_sentences(t)) == 4
