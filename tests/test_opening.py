@@ -18,14 +18,14 @@ AS_OF = dt.datetime(2026, 11, 16, 15, tzinfo=dt.timezone.utc)
 JONES = json.loads((FIX / "facts_2026-11-09_jones_act.json").read_text())
 PRA = json.loads((FIX / "facts_2026-11-16_pra.json").read_text())
 
-GOOD_JONES = ("Rep. Michael Cloud, a Texas Republican, introduced H.R. 10971, the Gulf Maritime Restoration Act, "
+GOOD_JONES = ("Rep. Michael Cloud introduced H.R. 10971, the Gulf Maritime Restoration Act, "
               "on November 10. The bill would amend section 55122 of title 46 to provide an exemption to certain "
               "floating dry docks in Ingleside, Texas. It was referred to the House Committee on Transportation and "
               "Infrastructure.")
 GOOD_JONES_SRC = [{"bill": "H.R. 10971", "quote": "exemption to certain floating dry docks in Ingleside, Texas"}]
 GOOD_PRA = ("The House passed H.R. 7934, the Settlement Agreement Information Database Act of 2026, by voice vote on "
-            "Wednesday, November 18, under suspension of the rules. The bill, sponsored by Rep. Gary J. Palmer of "
-            "Alabama, uses the definition of agency in section 3502 of title 44. The Senate received it the next day.")
+            "Wednesday, November 18, under suspension of the rules. The bill, sponsored by Rep. Gary J. Palmer, "
+            "uses the definition of agency in section 3502 of title 44. The Senate received it the next day.")
 GOOD_PRA_SRC = [{"bill": "H.R. 7934", "quote": "has the meaning given the term in section 3502 of title 44"}]
 
 
@@ -130,7 +130,7 @@ def test_good_text_is_kept_and_rendered_first(monkeypatch, data, capsys):
     monkeypatch.setattr(llm, "_parse", fake_parse({"paragraph": GOOD_JONES, "sources": GOOD_JONES_SRC}, calls=calls))
     e = run.build("jones_act", MON, AS_OF, use_llm=True)
     assert e["opening"]["status"] == "kept", e["opening"]["problems"]
-    assert e["body"].startswith(render.esc(GOOD_JONES))
+    assert e["body"].startswith(render.esc(GOOD_JONES.replace("Rep. Michael Cloud", "Rep. Michael Cloud (R-TX)")))
     assert e["body"].rstrip().endswith("https://data-stories.abigailhaddad.com/jones-act/#how*")   # link line last
     assert "*Opening paragraph written by Claude" in e["body"]
     from pathlib import Path
@@ -194,7 +194,7 @@ def test_late_section_wording_matches_the_lookback():
 def test_too_long_is_rewritten_once_then_checked(monkeypatch):
     from tracker_weekly import opening
     calls = []
-    def fake(name, ftext, redo=None):
+    def fake(name, ftext, redo=None, why=None):
         calls.append(redo)
         return orig_good if redo else orig_long
     import datetime as dt
@@ -214,3 +214,38 @@ def test_sentence_count_ignores_bill_and_title_abbreviations():
     t = ("H.R. 7934 from Rep. Gary J. Palmer passed on November 18. Sen. Eric Schmitt's S. 69 was reported. "
          "It amends 46 U.S.C. 55122 and is Calendar No. 724. Rep. Pat Harrigan introduced H.R. 11100.")
     assert len(opening.count_sentences(t)) == 4
+
+
+def test_members_labeled_by_code_from_congress_listing():
+    from tracker_weekly import opening
+    f = {"actions_this_week": [
+            {"sponsor": {"as_listed": "Rep. Palmer, Gary J. [R-AL-6]"}},
+            {"sponsor": {"as_listed": "Sen. Schmitt, Eric [R-MO]"}}],
+         "congressional_record_this_week": [{"speakers": ["Cassidy, Bill (R-LA)"]}]}
+    known = opening.members(f)
+    assert known == {"Palmer": "R-AL", "Schmitt": "R-MO", "Cassidy": "R-LA"}
+    t = ("H.R. 7934 from Rep. Gary J. Palmer passed. Sen. Eric Schmitt's COLLUDE Act was reported; "
+         "Palmer moved to suspend. Sen. Bill Cassidy spoke on \"Palmer\" and the Jones Act.")
+    out = opening.label_members(t, known)
+    assert "Rep. Gary J. Palmer (R-AL) passed" in out
+    assert "Sen. Eric Schmitt (R-MO)'s COLLUDE" in out
+    assert out.count("(R-AL)") == 1                      # first mention only
+    assert "Sen. Bill Cassidy (R-LA) spoke" in out
+    assert opening.member_problems(t, known) == []
+    assert opening.member_problems("It was reported by Senator Cruz.", known)   # no party/state in the data
+
+
+def test_member_without_label_triggers_one_rewrite(monkeypatch):
+    from tracker_weekly import opening
+    import datetime as dt
+    calls = []
+    def fake(name, ftext, redo=None, why=None):
+        calls.append(why)
+        txt = "Reported by Senator Cruz." if redo is None else "The bill was reported."
+        return opening.Opening(paragraph=txt, sources=[])
+    monkeypatch.setattr(opening, "_call", fake)
+    monkeypatch.setattr(opening, "facts", lambda *a: {})
+    monkeypatch.setattr(opening, "facts_text", lambda f: "")
+    monkeypatch.setattr(opening, "problems", lambda *a: [])
+    r = opening.write("PRA", dt.date(2026, 11, 16), {}, {})
+    assert r["status"] == "kept" and r["text"] == "The bill was reported." and calls[1]

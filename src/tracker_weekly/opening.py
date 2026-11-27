@@ -188,7 +188,9 @@ Rules:
 - Don't mention the tracker, its labels, the input, or what the input lacks. Don't count things unless
   the count is in "counts" or a cosponsor count.
 - No adjectives of judgment (significant, major, notable, key, landmark, sweeping), no advice to the
-  reader, no exclamation marks, no closing summary, no Markdown. Never use he, she, his or her for a member;
+  reader, no exclamation marks, no closing summary, no Markdown. Name only members who are a bill's sponsor or a Record speaker in the facts, as "Rep. Gary J. Palmer" or
+  "Sen. Eric Schmitt"; don't name anyone else (not the member who reported a bill, for example), and don't
+  write their party or state: code adds "(R-AL)" after the first mention. Never use he, she, his or her for a member;
   repeat the name or say "the sponsor".
 
 sources: for each bill you mention, give its bill number exactly as in the input and a short quote
@@ -196,10 +198,11 @@ sources: for each bill you mention, give its bill number exactly as in the input
 tracker_note or one of its action texts, that your sentence about it rests on."""
 
 
-def _call(name: str, ftext: str, redo: str | None = None) -> Opening:
+def _call(name: str, ftext: str, redo: str | None = None, why: list[str] | None = None) -> Opening:
     user = f"Statute: {name}\n\nThis week:\n{ftext}"
     if redo:
-        user += f"\n\nYour previous paragraph was:\n{redo}\n\nIt is too long. Rewrite it in at most 5 sentences and 150 words, keeping only what matters most. Same rules."
+        user += (f"\n\nYour previous paragraph was:\n{redo}\n\nRewrite it to fix: " + "; ".join(why or ["too long"])
+                 + ". At most 5 sentences and 150 words, keeping only what matters most. Same rules.")
     return llm._parse(Opening, SYSTEM, user, effort="high", max_tokens=8000)
 
 
@@ -384,6 +387,74 @@ def problems(text: str, f: dict, sources: list[Source] | None = None, week_start
     return out
 
 
+# ── members: who they are, added by code ──────────────────────────────────
+
+_AS_LISTED = re.compile(r"^(?:Rep|Sen|Del|Res\.\s*Comm)\.?\s+([^,\[]+?),\s*([^\[]+?)\s*\[([A-Z]{1,2})-([A-Z]{2})(?:-\d+)?\]")
+_SPEAKER = re.compile(r"^(?:(?:Rep|Sen|Mr|Ms|Mrs)\.\s+)?([^,(]+?)(?:,\s*([^(]+?))?\s*\(([A-Z]{1,2})-([A-Z]{2})\)$")
+_TITLED = re.compile(r"\b(?:Rep|Sen|Del|Mr|Ms|Mrs)\.\s+((?:[A-Z][\w.'’-]*\s+){0,3}[A-Z][\w'’-]+)"
+                     r"|\b(?:Senator|Representative|Delegate|Congressman|Congresswoman)\s+((?:[A-Z][\w.'’-]*\s+){0,3}[A-Z][\w'’-]+)")
+
+
+_PARTY_WORDS = re.compile(r"\b(?:Republicans?|Democrats?|Democratic|Independent)\b|\([RDI]-[A-Z]{2}\)")
+
+
+def members(f) -> dict[str, str]:
+    """{surname: "R-AL"} for every sponsor and Record speaker in the facts, from Congress.gov's own listing
+    ("Rep. Palmer, Gary J. [R-AL-6]") or the tracker's speaker tag ("Cassidy, Bill (R-LA)")."""
+    out = {}
+    def walk(o):
+        if isinstance(o, dict):
+            sp = o.get("sponsor")
+            if isinstance(sp, dict) and (m := _AS_LISTED.match(str(sp.get("as_listed") or ""))):
+                out[m.group(1).strip().split()[-1]] = f"{m.group(3)}-{m.group(4)}"
+            for v in o.values():
+                walk(v)
+        elif isinstance(o, list):
+            for v in o:
+                if isinstance(v, str) and (m := _SPEAKER.match(v.strip())):
+                    out[m.group(1).strip().split()[-1]] = f"{m.group(3)}-{m.group(4)}"
+                else:
+                    walk(v)
+    walk(f)
+    return out
+
+
+def _unquoted_spans(t: str) -> list[tuple[int, int]]:
+    spans, last = [], 0
+    for m in re.finditer(r'"[^"]*"|“[^”]*”', t):
+        spans.append((last, m.start()))
+        last = m.end()
+    return spans + [(last, len(t))]
+
+
+def member_problems(t: str, known: dict[str, str]) -> list[str]:
+    """A titled member the data has no party and state for can't be labeled, so can't be named."""
+    out = []
+    for a, b in _unquoted_spans(t):
+        for m in _TITLED.finditer(t[a:b]):
+            words = [re.sub(r"['’]s$", "", w) for w in (m.group(1) or m.group(2)).split()]
+            if not any(w in known for w in words):
+                out.append(f"member without a party and state in the data: {m.group(0)!r} (leave them out)")
+        if mm := _PARTY_WORDS.search(t[a:b]):
+            out.append(f"party written out ({mm.group(0)!r}); code adds (R-AL) after the name")
+    return out
+
+
+def label_members(t: str, known: dict[str, str]) -> str:
+    """After the first unquoted mention of each member, add "(R-AL)": party and state from Congress.gov."""
+    for surname, tag in known.items():
+        for a, b in _unquoted_spans(t):
+            m = re.search(rf"\b{re.escape(surname)}\b(?:['’]s\b)?", t[a:b])
+            if m:
+                end = a + m.end()
+                if not re.match(r"\s*\(", t[end:]):
+                    if m.group(0).endswith(("'s", "’s")):      # "Schmitt's bill" -> "Schmitt (R-MO)'s" reads badly
+                        end = a + m.start() + len(surname)
+                    t = t[:end] + f" ({tag})" + t[end:]
+                break
+    return t
+
+
 def write(name: str, start: dt.date, wk: dict, core: dict) -> dict:
     """{"status": kept|dropped|error, "text", "problems", "facts"}. Never raises: a failure means no opening."""
     f = facts(name, start, wk, core)
@@ -391,14 +462,17 @@ def write(name: str, start: dt.date, wk: dict, core: dict) -> dict:
         o = _call(name, facts_text(f))
     except Exception as exc:  # noqa: BLE001 - any failure means the email goes without an opening
         return {"status": "error", "text": None, "problems": [f"{type(exc).__name__}: {exc}"], "facts": f}
+    known = members(f)
     text = " ".join(o.paragraph.split())
-    p = problems(text, f, o.sources, start)
-    if p and all(x.startswith("too long") for x in p):   # only length: ask once for a shorter one, check it again
+    p = problems(text, f, o.sources, start) + member_problems(text, known)
+    if p and all(x.startswith(("too long", "member without", "party written")) for x in p):   # only length: ask once for a shorter one, check it again
         try:
-            o = _call(name, facts_text(f), redo=text)
+            o = _call(name, facts_text(f), redo=text, why=p)
             text = " ".join(o.paragraph.split())
-            p = problems(text, f, o.sources, start)
+            p = problems(text, f, o.sources, start) + member_problems(text, known)
         except Exception as exc:  # noqa: BLE001
             p = p + [f"shorter rewrite failed: {type(exc).__name__}: {exc}"]
+    if not p:
+        text = label_members(text, known)
     return {"status": "kept" if not p else "dropped", "text": text, "problems": p, "facts": f,
             "sources": [s.model_dump() for s in o.sources]}
