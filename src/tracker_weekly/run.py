@@ -41,7 +41,7 @@ def build(slug: str, start: dt.date, as_of: dt.datetime, cache: Path | None = No
     try:
         prev = data.snapshot(slug, as_of - dt.timedelta(days=7), cache)
     except data.NoSnapshot as exc:  # only before the dataset's history begins
-        print(f"no previous snapshot ({exc}); the "found this week, dated earlier" section is skipped", file=sys.stderr)
+        print(f"no previous snapshot ({exc}); the 'found this week, dated earlier' section is skipped", file=sys.stderr)
         prev = None
     wk = sel.week(snap, prev, start)
     meta = {"issue": slug, "topic": topic, "week_start": start.isoformat(),
