@@ -186,3 +186,21 @@ def test_opening_text_is_escaped(monkeypatch, data):
 
 def test_late_section_wording_matches_the_lookback():
     assert sel.LATE_LOOKBACK_DAYS == 14 and render.LOOKBACK_WORDS == "two weeks"
+
+
+def test_too_long_is_rewritten_once_then_checked(monkeypatch):
+    from tracker_weekly import opening
+    calls = []
+    def fake(name, ftext, redo=None):
+        calls.append(redo)
+        return orig_good if redo else orig_long
+    import datetime as dt
+    good_text = "Nothing."
+    orig_long = opening.Opening(paragraph=" ".join(["One sentence here."] * 8), sources=[])
+    orig_good = opening.Opening(paragraph=good_text, sources=[])
+    monkeypatch.setattr(opening, "_call", fake)
+    monkeypatch.setattr(opening, "facts", lambda *a: {})
+    monkeypatch.setattr(opening, "facts_text", lambda f: "")
+    monkeypatch.setattr(opening, "problems", lambda t, f, s, st: ["too long (8 sentences, 24 words)"] if t != good_text else [])
+    r = opening.write("Jones Act", dt.date(2026, 11, 9), {}, {})
+    assert r["status"] == "kept" and r["text"] == good_text and len(calls) == 2 and calls[1]

@@ -195,8 +195,11 @@ sources: for each bill you mention, give its bill number exactly as in the input
 tracker_note or one of its action texts, that your sentence about it rests on."""
 
 
-def _call(name: str, ftext: str) -> Opening:
-    return llm._parse(Opening, SYSTEM, f"Statute: {name}\n\nThis week:\n{ftext}", effort="high", max_tokens=8000)
+def _call(name: str, ftext: str, redo: str | None = None) -> Opening:
+    user = f"Statute: {name}\n\nThis week:\n{ftext}"
+    if redo:
+        user += f"\n\nYour previous paragraph was:\n{redo}\n\nIt is too long. Rewrite it in at most 5 sentences and 130 words, keeping only what matters most. Same rules."
+    return llm._parse(Opening, SYSTEM, user, effort="high", max_tokens=8000)
 
 
 # ── checks ────────────────────────────────────────────────────────────────
@@ -376,5 +379,12 @@ def write(name: str, start: dt.date, wk: dict, core: dict) -> dict:
         return {"status": "error", "text": None, "problems": [f"{type(exc).__name__}: {exc}"], "facts": f}
     text = " ".join(o.paragraph.split())
     p = problems(text, f, o.sources, start)
+    if p and all(x.startswith("too long") for x in p):   # only length: ask once for a shorter one, check it again
+        try:
+            o = _call(name, facts_text(f), redo=text)
+            text = " ".join(o.paragraph.split())
+            p = problems(text, f, o.sources, start)
+        except Exception as exc:  # noqa: BLE001
+            p = p + [f"shorter rewrite failed: {type(exc).__name__}: {exc}"]
     return {"status": "kept" if not p else "dropped", "text": text, "problems": p, "facts": f,
             "sources": [s.model_dump() for s in o.sources]}
