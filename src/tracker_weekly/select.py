@@ -137,6 +137,8 @@ def excluded_counts(core: dict, actions: dict, start: dt.date) -> dict:
     """What the exclusions dropped this week, for the run log."""
     lo, hi = week_bounds(start)
     by_key = {b["key"]: b for b in core.get("bills") or []}
+    seen = [eastern_date(b.get("first_seen_at")) for b in by_key.values() if b.get("first_seen_at")]
+    backfill = min(seen) if seen else None
     acts = [(k, a) for k, v in actions.items() for a in v if _in(_date(a.get("date")), lo, hi)]
     return {
         "actions_on_related_or_none_bills": sum(1 for k, a in acts if k in by_key and by_key[k].get("match_type") in EXCLUDED_TYPES),
@@ -144,7 +146,8 @@ def excluded_counts(core: dict, actions: dict, start: dt.date) -> dict:
         "floor_sections_about_neighbour_only": sum(1 for s in core.get("speeches") or []
                                                    if not _floor_ok(s) and _in(_date(s.get("date")), lo, hi)),
         "new_bills_related_or_none": sum(1 for b in core.get("bills") or [] if b.get("match_type") in EXCLUDED_TYPES
-                                         and _in(eastern_date(b.get("first_seen_at")), lo, hi)),
+                                         and _in(eastern_date(b.get("first_seen_at")), lo, hi)
+                                         and eastern_date(b.get("first_seen_at")) != backfill),
     }
 
 
