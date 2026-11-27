@@ -128,6 +128,13 @@ def main(argv=None) -> int:
     stem.with_suffix(".opening.json").write_text(json.dumps(e["opening"], indent=2, ensure_ascii=False))
     print(json.dumps({"issue": a.issue, "week": str(start), "quiet": False, "counts": e["meta"]["counts"],
                       "file": str(stem.with_suffix(".md"))}))
+    if a.mode == "send":
+        # Check the data is current right before sending; if not, save a draft instead and say why.
+        f = data.freshness(e["meta"]["commit"], e["meta"]["commit_date"])
+        print(json.dumps({"freshness": f}), file=sys.stderr)
+        if not f["ok"]:
+            print("NOT SENDING, saving a draft instead: " + "; ".join(f["problems"]), file=sys.stderr)
+            a.mode = "draft"
     if a.mode != "dry-run" or a.check_buttondown:
         from topic_mail import send
         subject = ("[Example] " if a.example else "") + e["subject"]
