@@ -22,6 +22,10 @@ on:
         type: choice
         options: [dry-run, draft, send]
         default: dry-run
+      example:
+        description: "Example: save labelled drafts and email a test copy to the PREVIEW_TO secret only (overrides mode)"
+        type: boolean
+        default: false
 
 permissions:
   contents: write   # commits posts/ after a real send, for the Federal Data Stories site
@@ -33,6 +37,7 @@ jobs:
     env:
       BUTTONDOWN_API_KEY: ${{ secrets.BUTTONDOWN_API_KEY }}
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      PREVIEW_TO: ${{ secrets.PREVIEW_TO }}   # a secret so the address stays out of this public repo's logs
       PYTHONUNBUFFERED: "1"
     steps:
       - uses: actions/checkout@v4
@@ -46,7 +51,12 @@ jobs:
           set -o pipefail
           IFS=',' read -ra ISSUES <<< "${{ inputs.issues }}"
           for issue in "${ISSUES[@]}"; do
-            ARGS=(--issue "$issue" --mode "${{ inputs.mode }}" --out out)
+            if [ "${{ inputs.example }}" = "true" ]; then
+              if [ -z "$PREVIEW_TO" ]; then echo "::error::PREVIEW_TO secret not set"; exit 1; fi
+              ARGS=(--issue "$issue" --mode draft --example --preview-to "$PREVIEW_TO" --out out)
+            else
+              ARGS=(--issue "$issue" --mode "${{ inputs.mode }}" --out out)
+            fi
             if [ -n "${{ inputs.week }}" ]; then ARGS+=(--week "${{ inputs.week }}"); fi
             tracker-weekly "${ARGS[@]}" 2> >(tee -a out-stderr.log >&2)
           done
