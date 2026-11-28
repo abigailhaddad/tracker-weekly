@@ -198,7 +198,7 @@ def test_issue_topics():
 # --- plain actions, labels, footer, Record titles ---------------------------------------------------
 
 def test_one_passage_listed_seven_ways_is_one_line_and_procedure_is_dropped():
-    from tracker_weekly import actions
+    from congress_common import actions
     raw = ["Considered under suspension of the rules. (consideration: CR H6270-6273)",
            "DEBATE - The House proceeded with forty minutes of debate on H.R. 7934.",
            "Motion to reconsider laid on the table Agreed to without objection.",
@@ -210,7 +210,7 @@ def test_one_passage_listed_seven_ways_is_one_line_and_procedure_is_dropped():
 
 
 def test_committee_approval_report_and_calendar_become_one_line():
-    from tracker_weekly import actions
+    from congress_common import actions
     acts = [dict(act("2026-11-18", "Committee on Commerce, Science, and Transportation. Ordered to be reported with an "
                      "amendment in the nature of a substitute favorably."), committees=["Commerce, Science, and Transportation Committee"]),
             act("2026-11-20", "Committee on Commerce, Science, and Transportation. Reported by Senator Cruz with an amendment "
@@ -220,7 +220,7 @@ def test_committee_approval_report_and_calendar_become_one_line():
 
 
 def test_introduction_and_referral_merge_and_at_most_two_lines():
-    from tracker_weekly import actions
+    from congress_common import actions
     acts = [act("2026-11-10", "Introduced in House"),
             dict(act("2026-11-10", "Referred to the House Committee on Transportation and Infrastructure."),
                  committees=["Transportation and Infrastructure Committee"])]
@@ -233,7 +233,7 @@ def test_introduction_and_referral_merge_and_at_most_two_lines():
 
 
 def test_procedure_only_week_still_shows_one_line():
-    from tracker_weekly import actions
+    from congress_common import actions
     acts = [act("2026-11-20", "Placed on Senate Legislative Calendar under General Orders. Calendar No. 724.")]
     assert actions.lines(acts, "s") == [("2026-11-20", "Placed on Senate Legislative Calendar under General Orders. Calendar No. 724")]
 

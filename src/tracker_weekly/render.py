@@ -7,7 +7,9 @@ import re
 import html
 from urllib.parse import quote
 
-from . import actions as acts
+from congress_common import actions as acts
+from congress_common.footer import footer
+from congress_common.markdown import esc, short_date, url  # noqa: F401
 
 SITE = ""
 REPO = "https://github.com/abigailhaddad/tracker-weekly"   # the one place the repo URL is written (email footer)
@@ -15,21 +17,6 @@ BILL_TYPES = {"hr": "H.R.", "s": "S.", "hres": "H.Res.", "sres": "S.Res.", "hjre
               "sjres": "S.J.Res.", "hconres": "H.Con.Res.", "sconres": "S.Con.Res."}
 LOOKBACK_WORDS = "two weeks"  # select.LATE_LOOKBACK_DAYS = 14; a test keeps the two in step
 CHAMBERS = {"HOUSE": "House", "SENATE": "Senate", "EXTENSIONS": "Extensions of Remarks", "DIGEST": "Daily Digest"}
-
-
-def esc(s) -> str:
-    """Text from the data, safe in a Markdown body that Buttondown renders as HTML:
-    HTML-escaped first (a title with < or & can't open a tag), then Markdown's own
-    punctuation backslash-escaped so it can't start emphasis, a link, or code."""
-    s = html.escape(" ".join(str(s if s is not None else "").split()), quote=False)
-    for ch in "\\*_[]`":
-        s = s.replace(ch, "\\" + ch)
-    return s
-
-
-def url(u: str) -> str:
-    """A URL safe inside Markdown's (...): spaces, parentheses and quotes percent-encoded."""
-    return quote(str(u), safe=":/?#=&%@+,;~.-_!$")
 
 
 def tracker_url(slug: str, kind: str, item_id: str) -> str:
@@ -71,15 +58,6 @@ def member(listed: str | None) -> str:
     if not m:
         return str(listed or "")
     return f"{m.group(1)}. {m.group(3).strip()} {m.group(2).strip()} ({m.group(4)}-{m.group(5)})"
-
-
-def short_date(d, year: int | None = None) -> str:
-    """'2026-11-10' as 'Nov 10' (with the year when it isn't `year`)."""
-    try:
-        x = dt.date.fromisoformat(str(d)[:10])
-    except ValueError:
-        return str(d)
-    return f"{x:%b} {x.day}" + (f", {x.year}" if year and x.year != year else "")
 
 
 def short_week(start: dt.date) -> str:
@@ -208,7 +186,6 @@ def body(slug: str, name: str, start: dt.date, wk: dict, generated_at: str, east
             out += bill_block(slug, item, y, does)
         out += [floor_line(slug, s, y, names) for s in wk["late_floor"]]
         out.append("")
-    how = f"[How this is made](https://data-stories.abigailhaddad.com/{slug.replace('_', '-')}/#how) · [Code]({REPO})"
     claude = bool(opening) or any(v and v != NO_TEXT for v in (does or {}).values())
-    out += [("Written with Claude. " if claude else "") + how]
+    out += [footer(f"https://data-stories.abigailhaddad.com/{slug.replace('_', '-')}/#how", REPO, claude)]
     return "\n".join(out)

@@ -45,6 +45,11 @@ def test_page_shape_one_sentence_then_linked_bullets():
 
 
 def test_linked_files_exist():
+    import congress_common
+    shared = Path(congress_common.__file__).parent              # the pinned congress-common, as installed
     for p in PAGES:
-        for f in re.findall(r"blob/main/(\S+?)\)", p.read_text(encoding="utf-8")):
-            assert (ROOT / f).exists(), f
+        for repo, f in re.findall(r"github\.com/abigailhaddad/([\w-]+)/blob/main/(\S+?)\)", p.read_text(encoding="utf-8")):
+            if repo == "congress-common":
+                assert (shared / Path(f).name).exists() and f.startswith("src/congress_common/"), f
+            else:
+                assert repo == "tracker-weekly" and (ROOT / f).exists(), f

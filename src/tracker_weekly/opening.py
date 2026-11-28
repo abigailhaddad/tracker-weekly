@@ -27,7 +27,8 @@ import re
 
 from pydantic import BaseModel
 
-from . import actions as acts
+from congress_common import actions as acts
+from congress_common.checks import UNNAMED_THE as UNNAMED  # "the Commission" without saying which
 from . import llm
 from . import render
 from . import select as sel
@@ -216,9 +217,6 @@ ADVICE = re.compile(r"\b(you|your|readers?|subscribers?|should|worth (?:watching
                     r"stay tuned|watch for|look out)\b", re.I)
 
 
-# A bare "the Commission" or "the Secretary" doesn't say which one; refused in the lead and in does.py's sentences.
-UNNAMED = re.compile(r"\bthe (Commission|Secretary|Director|Administrator|Board|Bureau|Council|Agency|Office|Department"
-                     r"|Authority|Corporation|Committee|Service)\b(?! of\b)")
 MAX_SENTENCES = 2   # the lead: one or two short sentences on the week's most consequential item
 MAX_WORDS = 45
 JARGON = re.compile(r"\b(?:section \d|title \d+|subchapter|subsection|u\.?\s?s\.?\s?c\b|united states code"

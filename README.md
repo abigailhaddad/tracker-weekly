@@ -13,7 +13,7 @@ Weekly emails on what Congress did about the Jones Act and the Paperwork Reducti
 - [`run.py`](src/tracker_weekly/run.py): builds one issue's email for one week
 - [`data.py`](src/tracker_weekly/data.py): reads the tracker's published data and checks it is fresh
 - [`select.py`](src/tracker_weekly/select.py): which bills, actions and Record sections are listed
-- [`actions.py`](src/tracker_weekly/actions.py): Congress.gov's action lines in plain words
+- [`actions.py`](https://github.com/abigailhaddad/congress-common/blob/main/src/congress_common/actions.py) (in congress-common, shared with congress-ai-weekly): Congress.gov's action lines in plain words
 - [`prompts.yaml`](src/tracker_weekly/prompts.yaml): Claude's prompts and model; [`opening.py`](src/tracker_weekly/opening.py) and [`does.py`](src/tracker_weekly/does.py) check what it writes
 
 ## Running locally

@@ -80,7 +80,8 @@ jobs:
 
       - name: Save sent editions for the site
         # posts/ holds only real sends (never dry runs, drafts or examples); data-stories.abigailhaddad.com reads it.
-        if: success()
+        # Only from main: this step pushes HEAD to main, so a run on another branch would push that branch there.
+        if: success() && github.ref == 'refs/heads/main'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
