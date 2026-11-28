@@ -12,11 +12,14 @@ from congress_common import upcoming
 from congress_common.footer import footer
 from congress_common.markdown import esc, short_date, url  # noqa: F401
 
+from .llm import CONFIG
+
+T = CONFIG["text"]            # every word below is in prompts.yaml (text)
 SITE = ""
 REPO = "https://github.com/abigailhaddad/tracker-weekly"   # the one place the repo URL is written (email footer)
 BILL_TYPES = {"hr": "H.R.", "s": "S.", "hres": "H.Res.", "sres": "S.Res.", "hjres": "H.J.Res.",
               "sjres": "S.J.Res.", "hconres": "H.Con.Res.", "sconres": "S.Con.Res."}
-CHAMBERS = {"HOUSE": "House", "SENATE": "Senate", "EXTENSIONS": "Extensions of Remarks", "DIGEST": "Daily Digest"}
+CHAMBERS = T["chambers"]
 
 
 def tracker_url(slug: str, kind: str, item_id: str) -> str:
@@ -39,7 +42,7 @@ def bill_label(b: dict, year: int | None = None) -> str:
     t = BILL_TYPES.get(str(b.get("bill_type") or "").lower())
     if t and b.get("number") is not None:
         old = year and b.get("congress") and int(b["congress"]) != congress_of(year)
-        return f"{t} {b['number']}" + (f" ({ordinal(b.get('congress'))} Congress)" if old else "")
+        return f"{t} {b['number']}" + (T["earlier_congress"].format(congress=ordinal(b.get("congress"))) if old else "")
     return str(b.get("key"))
 
 
@@ -79,7 +82,7 @@ def bill_block(slug: str, item: dict, year: int, does: dict | None = None) -> li
     if b.get("title"):
         head += f", {esc(b['title'])}"
     if b.get("sponsor_name"):
-        head += f", from {esc(member(b['sponsor_name']))}"
+        head += T["sponsor"].format(member=esc(member(b["sponsor_name"])))
     out = [head]
     if does and does.get(b["key"]):
         out[0] += "  "
@@ -125,8 +128,8 @@ def _speaker(w: dict) -> str:
 def floor_line(slug: str, s: dict, year: int | None = None, names: list[str] | None = None) -> str:
     """One link per Record section: GovInfo when the data has it, else the tracker's page."""
     chamber = CHAMBERS.get(str(s.get("chamber") or "").upper(), s.get("chamber") or "")
-    who = ("speaking: " + ", ".join(_speaker(w) for w in s.get("speakers") or [])
-           if s.get("mention_kind") == "speech" else "text printed in the Record, not a member's remarks")
+    who = (T["speaking"].format(speakers=", ".join(_speaker(w) for w in s.get("speakers") or []))
+           if s.get("mention_kind") == "speech" else T["printed_text"])
     link = s.get("url") or tracker_url(slug, "speech", s["granule_id"])
     return (f"- {short_date(s.get('date'), year)}, {esc(chamber)}: "
             f"[{esc(sentence_case(s.get('title'), names or []))}]({url(link)}) — {who}")
@@ -137,8 +140,10 @@ def amendment_block(e: dict, year: int, does: dict | None = None) -> list[str]:
     from .does import NO_TEXT
     to = ""
     if e.get("bill"):
-        to = f" to [{esc(e['bill'])}]({url(congress.bill_url(e['bill_key']))})" if e.get("bill_key") else f" to {esc(e['bill'])}"
-    head = f"- {short_date(e.get('date'), year)}, {esc(e['chamber'])}: [{esc(e['chamber'])} Amendment {e['number']}]({url(e['url'])}){to}"
+        to = T["amendment_to"].format(bill=f"[{esc(e['bill'])}]({url(congress.bill_url(e['bill_key']))})" if e.get("bill_key")
+                                      else esc(e["bill"]))
+    amendment = T["amendment"].format(chamber=esc(e["chamber"]), number=e["number"])
+    head = f"- {short_date(e.get('date'), year)}, {esc(e['chamber'])}: [{amendment}]({url(e['url'])}){to}"
     line = (does or {}).get(e["key"])
     return [head + "  ", f"  {esc(line)}"] if line and line != NO_TEXT else [head]
 
@@ -182,14 +187,14 @@ def body(slug: str, name: str, start: dt.date, wk: dict, generated_at: str, east
     from .does import NO_TEXT
     end = start + dt.timedelta(days=6)
     y = end.year
-    all_bills = f"[All {esc(name)} bills on the tracker]({url(f'{SITE}/#/issue/{slug}')})"
+    all_bills = T["all_bills"].format(name=esc(name), url=url(f"{SITE}/#/issue/{slug}"))
     items = wk["new_bills"] + wk["actions"] + wk["late_actions"]
     names = [str(x["bill"].get("title") or "") for x in items] + [name]
-    what = "What else happened this week" if lead_names_a_bill(opening, wk, y) else "What happened this week"
+    what = T["what_else_happened"] if lead_names_a_bill(opening, wk, y) else T["what_happened"]
     lead, wk = lead_and_rest(slug, opening, wk, y)
-    out = ([lead, ""] if lead else []) + [all_bills + ".", ""]   # the subject already gives the week
+    out = ([lead, ""] if lead else []) + [all_bills, ""]   # the subject already gives the week
     if wk["new_bills"]:
-        out += ["## New bills", ""]
+        out += [f"## {T['new_bills']}", ""]
         for item in wk["new_bills"]:
             out += bill_block(slug, item, y, does)
         out.append("")
@@ -199,13 +204,13 @@ def body(slug: str, name: str, start: dt.date, wk: dict, generated_at: str, east
             out += bill_block(slug, item, y, does)
         out.append("")
     if wk["floor"] or wk.get("amendments"):
-        out += ["## On the floor (Congressional Record)", ""]
+        out += [f"## {T['on_the_floor']}", ""]
         out += [floor_line(slug, s, y, names) for s in wk["floor"]]
         for e in wk.get("amendments", []):
             out += amendment_block(e, y, does)
         out.append("")
     if coming:
-        out += ["## Coming up", ""] + [l for x in coming for l in upcoming.coming_up_block(x, "", in_scope)] + [""]
+        out += [f"## {upcoming.HEADING}", ""] + [l for x in coming for l in upcoming.coming_up_block(x, "", in_scope)] + [""]
     claude = bool(opening) or any(v and v != NO_TEXT for v in (does or {}).values())
     out += [footer(f"https://data-stories.abigailhaddad.com/{slug.replace('_', '-')}/#how", REPO, claude)]
     return "\n".join(out)

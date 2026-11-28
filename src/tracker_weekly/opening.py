@@ -115,7 +115,7 @@ def bill_fact(item: dict) -> dict:
 
 def floor_fact(s: dict, bills: dict) -> dict:
     kind = ("a member's remarks" if s.get("mention_kind") == "speech"
-            else "text printed in the Record, not a member's remarks")
+            else render.T["printed_text"])            # the email's words for it (prompts.yaml)
     speakers = []
     for w in s.get("speakers") or []:
         tag = "-".join(x for x in (w.get("party"), w.get("state")) if x)

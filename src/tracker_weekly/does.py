@@ -24,7 +24,7 @@ from . import llm
 from . import opening
 
 MAX_WORDS = 25
-NO_TEXT = "Text not yet available."
+NO_TEXT = llm.CONFIG["text"]["no_text"]   # prompts.yaml
 STOP = {"a", "an", "the", "of", "and", "or", "to", "for", "in", "on", "act", "bill", "this", "that", "with", "by", "from",
         "its", "it", "as", "at", "be", "is", "are", "would"}
 JARGON = re.compile(r"\b(?:section|sec\.|subsection|paragraph|subparagraph|clause|subchapter|chapter \d|title \d+"

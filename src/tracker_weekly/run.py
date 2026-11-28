@@ -26,15 +26,14 @@ from pathlib import Path
 
 from congress_common import http as congress_http
 
-from . import amendments, coming, data, does, opening, posts, render
+from . import amendments, coming, data, does, llm, opening, posts, render
 
 congress_http.UA = {"User-Agent": "tracker-weekly (github.com/abigailhaddad/tracker-weekly)"}
 from . import select as sel
 
-ISSUES = {  # tracker slug: (Buttondown topic tag, name used in the email)
-    "jones_act": ("Jones Act", "Jones Act"),
-    "pra": ("Paperwork Reduction Act", "Paperwork Reduction Act"),
-}
+# tracker slug: (Buttondown topic tag, name used in the email); both are the issue's name in prompts.yaml (issues)
+ISSUES = {slug: (name, name) for slug, name in llm.CONFIG["issues"].items()}
+TEXT = llm.CONFIG["text"]
 
 
 def parse_as_of(s: str | None) -> dt.datetime:
@@ -126,7 +125,7 @@ def build(slug: str, start: dt.date, as_of: dt.datetime, cache: Path | None = No
     meta["opening"] = {k: op.get(k) for k in ("status", "problems")}
     dz = make_does(slug, name, wk, use_llm)
     meta["what_it_does"] = dz
-    subject = f"{name}: week of {render.week_label(start)}"
+    subject = TEXT["subject"].format(name=name, week=render.week_label(start))
     cu = coming.collect(snap["core"])
     pats = coming.patterns(snap["core"])
     def write_body() -> str:   # again after the re-check right before a draft or send
@@ -194,7 +193,7 @@ def main(argv=None) -> int:
         stem.with_suffix(".md").write_text(e["subject"] + "\n\n" + e["body"] + "\n")
     if a.mode != "dry-run" or a.check_buttondown:
         from topic_mail import send
-        subject = ("[Example] " if a.example else "") + e["subject"]
+        subject = (TEXT["example_prefix"] if a.example else "") + e["subject"]
         edition = f"{start}-example" if a.example else str(start)
         r = send(e["meta"]["topic"], subject[:250], e["body"], edition=edition, mode=a.mode,
                  preview_to=a.preview_to or None)
