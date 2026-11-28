@@ -23,3 +23,7 @@ pip install -e ".[test]"
 tracker-weekly --issue pra --no-llm --mode dry-run --out out
 pytest -q
 ```
+
+## License
+
+MIT (see [`LICENSE`](LICENSE)).
