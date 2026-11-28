@@ -26,7 +26,7 @@ from pathlib import Path
 
 from congress_common import http as congress_http
 
-from . import coming, data, does, opening, posts, render
+from . import amendments, coming, data, does, opening, posts, render
 
 congress_http.UA = {"User-Agent": "tracker-weekly (github.com/abigailhaddad/tracker-weekly)"}
 from . import select as sel
@@ -71,6 +71,7 @@ def make_does(slug: str, name: str, wk: dict, use_llm: bool | None) -> dict | No
     if not use_llm:
         return None
     bills = [x["bill"] for x in wk["new_bills"] + wk["actions"] + wk["late_actions"]]
+    bills += [amendments.as_bill(e) for e in wk.get("amendments", [])]
     r = does.write(name, bills)
     for k, p in r["problems"].items():
         print(f"{slug}: no 'what it does' sentence for {k}: {'; '.join(p)}", file=sys.stderr)
@@ -98,6 +99,12 @@ def build(slug: str, start: dt.date, as_of: dt.datetime, cache: Path | None = No
         print(f"no previous snapshot ({exc}); late-arriving items are not recorded", file=sys.stderr)
         prev = None
     wk = sel.week(snap, prev, start)
+    am = amendments.classify(wk["amendment_candidates"], coming.patterns(snap["core"])) if wk["amendment_candidates"] \
+        else {"qualifying": [], "generic": [], "unreadable": []}
+    wk["amendments"] = am["qualifying"]
+    wk["quiet"] = wk["quiet"] and not wk["amendments"]
+    for u in am["unreadable"]:
+        print(f"{slug}: amendment text could not be read, not shown: {u}", file=sys.stderr)
     meta = {"issue": slug, "topic": topic, "week_start": start.isoformat(),
             "week_end": (start + dt.timedelta(days=6)).isoformat(), "as_of": as_of.isoformat(),
             "commit": snap["commit"], "commit_date": snap["commit_date"], "generated_at": snap["generated_at"],
@@ -110,6 +117,8 @@ def build(slug: str, start: dt.date, as_of: dt.datetime, cache: Path | None = No
                        "late_arriving_actions": sum(len(x["actions"]) for x in wk["late_arriving"]["actions"]),
                        "late_arriving_floor": len(wk["late_arriving"]["floor"])},
             "late_arriving": late_record(wk),
+            "amendment_text": {"note": "amendment text in the Record; only amendments that do something to the statute "
+                                       "are in the email", **am},
             "excluded": wk["excluded"]}
     if wk["quiet"]:  # quiet weeks send nothing, and no model is called
         return {"meta": meta, "subject": None, "body": None, "week": wk, "opening": None}

@@ -7,6 +7,7 @@ import re
 from urllib.parse import quote
 
 from congress_common import actions as acts
+from congress_common import congress
 from congress_common import upcoming
 from congress_common.footer import footer
 from congress_common.markdown import esc, short_date, url  # noqa: F401
@@ -131,6 +132,17 @@ def floor_line(slug: str, s: dict, year: int | None = None, names: list[str] | N
             f"[{esc(sentence_case(s.get('title'), names or []))}]({url(link)}) — {who}")
 
 
+def amendment_block(e: dict, year: int, does: dict | None = None) -> list[str]:
+    """- Nov 10, Senate: [Senate Amendment 6881](Record) to [S. 3923](Congress.gov); then what it does."""
+    from .does import NO_TEXT
+    to = ""
+    if e.get("bill"):
+        to = f" to [{esc(e['bill'])}]({url(congress.bill_url(e['bill_key']))})" if e.get("bill_key") else f" to {esc(e['bill'])}"
+    head = f"- {short_date(e.get('date'), year)}, {esc(e['chamber'])}: [{esc(e['chamber'])} Amendment {e['number']}]({url(e['url'])}){to}"
+    line = (does or {}).get(e["key"])
+    return [head + "  ", f"  {esc(line)}"] if line and line != NO_TEXT else [head]
+
+
 def lead_and_rest(slug: str, opening: str | None, wk: dict, year: int) -> tuple[str | None, dict]:
     """The lead (escaped), with its bill's ID linked, and the week without that bill, so nothing in the lead is
     listed again below. Only when the lead names exactly one of the week's bills; a Record section about that bill
@@ -186,9 +198,12 @@ def body(slug: str, name: str, start: dt.date, wk: dict, generated_at: str, east
         for item in wk["actions"]:
             out += bill_block(slug, item, y, does)
         out.append("")
-    if wk["floor"]:
+    if wk["floor"] or wk.get("amendments"):
         out += ["## On the floor (Congressional Record)", ""]
-        out += [floor_line(slug, s, y, names) for s in wk["floor"]] + [""]
+        out += [floor_line(slug, s, y, names) for s in wk["floor"]]
+        for e in wk.get("amendments", []):
+            out += amendment_block(e, y, does)
+        out.append("")
     if coming:
         out += ["## Coming up", ""] + [l for x in coming for l in upcoming.coming_up_block(x, "", in_scope)] + [""]
     claude = bool(opening) or any(v and v != NO_TEXT for v in (does or {}).values())

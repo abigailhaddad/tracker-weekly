@@ -26,6 +26,8 @@ import datetime as dt
 import re
 from zoneinfo import ZoneInfo
 
+from . import amendments
+
 EASTERN = ZoneInfo("America/New_York")
 EXCLUDED_TYPES = ("related", "none", None)  # as build.py's "what's new"
 LATE_LOOKBACK_DAYS = 14  # two weeks before the week; older is backfill, not news (her call, 2026-11-27)
@@ -169,7 +171,8 @@ def week(snap: dict, prev: dict | None, start: dt.date) -> dict:
     new_keys = {x["bill"]["key"] for x in new}
     out = {"new_bills": new,
            "actions": [x for x in week_actions(core, actions, start) if x["bill"]["key"] not in new_keys],
-           "floor": week_floor(core, start), "late_actions": [], "late_floor": [],
+           "floor": [s for s in week_floor(core, start) if not amendments.is_amendment_text(s)],
+           "late_actions": [], "late_floor": [],
            "excluded": excluded_counts(core, actions, start)}
     # Items dated before the week that first appeared in this week's data are not in the email (Abigail: "I don't
     # think we want dated earlier"). They are kept in late_arriving for the run's JSON, to see whether the tracker's
@@ -179,5 +182,11 @@ def week(snap: dict, prev: dict | None, start: dt.date) -> dict:
         out["late_arriving"]["actions"] = [x for x in late_actions(core, actions, prev["core"], prev["actions"], start)
                                            if x["bill"]["key"] not in new_keys]
         out["late_arriving"]["floor"] = late_floor(core, prev["core"], start)
+    # Amendment text ("Text of amendments", "Text of Senate Amendment 6881"), dated in the week or arriving late, is
+    # not listed as such; run.py reads each one's text and lists only those that do something to the statute
+    # (amendments.py), which then make the week worth sending.
+    out["amendment_candidates"] = ([s for s in week_floor(core, start) if amendments.is_amendment_text(s)]
+                                   + [s for s in out["late_arriving"]["floor"] if amendments.is_amendment_text(s)])
+    out["amendments"] = []
     out["quiet"] = not any(out[k] for k in ("new_bills", "actions", "floor"))
     return out
