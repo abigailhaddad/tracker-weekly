@@ -216,6 +216,9 @@ ADVICE = re.compile(r"\b(you|your|readers?|subscribers?|should|worth (?:watching
                     r"stay tuned|watch for|look out)\b", re.I)
 
 
+# A bare "the Commission" or "the Secretary" doesn't say which one; refused in the lead and in does.py's sentences.
+UNNAMED = re.compile(r"\bthe (Commission|Secretary|Director|Administrator|Board|Bureau|Council|Agency|Office|Department"
+                     r"|Authority|Corporation|Committee|Service)\b(?! of\b)")
 MAX_SENTENCES = 2   # the lead: one or two short sentences on the week's most consequential item
 MAX_WORDS = 45
 JARGON = re.compile(r"\b(?:section \d|title \d+|subchapter|subsection|u\.?\s?s\.?\s?c\b|united states code"
@@ -291,6 +294,8 @@ def problems(text: str, f: dict, sources: list[Source] | None = None, week_start
         out.append(f"meta prose: {m.group(0)!r}")
     if m := JARGON.search(t):
         out.append(f"jargon: {m.group(0)!r}")
+    if m := UNNAMED.search(t):
+        out.append(f"jargon: unnamed reference {m.group(0)!r}")
     if m := GENDERED.search(re.sub(r'"[^"]*"|“[^”]*”', " ", t)):
         out.append(f"gendered pronoun: {m.group(0)} (name the member or say the sponsor)")
     if m := HYPE.search(t):

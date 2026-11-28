@@ -58,3 +58,30 @@ def test_failing_sentence_is_asked_again_then_left_out(monkeypatch):
     monkeypatch.setattr(llm, "_parse", fake)
     r = does.write("Jones Act", [JONES])
     assert r["lines"] == {} and "119-hr-10971" in r["problems"] and len(calls) == 2 and "failed these checks" in calls[1]
+
+
+def test_bare_commission_is_refused_and_the_bills_definition_is_found():
+    b = {"key": "119-hr-11100", "bill_type": "hr", "number": 11100, "title": "Digital Infrastructure Security Act of 2026",
+         "govinfo_url": "https://www.govinfo.gov/app/details/BILLS-119hr11100ih",
+         "excerpt": "Not later than 180 days after the date of the enactment of this Act, the Commission shall promulgate "
+                    "regulations to implement this section. (e) Paperwork Reduction Act exemption Subchapter I of chapter 35 "
+                    "of title 44, United States Code, does not apply to any collection"}
+    text = ("(2) Commission.--The term ``Commission'' means the Federal \n        Communications Commission. "
+            "(3) Covered entity.--The term ``covered entity'' means the following:")
+    src = does.source(b, fetch=lambda bill: text)
+    assert src["defined_in_bill_text"] == {"Commission": "the Federal Communications Commission"}
+    q = "the Commission shall promulgate regulations"
+    bad = "Exempts information collections under the Commission's new rules from the Paperwork Reduction Act."
+    assert any("unnamed reference" in p for p in does.problems(bad, src, q, "Paperwork Reduction Act"))
+    good = ("Exempts information collections under new Federal Communications Commission rules from the Paperwork "
+            "Reduction Act.")
+    assert does.problems(good, src, q, "Paperwork Reduction Act") == []
+    plain = "Exempts information collections under a federal commission's new rules from the Paperwork Reduction Act."
+    assert does.problems(plain, does.source(b, fetch=lambda bill: ""), q, "Paperwork Reduction Act") == []
+    assert "defined_in_bill_text" not in does.source(b, fetch=lambda bill: "")       # GovInfo down: no definition
+
+
+def test_no_lookup_when_the_passage_names_everything():
+    calls = []
+    does.source(JONES, fetch=lambda bill: calls.append(1) or "")
+    assert calls == []

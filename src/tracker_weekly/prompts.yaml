@@ -54,6 +54,9 @@ prompts:
     - No section numbers, U.S. Code citations or legal terms ("section 3502 of title 44", "subchapter I of
       chapter 35", "hereby"); say "the Paperwork Reduction Act" instead.
     - Use only what the passage and note say. Names, places, agencies and numbers must appear in them.
+    - Never write a bare "the Commission", "the Secretary", "the Director" and the like: readers can't tell which.
+      Use the name from defined_in_bill_text when it is given ("the Federal Communications Commission"); otherwise
+      say which kind ("a federal commission") or leave it out.
     - No adjectives of judgment, no advice, no exclamation marks, never he or she. Don't mention the passage,
       the note or what they lack.
 

@@ -9,6 +9,8 @@ any) and writes one sentence (prompts.yaml, `what_it_does`). A sentence is used 
 - it comes with a quote found word for word in the passage or note;
 - it is not the title restated, and has no section numbers or legal jargon;
 - no prose about its inputs, no advice, no hype words, no he or she.
+- no bare "the Commission" or "the Secretary" (UNNAMED); when the passage relies on one, the bill's own definition
+  is looked up in its text on GovInfo and given to Claude;
 A bill with no stored passage or note gets NO_TEXT and no model call. A sentence that fails is asked for
 once more with the problems listed; if it fails again, the bill is shown without one (and the run log says why).
 """
@@ -27,6 +29,10 @@ STOP = {"a", "an", "the", "of", "and", "or", "to", "for", "in", "on", "act", "bi
         "its", "it", "as", "at", "be", "is", "are", "would"}
 JARGON = re.compile(r"\b(?:section|sec\.|subsection|paragraph|subparagraph|clause|subchapter|chapter \d|title \d+"
                     r"|u\.?\s?s\.?\s?c\b|united states code|in the nature of a substitute|hereby|thereof|pursuant)\b|§", re.I)
+# "the Commission", "the Secretary": which one? A bare reference is refused; the bill's own definition, when the
+# passage relies on one, is looked up in the bill text on GovInfo and given to Claude (defined_in_bill_text).
+UNNAMED = opening.UNNAMED
+DEFINED = re.compile(r"[Tt]he term [`'\"“‘]+([A-Z][\w ]+?)[`'\"”’]+ means (the [^.;]+)")
 OK_CAPS = {"House", "Senate", "Congress", "Federal", "U.S.", "United", "States", "American", "Americans", "President"}
 
 
@@ -40,11 +46,43 @@ class DoesList(BaseModel):
     bills: list[Does]
 
 
-def source(b: dict) -> dict:
+def bill_text(b: dict) -> str:
+    """The bill's text from GovInfo (the package its govinfo_url names), or "" if it can't be had."""
+    import urllib.request
+    m = re.search(r"/(BILLS-[\w]+)$", str(b.get("govinfo_url") or ""))
+    if not m:
+        return ""
+    u = f"https://www.govinfo.gov/content/pkg/{m.group(1)}/html/{m.group(1)}.htm"
+    try:
+        req = urllib.request.Request(u, headers={"User-Agent": "tracker-weekly"})
+        return urllib.request.urlopen(req, timeout=20).read().decode("utf-8", "replace")
+    except Exception:  # noqa: BLE001 - no definition then; the check still refuses a bare "the Commission"
+        return ""
+
+
+def definitions(b: dict, passage: str, fetch=bill_text) -> dict[str, str]:
+    """{"Commission": "the Federal Communications Commission"} for each bare reference in the passage that the
+    bill's text defines ("The term ``Commission'' means the Federal Communications Commission.")."""
+    terms = set(UNNAMED.findall(passage))
+    if not terms:
+        return {}
+    text = " ".join(fetch(b).split())
+    out = {}
+    for term, meaning in DEFINED.findall(text):
+        if term in terms and term not in out:
+            out[term] = meaning.strip()
+    return out
+
+
+def source(b: dict, fetch=bill_text) -> dict:
     """What Claude sees for one bill, and what its sentence is checked against."""
-    return {k: v for k, v in {"bill": opening.short_label(b["key"], b), "title": opening.clean(b.get("title")) or None,
-                              "passage_from_bill_text": opening.clean(b.get("excerpt")) or None,
-                              "tracker_note": opening.clean(b.get("note")) or None}.items() if v}
+    s = {k: v for k, v in {"bill": opening.short_label(b["key"], b), "title": opening.clean(b.get("title")) or None,
+                           "passage_from_bill_text": opening.clean(b.get("excerpt")) or None,
+                           "tracker_note": opening.clean(b.get("note")) or None}.items() if v}
+    d = definitions(b, " ".join([s.get("passage_from_bill_text", ""), s.get("tracker_note", "")]), fetch)
+    if d:
+        s["defined_in_bill_text"] = d
+    return s
 
 
 def _content(words: str) -> list[str]:
@@ -56,7 +94,8 @@ def problems(text: str, src: dict, quote: str, statute: str) -> list[str]:
     if not t:
         return ["empty"]
     out = []
-    body = " \n ".join(src.get(k, "") for k in ("title", "passage_from_bill_text", "tracker_note"))
+    body = " \n ".join([src.get(k, "") for k in ("title", "passage_from_bill_text", "tracker_note")]
+                       + list((src.get("defined_in_bill_text") or {}).values()))
     passage = " \n ".join(src.get(k, "") for k in ("passage_from_bill_text", "tracker_note"))
     if "!" in t:
         out.append("exclamation mark")
@@ -83,6 +122,8 @@ def problems(text: str, src: dict, quote: str, statute: str) -> list[str]:
         tw, sw = set(_content(title)), _content(t)
         if llm.norm(title) in llm.norm(t) or (sw and sum(w in tw for w in sw) / len(sw) >= 0.6):
             out.append("restates the title")
+    if m := UNNAMED.search(t):
+        out.append(f"unnamed reference: {m.group(0)!r} (name it, or say which kind, e.g. 'a federal commission')")
     if m := JARGON.search(t):
         out.append(f"jargon: {m.group(0)!r}")
     if m := llm.META.search(t):
@@ -107,13 +148,13 @@ def _ask(statute: str, srcs: list[dict], redo: dict[str, tuple[str, list[str]]] 
     return {d.bill.strip(): d for d in r.bills}
 
 
-def write(statute: str, bills: list[dict]) -> dict:
+def write(statute: str, bills: list[dict], fetch=bill_text) -> dict:
     """{"lines": {bill key: sentence}, "problems": {bill key: [...]}}. Bills without text get NO_TEXT; bills
     whose sentence fails twice are left out of "lines". Never raises."""
     lines, probs = {}, {}
     srcs = {}
     for b in bills:
-        s = source(b)
+        s = source(b, fetch)
         if "passage_from_bill_text" in s or "tracker_note" in s:
             srcs[b["key"]] = s
         else:
