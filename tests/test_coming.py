@@ -96,3 +96,11 @@ def test_section_sits_after_the_lists_and_before_the_footer():
     assert lines[i + 2] == "- Week of Nov 30 · House floor · [H.R. 2](https://www.congress.gov/bill/119th-congress/house-bill/2) Two Act"
     assert lines[-1].startswith("[How this is made]") and i > lines.index("## What happened this week")
     assert "## Coming up" not in render.body("pra", "Paperwork Reduction Act", mon, wk, "g", sel.eastern_date)
+
+
+@pytest.mark.real_collect
+def test_everything_considered_is_recorded(fetchers):
+    cu = coming.collect(CORE, NOW)
+    rec = coming.record(cu, {"new_bills": [], "actions": [], "late_actions": []})
+    assert len(rec["considered"]) == 4 + 3                    # meetings in the window and Scheduled, then floor bills
+    assert rec["considered"][0] == "2026-12-02 meeting-house-1: Markup of H.R. 7934"

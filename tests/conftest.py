@@ -9,4 +9,4 @@ def no_live_coming_up(monkeypatch, request):
     from tracker_weekly import coming
     monkeypatch.setattr(coming, "collect", lambda core, now=None: {
         "items": [], "as_of": "2026-11-28T12:00:00+00:00", "meetings_checked": False, "note": None, "errors": [],
-        "excluded": {}, "rechecked_at": None, "changes": []})
+        "excluded": {}, "rechecked_at": None, "changes": [], "considered": []})

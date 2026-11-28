@@ -216,7 +216,7 @@ def test_committee_approval_report_and_calendar_become_one_line():
             act("2026-11-20", "Committee on Commerce, Science, and Transportation. Reported by Senator Cruz with an amendment "
                 "in the nature of a substitute. Without written report."),
             act("2026-11-20", "Placed on Senate Legislative Calendar under General Orders. Calendar No. 724.")]
-    assert actions.lines(acts, "s") == [("2026-11-18", "Approved by Senate Commerce, Science, and Transportation, with changes")]
+    assert actions.lines(acts, "s") == [("2026-11-18", "Approved by Senate Commerce, with changes")]
 
 
 def test_introduction_and_referral_merge_and_at_most_two_lines():
@@ -235,7 +235,7 @@ def test_introduction_and_referral_merge_and_at_most_two_lines():
 def test_procedure_only_week_still_shows_one_line():
     from congress_common import actions
     acts = [act("2026-11-20", "Placed on Senate Legislative Calendar under General Orders. Calendar No. 724.")]
-    assert actions.lines(acts, "s") == [("2026-11-20", "Placed on Senate Legislative Calendar under General Orders. Calendar No. 724")]
+    assert actions.lines(acts, "s") == [("2026-11-20", "Placed on the calendar")]
 
 
 def test_no_topic_labels_and_code_only_footer():

@@ -38,7 +38,7 @@ def collect(core: dict, now: dt.datetime | None = None) -> dict:
     tracked = sel.tracked_bills(core)
     pats = patterns(core)
     cong = congress.congress_for(now.astimezone(upcoming.EASTERN).date())
-    items, errors, excluded = [], [], {}
+    items, errors, excluded, considered = [], [], {}, []
     note = None
     meetings_checked = bool(os.environ.get("CONGRESS_API_KEY", "").strip())
     if not meetings_checked:
@@ -51,6 +51,7 @@ def collect(core: dict, now: dt.datetime | None = None) -> dict:
             meetings_checked, ms = False, []
             note = "committee meetings could not be read; House floor schedule only"
         for mi in upcoming.upcoming_meetings(ms, now, excluded):
+            considered.append(f"{mi['date']} {mi['id']}: {mi['title'][:120]}")
             listed = [k for k in mi["related_bills"] if k in tracked]
             if listed:
                 mi["why"] = "lists " + ", ".join(congress.bill_label(k) for k in listed)
@@ -60,7 +61,9 @@ def collect(core: dict, now: dt.datetime | None = None) -> dict:
                 continue
             mi["upcoming"] = True
             items.append(mi)
-    for f in upcoming.floor_entries(now, cong, errors):
+    floor = upcoming.floor_entries(now, cong, errors)
+    considered += [f"week of {f['week']} {f['key']}: {f['floor_text'][:120]}" for f in floor]
+    for f in floor:
         b = tracked.get(f["key"])
         if b is None and not matches(f["floor_text"], pats):
             continue
@@ -69,7 +72,8 @@ def collect(core: dict, now: dt.datetime | None = None) -> dict:
                       "floor_week": f["week"], "upcoming": True,
                       "why": "a bill the tracker follows" if b else "matches the issue's text patterns"})
     return {"items": items, "as_of": now.isoformat(timespec="seconds"), "meetings_checked": meetings_checked,
-            "note": note, "errors": errors, "excluded": excluded, "rechecked_at": None, "changes": []}
+            "note": note, "errors": errors, "excluded": excluded, "rechecked_at": None, "changes": [],
+            "considered": considered}
 
 
 def shown(cu: dict, wk: dict) -> list[dict]:
@@ -87,7 +91,8 @@ def recheck(cu: dict) -> None:
 def record(cu: dict, wk: dict) -> dict:
     """What Coming up found and showed, for the run's JSON."""
     in_email = {x["id"] for x in shown(cu, wk)}
-    return {k: cu[k] for k in ("as_of", "meetings_checked", "note", "rechecked_at", "changes", "errors", "excluded")} | {
+    return {k: cu.get(k) for k in ("as_of", "meetings_checked", "note", "rechecked_at", "changes", "errors", "excluded",
+                                   "considered")} | {
         "items": [{"id": x["id"], "kind": x["kind"], "when": x.get("date") or f"week of {x.get('floor_week')}",
                    "title": x.get("title"), "committees": x.get("committees"), "url": x["url"],
                    "status": x.get("status") or "on the House floor schedule", "why": x["why"],
