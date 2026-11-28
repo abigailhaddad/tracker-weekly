@@ -7,6 +7,8 @@ import re
 import html
 from urllib.parse import quote
 
+from . import actions as acts
+
 SITE = ""
 BILL_TYPES = {"hr": "H.R.", "s": "S.", "hres": "H.Res.", "sres": "S.Res.", "hjres": "H.J.Res.",
               "sjres": "S.J.Res.", "hconres": "H.Con.Res.", "sconres": "S.Con.Res."}
@@ -39,10 +41,17 @@ def ordinal(n) -> str:
     return f"{n}{suffix}"
 
 
-def bill_label(b: dict) -> str:
+def congress_of(year: int) -> int:
+    """The Congress sitting in `year` (119 for 2025-2026)."""
+    return (year - 1789) // 2 + 1
+
+
+def bill_label(b: dict, year: int | None = None) -> str:
+    """"H.R. 7934"; "(103rd Congress)" is added only for a bill from an earlier Congress than `year`'s."""
     t = BILL_TYPES.get(str(b.get("bill_type") or "").lower())
     if t and b.get("number") is not None:
-        return f"{t} {b['number']} ({ordinal(b.get('congress'))} Congress)"
+        old = year and b.get("congress") and int(b["congress"]) != congress_of(year)
+        return f"{t} {b['number']}" + (f" ({ordinal(b.get('congress'))} Congress)" if old else "")
     return str(b.get("key"))
 
 
@@ -53,7 +62,6 @@ def week_label(start: dt.date) -> str:
 
 
 _LISTED = re.compile(r"^(Rep|Sen|Del|Res\.\s*Comm)\.?\s+([^,\[]+?),\s*([^\[]+?)\s*\[([A-Z]{1,2})-([A-Z]{2})(?:-\d+)?\]")
-LABEL_WORDS = {"amends": "amends", "exempts": "exempts from", "references": "references"}
 
 
 def member(listed: str | None) -> str:
@@ -79,35 +87,55 @@ def short_week(start: dt.date) -> str:
             else f"{start:%b} {start.day} – {end:%b} {end.day}, {end.year}")
 
 
-def _bill_head(slug: str, b: dict) -> str:
-    title = esc(b.get("title")) if b.get("title") else "(no title in the data)"
-    out = f"**[{esc(bill_label(b))}]({url(tracker_url(slug, 'bill', b['key']))})** — {title}"
-    if b.get("congress_url"):
-        out += f" ([Congress.gov]({url(b['congress_url'])}))"
-    return out
+def bill_link(slug: str, b: dict) -> str:
+    """One link per bill: Congress.gov when the data has it, else the tracker's page."""
+    return b.get("congress_url") or tracker_url(slug, "bill", b["key"])
 
 
-def new_bill_block(slug: str, item: dict, name: str, year: int) -> list[str]:
+def bill_block(slug: str, item: dict, year: int, does: dict | None = None) -> list[str]:
+    """- **[H.R. 7934](link)**, its title, from its sponsor; then what it does; then at most
+    actions.MAX_LINES plain action lines."""
     b = item["bill"]
-    bits = []
+    head = f"- **[{esc(bill_label(b, year))}]({url(bill_link(slug, b))})**"
+    if b.get("title"):
+        head += f", {esc(b['title'])}"
     if b.get("sponsor_name"):
-        bits.append(esc(member(b["sponsor_name"])))
-    if b.get("introduced_date"):
-        bits.append(f"introduced {short_date(b['introduced_date'], year)}")
-    if LABEL_WORDS.get(b.get("match_type")):
-        bits.append(f"{LABEL_WORDS[b['match_type']]} the {esc(name)}")
-    if not item["actions"] and b.get("latest_action_date"):
-        bits.append(f"latest: {short_date(b['latest_action_date'], year)}, {esc(b.get('latest_action_text'))}")
-    out = [f"- {_bill_head(slug, b)}  \n  " + " · ".join(bits)]
-    out += [f"  - {short_date(a.get('date'), year)}: {esc(a.get('text'))}" for a in item["actions"]]
+        head += f", from {esc(member(b['sponsor_name']))}"
+    out = [head]
+    if does and does.get(b["key"]):
+        out[0] += "  "
+        out.append(f"  {esc(does[b['key']])}")
+    out += [f"  - {short_date(d, year)}: {esc(x)}" for d, x in acts.lines(item["actions"], b.get("bill_type") or "")]
     return out
 
 
-def action_block(slug: str, item: dict, year: int | None = None) -> list[str]:
-    out = [f"- {_bill_head(slug, item['bill'])}"]
-    for a in item["actions"]:
-        out.append(f"  - {short_date(a.get('date'), year)}: {esc(a.get('text'))}")
+# Words kept capitalised when an ALL-CAPS Record title is put in sentence case.
+KEEP_CAPS = ["Congress", "House", "Senate", "United States", "U.S.", "American", "America", "Coast Guard",
+             "Paperwork Reduction Act", "Jones Act", "Merchant Marine Act", "National Defense Authorization Act"]
+
+
+def sentence_case(title: str, names: list[str]) -> str:
+    """'SETTLEMENT AGREEMENT INFORMATION DATABASE ACT OF 2026' -> 'Settlement Agreement Information Database
+    Act of 2026' when that is a bill title in the email, else 'Settlement agreement information ...'.
+    Titles that aren't all caps are left alone."""
+    t = " ".join(str(title or "").split())
+    if not t or t != t.upper():
+        return t
+    out = t.lower()
+    out = out[:1].upper() + out[1:]
+    for n in sorted(set(names) | set(KEEP_CAPS) | set(STATE_NAMES), key=len, reverse=True):
+        if n:
+            out = re.sub(rf"(?<![\w]){re.escape(n.lower())}(?![\w])", lambda m, n=n: n, out, flags=re.I)
     return out
+
+
+STATE_NAMES = ["Alabama", "Alaska", "Arizona", "Arkansas", "California", "Colorado", "Connecticut", "Delaware",
+               "Florida", "Georgia", "Hawaii", "Idaho", "Illinois", "Indiana", "Iowa", "Kansas", "Kentucky",
+               "Louisiana", "Maine", "Maryland", "Massachusetts", "Michigan", "Minnesota", "Mississippi", "Missouri",
+               "Montana", "Nebraska", "Nevada", "New Hampshire", "New Jersey", "New Mexico", "New York",
+               "North Carolina", "North Dakota", "Ohio", "Oklahoma", "Oregon", "Pennsylvania", "Rhode Island",
+               "South Carolina", "South Dakota", "Tennessee", "Texas", "Utah", "Vermont", "Virginia", "Washington",
+               "West Virginia", "Wisconsin", "Wyoming", "Puerto Rico", "Guam"]
 
 
 def _speaker(w: dict) -> str:
@@ -115,51 +143,48 @@ def _speaker(w: dict) -> str:
     return esc(w.get("name") or w.get("speaker")) + (f" ({esc(tag)})" if tag else "")
 
 
-def floor_line(slug: str, s: dict, year: int | None = None) -> str:
+def floor_line(slug: str, s: dict, year: int | None = None, names: list[str] | None = None) -> str:
+    """One link per Record section: GovInfo when the data has it, else the tracker's page."""
     chamber = CHAMBERS.get(str(s.get("chamber") or "").upper(), s.get("chamber") or "")
     who = ("speaking: " + ", ".join(_speaker(w) for w in s.get("speakers") or [])
            if s.get("mention_kind") == "speech" else "text printed in the Record, not a member's remarks")
-    out = (f"- {short_date(s.get('date'), year)}, {esc(chamber)}: [{esc(s.get('title'))}]({url(tracker_url(slug, 'speech', s['granule_id']))})"
-           f" — {who}")
-    if s.get("url"):
-        out += f" ([GovInfo]({url(s['url'])}))"
-    return out
-
-
-def count_actions(items: list[dict]) -> str:
-    n = sum(len(x["actions"]) for x in items)
-    return f"{n} action{'s' if n != 1 else ''} on {len(items)} bill{'s' if len(items) != 1 else ''}"
+    link = s.get("url") or tracker_url(slug, "speech", s["granule_id"])
+    return (f"- {short_date(s.get('date'), year)}, {esc(chamber)}: "
+            f"[{esc(sentence_case(s.get('title'), names or []))}]({url(link)}) — {who}")
 
 
 def body(slug: str, name: str, start: dt.date, wk: dict, generated_at: str, eastern_date,
-         opening: str | None = None) -> str:
+         opening: str | None = None, does: dict | None = None) -> str:
+    """does: {bill key: plain sentence} from does.py (checked), or None. The footer says "Written with Claude"
+    only when the email has Claude's text in it (the opening or a sentence other than does.NO_TEXT)."""
+    from .does import NO_TEXT
     end = start + dt.timedelta(days=6)
     y = end.year
     all_bills = f"[All {esc(name)} bills on the tracker]({url(f'{SITE}/#/issue/{slug}')})"
     out = ([esc(opening), ""] if opening else []) + [all_bills + ".", ""]   # the subject already gives the week
+    items = wk["new_bills"] + wk["actions"] + wk["late_actions"]
+    names = [str(x["bill"].get("title") or "") for x in items] + [name]
     if wk["new_bills"]:
         out += ["## New bills", ""]
         for item in wk["new_bills"]:
-            out += new_bill_block(slug, item, name, y)
+            out += bill_block(slug, item, y, does)
         out.append("")
     if wk["actions"]:
         out += ["## What happened this week", ""]
         for item in wk["actions"]:
-            out += action_block(slug, item, y)
+            out += bill_block(slug, item, y, does)
         out.append("")
     if wk["floor"]:
         out += ["## On the floor (Congressional Record)", ""]
-        out += [floor_line(slug, s, y) for s in wk["floor"]] + [""]
+        out += [floor_line(slug, s, y, names) for s in wk["floor"]] + [""]
     if wk["late_actions"] or wk["late_floor"]:
         out += ["## Found this week, dated earlier", "",
                 f"Dated in the {LOOKBACK_WORDS} before this week; Congress posted it late, or the tracker found it late.", ""]
         for item in wk["late_actions"]:
-            out += action_block(slug, item, y)
-        out += [floor_line(slug, s, y) for s in wk["late_floor"]]
+            out += bill_block(slug, item, y, does)
+        out += [floor_line(slug, s, y, names) for s in wk["late_floor"]]
         out.append("")
-    slug_site = slug.replace("_", "-")
-    if opening:
-        out += ["*Opening paragraph written by Claude, an AI model; every number, date, bill, name and committee "
-                "in it is checked in code against the tracker's data.*", ""]
-    out += [f"*How this is made, and past editions: https://data-stories.abigailhaddad.com/{slug_site}/#how*"]
+    how = f"[How this is made](https://data-stories.abigailhaddad.com/{slug.replace('_', '-')}/#how)"
+    claude = bool(opening) or any(v and v != NO_TEXT for v in (does or {}).values())
+    out += [("Written with Claude. " if claude else "") + how]
     return "\n".join(out)

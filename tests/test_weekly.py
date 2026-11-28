@@ -180,16 +180,81 @@ def test_rendered_body_escapes_titles_but_keeps_links():
     body = render.body("jones_act", "Jones Act", MON, wk, "2026-11-23", sel.eastern_date)
     assert "<b>" not in body and "<i>" not in body and "<Committee>" not in body and "<Jane>" not in body
     assert "Ships &lt;b&gt;&amp;&lt;/b&gt; \\[Ports\\] Act" in body
-    assert "()" in body
-    assert "()" in body
+    assert "(https://www.congress.gov/bill/119th-congress/x/2)" in body and "/bill/119-hr-2)" not in body   # one link per bill
+    assert "(https://www.govinfo.gov/x)" in body and "/speech/" not in body   # one link per Record section
 
 
 def test_bill_labels():
-    assert render.bill_label(bill("119-hr-7934")) == "H.R. 7934 (119th Congress)"
-    assert render.bill_label(bill("103-sjres-12")) == "S.J.Res. 12 (103rd Congress)"
-    assert render.bill_label(bill("111-s-1")) == "S. 1 (111th Congress)"
+    assert render.bill_label(bill("119-hr-7934"), 2026) == "H.R. 7934"
+    assert render.bill_label(bill("103-sjres-12"), 2026) == "S.J.Res. 12 (103rd Congress)"   # an earlier Congress says so
+    assert render.bill_label(bill("111-s-1"), 2010) == "S. 1"
 
 
 def test_issue_topics():
     assert run.ISSUES["jones_act"][0] == "Jones Act"
     assert run.ISSUES["pra"][0] == "Paperwork Reduction Act"
+
+
+# --- plain actions, labels, footer, Record titles ---------------------------------------------------
+
+def test_one_passage_listed_seven_ways_is_one_line_and_procedure_is_dropped():
+    from tracker_weekly import actions
+    raw = ["Considered under suspension of the rules. (consideration: CR H6270-6273)",
+           "DEBATE - The House proceeded with forty minutes of debate on H.R. 7934.",
+           "Motion to reconsider laid on the table Agreed to without objection.",
+           "Mr. Palmer moved to suspend the rules and pass the bill.",
+           "On motion to suspend the rules and pass the bill Agreed to by voice vote. (text: CR H6270-6271)",
+           "Passed/agreed to in House: On motion to suspend the rules and pass the bill Agreed to by voice vote. (text: CR H6270-6271)"]
+    acts = [act("2026-11-18", t) for t in raw] + [act("2026-11-19", "Received in the Senate.")]
+    assert actions.lines(acts, "hr") == [("2026-11-18", "Passed the House by voice vote"), ("2026-11-19", "Received in the Senate")]
+
+
+def test_committee_approval_report_and_calendar_become_one_line():
+    from tracker_weekly import actions
+    acts = [dict(act("2026-11-18", "Committee on Commerce, Science, and Transportation. Ordered to be reported with an "
+                     "amendment in the nature of a substitute favorably."), committees=["Commerce, Science, and Transportation Committee"]),
+            act("2026-11-20", "Committee on Commerce, Science, and Transportation. Reported by Senator Cruz with an amendment "
+                "in the nature of a substitute. Without written report."),
+            act("2026-11-20", "Placed on Senate Legislative Calendar under General Orders. Calendar No. 724.")]
+    assert actions.lines(acts, "s") == [("2026-11-18", "Approved by Senate Commerce, Science, and Transportation, with changes")]
+
+
+def test_introduction_and_referral_merge_and_at_most_two_lines():
+    from tracker_weekly import actions
+    acts = [act("2026-11-10", "Introduced in House"),
+            dict(act("2026-11-10", "Referred to the House Committee on Transportation and Infrastructure."),
+                 committees=["Transportation and Infrastructure Committee"])]
+    assert actions.lines(acts, "hr") == [("2026-11-10", "Introduced and sent to House Transportation and Infrastructure")]
+    more = acts + [act("2026-11-12", "Passed/agreed to in House: On passage Passed by the Yeas and Nays: 400 - 20 (Roll no. 9)."),
+                   act("2026-11-13", "Received in the Senate."), act("2026-11-14", "Became Public Law No: 119-99.")]
+    assert actions.lines(more, "hr") == [("2026-11-12", "Passed the House, 400–20"), ("2026-11-14", "Became law (Public Law 119-99)")]
+    assert actions.plain(act("2026-11-12", "On motion that the House disagree to the Senate amendment, and agree to a "
+                             "conference Agreed to without objection.")) is None
+
+
+def test_procedure_only_week_still_shows_one_line():
+    from tracker_weekly import actions
+    acts = [act("2026-11-20", "Placed on Senate Legislative Calendar under General Orders. Calendar No. 724.")]
+    assert actions.lines(acts, "s") == [("2026-11-20", "Placed on Senate Legislative Calendar under General Orders. Calendar No. 724")]
+
+
+def test_no_topic_labels_and_code_only_footer():
+    b = bill("119-hr-2", match_type="exempts", first_seen="2026-11-17T15:00:00+00:00")
+    s = snap([b], {"119-hr-2": [act("2026-11-18", "Introduced in House")]})
+    body = render.body("jones_act", "Jones Act", MON, sel.week(s, None, MON), "g", sel.eastern_date)
+    assert "exempts from" not in body and "Claude" not in body
+    assert body.splitlines()[-1] == "[How this is made](https://data-stories.abigailhaddad.com/jones-act/#how)"
+    with_does = render.body("jones_act", "Jones Act", MON, sel.week(s, None, MON), "g", sel.eastern_date,
+                            does={"119-hr-2": "Exempts things."})
+    assert with_does.splitlines()[-1].startswith("Written with Claude. [How this is made]")
+    no_text = render.body("jones_act", "Jones Act", MON, sel.week(s, None, MON), "g", sel.eastern_date,
+                          does={"119-hr-2": "Text not yet available."})
+    assert "Text not yet available." in no_text and "Claude" not in no_text
+
+
+def test_all_caps_record_titles_get_sentence_case():
+    assert render.sentence_case("SETTLEMENT AGREEMENT INFORMATION DATABASE ACT OF 2026",
+                                ["Settlement Agreement Information Database Act of 2026"]) == \
+        "Settlement Agreement Information Database Act of 2026"
+    assert render.sentence_case("WAIVING THE JONES ACT FOR PUERTO RICO", []) == "Waiving the Jones Act for Puerto Rico"
+    assert render.sentence_case("Already Mixed", []) == "Already Mixed"

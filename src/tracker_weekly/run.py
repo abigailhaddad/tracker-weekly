@@ -24,7 +24,7 @@ import os
 import sys
 from pathlib import Path
 
-from . import data, opening, posts, render
+from . import data, does, opening, posts, render
 from . import select as sel
 
 ISSUES = {  # tracker slug: (Buttondown topic tag, name used in the email)
@@ -60,6 +60,19 @@ def make_opening(slug: str, name: str, start: dt.date, wk: dict, core: dict, use
     return o
 
 
+def make_does(slug: str, name: str, wk: dict, use_llm: bool | None) -> dict | None:
+    """One checked plain sentence per bill (does.py), or None when the model is off."""
+    if use_llm is None:
+        use_llm = llm_available()
+    if not use_llm:
+        return None
+    bills = [x["bill"] for x in wk["new_bills"] + wk["actions"] + wk["late_actions"]]
+    r = does.write(name, bills)
+    for k, p in r["problems"].items():
+        print(f"{slug}: no 'what it does' sentence for {k}: {'; '.join(p)}", file=sys.stderr)
+    return r
+
+
 def build(slug: str, start: dt.date, as_of: dt.datetime, cache: Path | None = None,
           use_llm: bool | None = None) -> dict:
     topic, name = ISSUES[slug]
@@ -86,9 +99,11 @@ def build(slug: str, start: dt.date, as_of: dt.datetime, cache: Path | None = No
         return {"meta": meta, "subject": None, "body": None, "week": wk, "opening": None}
     op = make_opening(slug, name, start, wk, snap["core"], use_llm)
     meta["opening"] = {k: op.get(k) for k in ("status", "problems")}
+    dz = make_does(slug, name, wk, use_llm)
+    meta["what_it_does"] = dz
     subject = f"{name}: week of {render.week_label(start)}"
     body = render.body(slug, name, start, wk, snap["generated_at"], sel.eastern_date,
-                       opening=op["text"] if op["status"] == "kept" else None)
+                       opening=op["text"] if op["status"] == "kept" else None, does=dz["lines"] if dz else None)
     return {"meta": meta, "subject": subject, "body": body, "week": wk, "opening": op}
 
 

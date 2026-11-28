@@ -1,0 +1,149 @@
+"""One plain sentence per bill saying what it does on the statute, written by Claude and checked in code.
+
+Claude gets each bill's title and the passage the tracker stored from its text (plus the tracker's note, if
+any) and writes one sentence (prompts.yaml, `what_it_does`). A sentence is used only if every check passes:
+- one sentence of at most MAX_WORDS words, no exclamation mark;
+- every number in it is in the bill's title, passage or note;
+- every capitalised word (names, places, agencies) is in them too, apart from a short list of ordinary words;
+- verbs for what a bill does (amend, exempt, repeal, waive) appear in the passage;
+- it comes with a quote found word for word in the passage or note;
+- it is not the title restated, and has no section numbers or legal jargon;
+- no prose about its inputs, no advice, no hype words, no he or she.
+A bill with no stored passage or note gets NO_TEXT and no model call. A sentence that fails is asked for
+once more with the problems listed; if it fails again, the bill is shown without one (and the run log says why).
+"""
+from __future__ import annotations
+
+import re
+
+from pydantic import BaseModel
+
+from . import llm
+from . import opening
+
+MAX_WORDS = 25
+NO_TEXT = "Text not yet available."
+STOP = {"a", "an", "the", "of", "and", "or", "to", "for", "in", "on", "act", "bill", "this", "that", "with", "by", "from",
+        "its", "it", "as", "at", "be", "is", "are", "would"}
+JARGON = re.compile(r"\b(?:section|sec\.|subsection|paragraph|subparagraph|clause|subchapter|chapter \d|title \d+"
+                    r"|u\.?\s?s\.?\s?c\b|united states code|in the nature of a substitute|hereby|thereof|pursuant)\b|§", re.I)
+OK_CAPS = {"House", "Senate", "Congress", "Federal", "U.S.", "United", "States", "American", "Americans", "President"}
+
+
+class Does(BaseModel):
+    bill: str     # as given, e.g. "H.R. 10971"
+    does: str
+    quote: str
+
+
+class DoesList(BaseModel):
+    bills: list[Does]
+
+
+def source(b: dict) -> dict:
+    """What Claude sees for one bill, and what its sentence is checked against."""
+    return {k: v for k, v in {"bill": opening.short_label(b["key"], b), "title": opening.clean(b.get("title")) or None,
+                              "passage_from_bill_text": opening.clean(b.get("excerpt")) or None,
+                              "tracker_note": opening.clean(b.get("note")) or None}.items() if v}
+
+
+def _content(words: str) -> list[str]:
+    return [w for w in re.findall(r"[a-z0-9']+", words.lower()) if w not in STOP]
+
+
+def problems(text: str, src: dict, quote: str, statute: str) -> list[str]:
+    t = " ".join(text.split())
+    if not t:
+        return ["empty"]
+    out = []
+    body = " \n ".join(src.get(k, "") for k in ("title", "passage_from_bill_text", "tracker_note"))
+    passage = " \n ".join(src.get(k, "") for k in ("passage_from_bill_text", "tracker_note"))
+    if "!" in t:
+        out.append("exclamation mark")
+    if len(opening.count_sentences(t)) != 1:
+        out.append("not one sentence")
+    if len(t.split()) > MAX_WORDS:
+        out.append(f"too long ({len(t.split())} words)")
+    if extra := llm.numbers(t) - llm.numbers(body):
+        out.append(f"numbers not in the bill's text: {sorted(extra)}")
+    words = set(re.findall(r"[A-Za-z][A-Za-z'’.]*", body)) | set(re.findall(r"[A-Za-z][A-Za-z'’]*", body))
+    allowed = OK_CAPS | set(statute.split()) | opening.ALLOWED_CAPS
+    for i, w in enumerate(re.findall(r"[A-Za-z][A-Za-z'’.]*[A-Za-z]|[A-Z]", t)):
+        w = re.sub(r"['’]s$", "", w)
+        if i == 0 or not w[0].isupper() or w in words or w.rstrip(".") in words or w in allowed:
+            continue
+        out.append(f"word not in the bill's text: {w!r}")
+    for stem in opening.VERB_STEMS:
+        if re.search(rf"\b{stem}", t, re.I) and not re.search(rf"\b{stem}", passage, re.I):
+            out.append(f"verb not supported by the passage: {stem}")
+    if not llm.quote_in(quote, passage, min_len=12):
+        out.append(f"quote not in the passage: {quote!r}")
+    title = src.get("title", "")
+    if title:
+        tw, sw = set(_content(title)), _content(t)
+        if llm.norm(title) in llm.norm(t) or (sw and sum(w in tw for w in sw) / len(sw) >= 0.6):
+            out.append("restates the title")
+    if m := JARGON.search(t):
+        out.append(f"jargon: {m.group(0)!r}")
+    if m := llm.META.search(t):
+        out.append(f"meta prose: {m.group(0)!r}")
+    if m := opening.GENDERED.search(t):
+        out.append(f"gendered pronoun: {m.group(0)}")
+    if m := opening.HYPE.search(t):
+        out.append(f"hype word: {m.group(0)!r}")
+    if m := opening.ADVICE.search(t):
+        out.append(f"advice or reader address: {m.group(0)!r}")
+    return out
+
+
+def _ask(statute: str, srcs: list[dict], redo: dict[str, tuple[str, list[str]]] | None = None) -> dict[str, Does]:
+    import json
+    user = f"Statute: {statute}\n\nBills:\n" + json.dumps(srcs, indent=1, ensure_ascii=False)
+    if redo:
+        user += "\n\nYour previous sentences failed these checks; write each again, same rules:\n" + "\n".join(
+            f"- {k}: {old!r}: {'; '.join(p)}" for k, (old, p) in redo.items())
+    r = llm._parse(DoesList, llm.CONFIG["prompts"]["what_it_does"].format(max_words=MAX_WORDS), user,
+                   effort="medium", max_tokens=4000)
+    return {d.bill.strip(): d for d in r.bills}
+
+
+def write(statute: str, bills: list[dict]) -> dict:
+    """{"lines": {bill key: sentence}, "problems": {bill key: [...]}}. Bills without text get NO_TEXT; bills
+    whose sentence fails twice are left out of "lines". Never raises."""
+    lines, probs = {}, {}
+    srcs = {}
+    for b in bills:
+        s = source(b)
+        if "passage_from_bill_text" in s or "tracker_note" in s:
+            srcs[b["key"]] = s
+        else:
+            lines[b["key"]] = NO_TEXT
+    if not srcs:
+        return {"lines": lines, "problems": probs}
+    todo, redo = dict(srcs), None
+    for attempt in range(2):
+        try:
+            got = _ask(statute, list(todo.values()), redo)
+        except Exception as exc:  # noqa: BLE001 - a failure means those bills go without a sentence
+            for k in todo:
+                probs[k] = [f"{type(exc).__name__}: {exc}"]
+            break
+        redo, nxt = {}, {}
+        for k, s in todo.items():
+            d = got.get(s["bill"])
+            if d is None:
+                p, txt = ["no sentence returned"], ""
+            else:
+                txt = " ".join(d.does.split())
+                p = problems(txt, s, d.quote, statute)
+            if p:
+                probs[k] = p
+                redo[s["bill"]] = (txt, p)
+                nxt[k] = s
+            else:
+                lines[k] = txt
+                probs.pop(k, None)
+        todo = nxt
+        if not todo:
+            break
+    return {"lines": lines, "problems": probs}

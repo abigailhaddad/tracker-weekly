@@ -18,15 +18,14 @@ AS_OF = dt.datetime(2026, 11, 16, 15, tzinfo=dt.timezone.utc)
 JONES = json.loads((FIX / "facts_2026-11-09_jones_act.json").read_text())
 PRA = json.loads((FIX / "facts_2026-11-16_pra.json").read_text())
 
-GOOD_JONES = ("Rep. Michael Cloud introduced H.R. 10971, the Gulf Maritime Restoration Act, "
-              "on November 10. The bill would amend section 55122 of title 46 to provide an exemption to certain "
-              "floating dry docks in Ingleside, Texas. It was referred to the House Committee on Transportation and "
-              "Infrastructure.")
+GOOD_JONES = ("Rep. Michael Cloud introduced H.R. 10971 on November 10 to provide an exemption to certain "
+              "floating dry docks in Ingleside, Texas, from the Jones Act.")
 GOOD_JONES_SRC = [{"bill": "H.R. 10971", "quote": "exemption to certain floating dry docks in Ingleside, Texas"}]
-GOOD_PRA = ("The House passed H.R. 7934, the Settlement Agreement Information Database Act of 2026, by voice vote on "
-            "Wednesday, November 18, under suspension of the rules. The bill, sponsored by Rep. Gary J. Palmer, "
-            "uses the definition of agency in section 3502 of title 44. The Senate received it the next day.")
-GOOD_PRA_SRC = [{"bill": "H.R. 7934", "quote": "has the meaning given the term in section 3502 of title 44"}]
+GOOD_PRA = ("The House passed H.R. 7934, the Settlement Agreement Information Database Act of 2026, by voice vote "
+            "on Wednesday, November 18.")
+GOOD_PRA_SRC = [{"bill": "H.R. 7934", "quote": "Settlement Agreement Information Database Act"}]
+GOOD_DOES = {"bills": [{"bill": "H.R. 10971", "does": "Exempts certain floating dry docks in Ingleside, Texas, from Jones Act rules.",
+                        "quote": "exemption to certain floating dry docks in Ingleside, Texas"}]}
 
 
 def S(**kw):
@@ -108,12 +107,16 @@ def snap():
             "actions": acts, "commit": "c", "commit_date": "d", "generated_at": "2026-11-15T17:12:56+00:00"}
 
 
-def fake_parse(result=None, exc=None, calls=None):
+def fake_parse(result=None, exc=None, calls=None, does_result=None):
+    """The opening call returns `result`; the what-it-does call returns `does_result` (default: no sentences)."""
+    from tracker_weekly import does
     def f(model_cls, system, user, effort, max_tokens=4000):
         if calls is not None:
             calls.append(user)
         if exc:
             raise exc
+        if model_cls is does.DoesList:
+            return model_cls(**(does_result or {"bills": []}))
         return model_cls(**result)
     return f
 
@@ -127,15 +130,19 @@ def data(monkeypatch):
 
 def test_good_text_is_kept_and_rendered_first(monkeypatch, data, capsys):
     calls = []
-    monkeypatch.setattr(llm, "_parse", fake_parse({"paragraph": GOOD_JONES, "sources": GOOD_JONES_SRC}, calls=calls))
+    monkeypatch.setattr(llm, "_parse", fake_parse({"paragraph": GOOD_JONES, "sources": GOOD_JONES_SRC}, calls=calls,
+                                                  does_result=GOOD_DOES))
     e = run.build("jones_act", MON, AS_OF, use_llm=True)
     assert e["opening"]["status"] == "kept", e["opening"]["problems"]
     assert e["body"].startswith(render.esc(GOOD_JONES.replace("Rep. Michael Cloud", "Rep. Michael Cloud (R-TX)")))
-    assert e["body"].rstrip().endswith("https://data-stories.abigailhaddad.com/jones-act/#how*")   # link line last
-    assert "*Opening paragraph written by Claude" in e["body"]
+    assert e["body"].rstrip().splitlines()[-1] == (
+        "Written with Claude. [How this is made](https://data-stories.abigailhaddad.com/jones-act/#how)")   # one footer line
+    assert "*" + "Opening paragraph" not in e["body"]
     from pathlib import Path
-    assert "Claude: writes the opening paragraph" in (Path(__file__).resolve().parents[1] / "methods" / "jones-act.md").read_text()
-    assert "- **[H.R. 10971 (119th Congress)]" in e["body"]           # the list is still there
+    assert "Claude: writes" in (Path(__file__).resolve().parents[1] / "methods" / "jones-act.md").read_text()
+    assert "- **[H.R. 10971](https://www.congress.gov/" in e["body"]           # the list is still there, one link
+    assert "  Exempts certain floating dry docks in Ingleside, Texas, from Jones Act rules." in e["body"]
+    assert "Nov 10: Introduced and sent to House Transportation and Infrastructure" in e["body"]
     assert "floating dry docks in Ingleside, Texas" in calls[0]        # the stored passage reached the model
     assert "â" not in calls[0]                                         # repaired before it was sent
     assert "opening paragraph kept" in capsys.readouterr().err
@@ -152,8 +159,8 @@ def test_failing_text_is_dropped_and_the_email_still_renders(monkeypatch, data, 
     assert e["opening"]["status"] == "dropped" and e["opening"]["problems"]
     assert paragraph not in e["body"] and render.esc(paragraph) not in e["body"]
     assert e["body"].startswith("[All Jones Act bills on the tracker]")
-    assert "written by Claude" not in e["body"]
-    assert "H.R. 10971 (119th Congress)" in e["body"]
+    assert "Written with Claude" not in e["body"]
+    assert "**[H.R. 10971]" in e["body"]
     assert e["meta"]["opening"]["status"] == "dropped"
     assert "opening paragraph left out (dropped)" in capsys.readouterr().err
 

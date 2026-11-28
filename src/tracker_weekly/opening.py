@@ -2,9 +2,9 @@
 
 The code gathers the week's items (the same ones the lists below it show) into a facts document:
 each bill's number, title, sponsor, cosponsor count, the tracker's label for how it touches the
-statute, the US Code sections and the passage the tracker stored from the bill text, and its actions;
-each Congressional Record section's title, chamber, speakers and stored passage. Claude writes two
-to four sentences from that and nothing else.
+statute, the US Code sections and the passage the tracker stored from the bill text, and its actions (as
+Congress.gov wrote them and in plain words, actions.py); each Congressional Record section's title, chamber,
+speakers and stored passage. Claude writes one or two short sentences on the week's most consequential item.
 
 The paragraph is dropped, and the email goes without it, if any check fails:
 - every number in it appears in the facts; counts of bills, actions or Record sections match a
@@ -16,6 +16,7 @@ The paragraph is dropped, and the email goes without it, if any check fails:
 - each bill it mentions comes with a quote, found word for word in that bill's title, stored passage,
   tracker note or actions, that the description rests on;
 - verbs for what a bill does (amend, exempt, repeal, waive) appear somewhere in the facts;
+- at most MAX_SENTENCES sentences and MAX_WORDS words; no section numbers or procedural terms (JARGON);
 - no prose about its inputs ("the facts provided"), no advice, no hype words, no exclamation marks.
 """
 from __future__ import annotations
@@ -26,6 +27,7 @@ import re
 
 from pydantic import BaseModel
 
+from . import actions as acts
 from . import llm
 from . import render
 from . import select as sel
@@ -105,7 +107,8 @@ def bill_fact(item: dict) -> dict:
          "passage_from_bill_text": clean(b.get("excerpt")) or None,
          "tracker_note": clean(b.get("note")) or None,
          "actions": [{"date": human_date(a.get("date")), "text": clean(a.get("text")),
-                      **({"committees": a["committees"]} if a.get("committees") else {})} for a in item["actions"]]}
+                      **({"committees": a["committees"]} if a.get("committees") else {})} for a in item["actions"]],
+         "what_happened_in_plain_words": [f"{human_date(d)}: {x}" for d, x in acts.lines(item["actions"], b.get("bill_type") or "")]}
     return {k: v for k, v in f.items() if v not in (None, [], "")}
 
 
@@ -213,6 +216,13 @@ ADVICE = re.compile(r"\b(you|your|readers?|subscribers?|should|worth (?:watching
                     r"stay tuned|watch for|look out)\b", re.I)
 
 
+MAX_SENTENCES = 2   # the lead: one or two short sentences on the week's most consequential item
+MAX_WORDS = 45
+JARGON = re.compile(r"\b(?:section \d|title \d+|subchapter|subsection|u\.?\s?s\.?\s?c\b|united states code"
+                    r"|in the nature of a substitute|suspension of the rules|ordered (?:to be )?reported"
+                    r"|placed on (?:the )?\w+ (?:legislative )?calendar|calendar no|general orders|motion to)\b|§", re.I)
+
+
 def _norm_bill(t: str, n: str) -> str:
     return re.sub(r"\s+", "", t) + " " + n
 
@@ -275,10 +285,12 @@ def problems(text: str, f: dict, sources: list[Source] | None = None, week_start
     if "!" in t:
         out.append("exclamation mark")
     sentences = count_sentences(t)
-    if len(sentences) > 5 or len(t.split()) > 150:
+    if len(sentences) > MAX_SENTENCES or len(t.split()) > MAX_WORDS:
         out.append(f"too long ({len(sentences)} sentences, {len(t.split())} words)")
     if m := llm.META.search(t):
         out.append(f"meta prose: {m.group(0)!r}")
+    if m := JARGON.search(t):
+        out.append(f"jargon: {m.group(0)!r}")
     if m := GENDERED.search(re.sub(r'"[^"]*"|“[^”]*”', " ", t)):
         out.append(f"gendered pronoun: {m.group(0)} (name the member or say the sponsor)")
     if m := HYPE.search(t):
@@ -434,7 +446,7 @@ def write(name: str, start: dt.date, wk: dict, core: dict) -> dict:
     known = members(f)
     text = " ".join(o.paragraph.split())
     p = problems(text, f, o.sources, start) + member_problems(text, known)
-    if p and all(x.startswith(("too long", "member without", "party written")) for x in p):   # only length: ask once for a shorter one, check it again
+    if p and all(x.startswith(("too long", "jargon", "member without", "party written")) for x in p):   # only length: ask once for a shorter one, check it again
         try:
             o = _call(name, facts_text(f), redo=text, why=p)
             text = " ".join(o.paragraph.split())
