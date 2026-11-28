@@ -77,6 +77,17 @@ def make_does(slug: str, name: str, wk: dict, use_llm: bool | None) -> dict | No
     return r
 
 
+def late_record(wk: dict) -> dict:
+    """Items dated before the week that first appeared in this week's data: not in the email, recorded here."""
+    return {"note": "dated before the week, first in the tracker's data this week; not in the email",
+            "actions": [{"bill": render.bill_label(x["bill"]), "key": x["bill"]["key"], "title": x["bill"].get("title"),
+                         "label": x["bill"].get("match_type"),
+                         "actions": [{"date": a.get("date"), "text": a.get("text")} for a in x["actions"]]}
+                        for x in wk["late_arriving"]["actions"]],
+            "floor": [{"date": s.get("date"), "chamber": s.get("chamber"), "title": s.get("title"), "url": s.get("url"),
+                       "mention": s.get("mention_kind"), "bills": s.get("bills")} for s in wk["late_arriving"]["floor"]]}
+
+
 def build(slug: str, start: dt.date, as_of: dt.datetime, cache: Path | None = None,
           use_llm: bool | None = None) -> dict:
     topic, name = ISSUES[slug]
@@ -84,7 +95,7 @@ def build(slug: str, start: dt.date, as_of: dt.datetime, cache: Path | None = No
     try:
         prev = data.snapshot(slug, as_of - dt.timedelta(days=7), cache)
     except data.NoSnapshot as exc:  # only before the dataset's history begins
-        print(f"no previous snapshot ({exc}); the 'found this week, dated earlier' section is skipped", file=sys.stderr)
+        print(f"no previous snapshot ({exc}); late-arriving items are not recorded", file=sys.stderr)
         prev = None
     wk = sel.week(snap, prev, start)
     meta = {"issue": slug, "topic": topic, "week_start": start.isoformat(),
@@ -96,8 +107,9 @@ def build(slug: str, start: dt.date, as_of: dt.datetime, cache: Path | None = No
                        "new_bill_actions": sum(len(x["actions"]) for x in wk["new_bills"]),
                        "actions": sum(len(x["actions"]) for x in wk["actions"]),
                        "bills_with_actions": len(wk["actions"]), "floor": len(wk["floor"]),
-                       "late_actions": sum(len(x["actions"]) for x in wk["late_actions"]),
-                       "late_floor": len(wk["late_floor"])},
+                       "late_arriving_actions": sum(len(x["actions"]) for x in wk["late_arriving"]["actions"]),
+                       "late_arriving_floor": len(wk["late_arriving"]["floor"])},
+            "late_arriving": late_record(wk),
             "excluded": wk["excluded"]}
     if wk["quiet"]:  # quiet weeks send nothing, and no model is called
         return {"meta": meta, "subject": None, "body": None, "week": wk, "opening": None}

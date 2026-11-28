@@ -14,10 +14,11 @@ about a neighbouring statute (mention_kind "none", no passages) are left out for
 Congress.gov and GovInfo post some things days after they happen, so an action dated Friday
 may first appear in the data the next Tuesday, after that week's email; and the tracker's own
 searches sometimes reach a Record section months late (in the week of 2026-11-16 it added a
-2026-05-12 Senate speech on waiving the Jones Act). The late_* functions catch those: items dated
+2026-05-12 Senate speech on waiving the Jones Act). The late_* functions find those: items dated
 in the LATE_LOOKBACK_DAYS before the week that are in this run's snapshot but were not in the
-snapshot the previous email was built from. Bills found this week are listed once, under new
-bills, with their recent actions, and not again under actions or late actions.
+snapshot the previous email was built from. They are not in the email; week() puts them in
+late_arriving, which the run's JSON records, to show whether the tracker's data arrives late.
+Bills found this week are listed once, under new bills, with their recent actions.
 """
 from __future__ import annotations
 
@@ -170,9 +171,13 @@ def week(snap: dict, prev: dict | None, start: dt.date) -> dict:
            "actions": [x for x in week_actions(core, actions, start) if x["bill"]["key"] not in new_keys],
            "floor": week_floor(core, start), "late_actions": [], "late_floor": [],
            "excluded": excluded_counts(core, actions, start)}
+    # Items dated before the week that first appeared in this week's data are not in the email (Abigail: "I don't
+    # think we want dated earlier"). They are kept in late_arriving for the run's JSON, to see whether the tracker's
+    # data arrives late; late_actions and late_floor, which the email reads, stay empty.
+    out["late_arriving"] = {"actions": [], "floor": []}
     if prev is not None:
-        out["late_actions"] = [x for x in late_actions(core, actions, prev["core"], prev["actions"], start)
-                               if x["bill"]["key"] not in new_keys]
-        out["late_floor"] = late_floor(core, prev["core"], start)
-    out["quiet"] = not any(out[k] for k in ("new_bills", "actions", "floor", "late_actions", "late_floor"))
+        out["late_arriving"]["actions"] = [x for x in late_actions(core, actions, prev["core"], prev["actions"], start)
+                                           if x["bill"]["key"] not in new_keys]
+        out["late_arriving"]["floor"] = late_floor(core, prev["core"], start)
+    out["quiet"] = not any(out[k] for k in ("new_bills", "actions", "floor"))
     return out

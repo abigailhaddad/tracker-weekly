@@ -195,10 +195,6 @@ def test_opening_text_is_escaped(monkeypatch, data):
     assert "<b>" not in body and "\\[link\\]" in body
 
 
-def test_late_section_wording_matches_the_lookback():
-    assert sel.LATE_LOOKBACK_DAYS == 14 and render.LOOKBACK_WORDS == "two weeks"
-
-
 def test_too_long_is_rewritten_once_then_checked(monkeypatch):
     from tracker_weekly import opening
     calls = []

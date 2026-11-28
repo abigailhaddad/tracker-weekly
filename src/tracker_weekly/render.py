@@ -15,7 +15,6 @@ SITE = ""
 REPO = "https://github.com/abigailhaddad/tracker-weekly"   # the one place the repo URL is written (email footer)
 BILL_TYPES = {"hr": "H.R.", "s": "S.", "hres": "H.Res.", "sres": "S.Res.", "hjres": "H.J.Res.",
               "sjres": "S.J.Res.", "hconres": "H.Con.Res.", "sconres": "S.Con.Res."}
-LOOKBACK_WORDS = "two weeks"  # select.LATE_LOOKBACK_DAYS = 14; a test keeps the two in step
 CHAMBERS = {"HOUSE": "House", "SENATE": "Senate", "EXTENSIONS": "Extensions of Remarks", "DIGEST": "Daily Digest"}
 
 
@@ -190,13 +189,6 @@ def body(slug: str, name: str, start: dt.date, wk: dict, generated_at: str, east
     if wk["floor"]:
         out += ["## On the floor (Congressional Record)", ""]
         out += [floor_line(slug, s, y, names) for s in wk["floor"]] + [""]
-    if wk["late_actions"] or wk["late_floor"]:
-        out += ["## Found this week, dated earlier", "",
-                f"Dated in the {LOOKBACK_WORDS} before this week; Congress posted it late, or the tracker found it late.", ""]
-        for item in wk["late_actions"]:
-            out += bill_block(slug, item, y, does)
-        out += [floor_line(slug, s, y, names) for s in wk["late_floor"]]
-        out.append("")
     if coming:
         out += ["## Coming up", ""] + [l for x in coming for l in upcoming.coming_up_block(x, "", in_scope)] + [""]
     claude = bool(opening) or any(v and v != NO_TEXT for v in (does or {}).values())

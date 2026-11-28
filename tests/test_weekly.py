@@ -115,7 +115,7 @@ def test_related_and_none_bills_are_left_out_everywhere(match_type, shown):
     wk = sel.week(s, prev, MON)
     assert (len(wk["new_bills"]) == 1) is shown
     assert any(x["bill"]["key"] == "119-hr-5" for x in wk["actions"]) is shown
-    assert any(x["bill"]["key"] == "119-hr-5" for x in wk["late_actions"]) is shown
+    assert any(x["bill"]["key"] == "119-hr-5" for x in wk["late_arriving"]["actions"]) is shown
 
 
 def test_backfill_day_bills_are_not_new():
@@ -131,22 +131,41 @@ def test_new_bill_is_listed_once_with_its_recent_actions():
     assert wk["actions"] == [] and wk["late_actions"] == []
 
 
-# --- found late ------------------------------------------------------------------------------
+# --- dated earlier, arrived late: recorded, not emailed --------------------------------------
 
-def test_late_action_is_reported_once():
-    b = bill("119-hr-2")
+def test_late_action_is_recorded_not_emailed():
+    b = bill("119-hr-2", title="Late Act")
     prev = snap([b], {"119-hr-2": [act("2026-11-12", "Introduced.")]})
     now = snap([b], {"119-hr-2": [act("2026-11-12", "Introduced."), act("2026-11-13", "Referred to subcommittee.")]})
     wk = sel.week(now, prev, MON)
-    assert [a["text"] for a in wk["late_actions"][0]["actions"]] == ["Referred to subcommittee."]
-    assert wk["quiet"] is False
+    assert [a["text"] for a in wk["late_arriving"]["actions"][0]["actions"]] == ["Referred to subcommittee."]
+    assert wk["late_actions"] == [] and wk["late_floor"] == []
+    assert wk["quiet"] is True                                   # a late item alone is not a week worth an email
+    rec = run.late_record(wk)
+    assert rec["actions"][0]["key"] == "119-hr-2" and rec["actions"][0]["actions"][0]["date"] == "2026-11-13"
+    body = render.body("pra", "Paperwork Reduction Act", MON, wk, "g", sel.eastern_date)
+    assert "dated earlier" not in body.lower() and "Late Act" not in body and "Found this week" not in body
+
+
+def test_late_items_beside_real_news_stay_out_of_the_email():
+    news, late = bill("119-hr-3", title="News Act"), bill("119-hr-2", title="Late Act")
+    sp = {"granule_id": "nov", "date": "2026-11-10", "mention_kind": "inserted_text", "title": "TEXT OF AMENDMENTS",
+          "chamber": "SENATE", "url": "https://www.govinfo.gov/x", "bills": ["119-hr-2"]}
+    prev = snap([news, late], {"119-hr-2": [act("2026-11-12", "Introduced.")]})
+    now = snap([news, late], {"119-hr-2": [act("2026-11-12", "Introduced."), act("2026-11-13", "Referred.")],
+                              "119-hr-3": [act("2026-11-18", "Passed/agreed to in House: On passage Passed by voice vote.")]},
+               speeches=[sp])
+    wk = sel.week(now, prev, MON)
+    body = render.body("pra", "Paperwork Reduction Act", MON, wk, "g", sel.eastern_date)
+    assert "News Act" in body and "Late Act" not in body and "TEXT OF AMENDMENTS".lower() not in body.lower()
+    assert [s["granule_id"] for s in run.late_record(wk)["floor"] and wk["late_arriving"]["floor"]] == ["nov"]
 
 
 def test_record_citation_added_later_is_not_a_new_action():
     b = bill("119-hr-2")
     prev = snap([b], {"119-hr-2": [act("2026-11-12", "Considered under suspension of the rules.")]})
     now = snap([b], {"119-hr-2": [act("2026-11-12", "Considered under suspension of the rules. (consideration: CR H5913-5924)")]})
-    assert sel.week(now, prev, MON)["late_actions"] == []
+    assert sel.week(now, prev, MON)["late_arriving"]["actions"] == []
 
 
 def test_late_floor_section_and_lookback():
@@ -155,7 +174,7 @@ def test_late_floor_section_and_lookback():
     sp_new = {"granule_id": "nov", "date": "2026-11-05", "mention_kind": "speech", "title": "T"}
     sp_edge = {"granule_id": "edge", "date": "2026-11-01", "mention_kind": "speech", "title": "T"}  # 15 days before
     wk = sel.week(snap([], speeches=[sp_old, sp_may, sp_new, sp_edge]), snap([]), MON)
-    assert [s["granule_id"] for s in wk["late_floor"]] == ["nov"]   # only the two weeks before the week
+    assert [s["granule_id"] for s in wk["late_arriving"]["floor"]] == ["nov"]   # only the two weeks before the week
 
 
 # --- HTML / Markdown escaping ----------------------------------------------------------------
