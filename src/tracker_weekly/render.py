@@ -154,6 +154,14 @@ def lead_and_rest(slug: str, opening: str | None, wk: dict, year: int) -> tuple[
     return text, rest
 
 
+def lead_names_a_bill(opening: str | None, wk: dict, year: int) -> bool:
+    """Whether the lead names any of the week's bills (then the list below is "what else happened")."""
+    if not opening:
+        return False
+    items = wk["new_bills"] + wk["actions"] + wk["late_actions"]
+    return any(re.search(rf"(?<![\w.]){re.escape(bill_label(x['bill'], year))}(?![\w])", opening) for x in items)
+
+
 def body(slug: str, name: str, start: dt.date, wk: dict, generated_at: str, eastern_date,
          opening: str | None = None, does: dict | None = None, coming: list | None = None, in_scope=None) -> str:
     """does: {bill key: plain sentence} from does.py (checked), or None. The footer says "Written with Claude"
@@ -166,6 +174,7 @@ def body(slug: str, name: str, start: dt.date, wk: dict, generated_at: str, east
     all_bills = f"[All {esc(name)} bills on the tracker]({url(f'{SITE}/#/issue/{slug}')})"
     items = wk["new_bills"] + wk["actions"] + wk["late_actions"]
     names = [str(x["bill"].get("title") or "") for x in items] + [name]
+    what = "What else happened this week" if lead_names_a_bill(opening, wk, y) else "What happened this week"
     lead, wk = lead_and_rest(slug, opening, wk, y)
     out = ([lead, ""] if lead else []) + [all_bills + ".", ""]   # the subject already gives the week
     if wk["new_bills"]:
@@ -174,7 +183,7 @@ def body(slug: str, name: str, start: dt.date, wk: dict, generated_at: str, east
             out += bill_block(slug, item, y, does)
         out.append("")
     if wk["actions"]:
-        out += ["## What happened this week", ""]
+        out += [f"## {what}", ""]
         for item in wk["actions"]:
             out += bill_block(slug, item, y, does)
         out.append("")
