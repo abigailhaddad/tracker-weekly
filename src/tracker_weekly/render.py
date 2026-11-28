@@ -10,6 +10,7 @@ from urllib.parse import quote
 from . import actions as acts
 
 SITE = ""
+REPO = "https://github.com/abigailhaddad/tracker-weekly"   # the one place the repo URL is written (email footer)
 BILL_TYPES = {"hr": "H.R.", "s": "S.", "hres": "H.Res.", "sres": "S.Res.", "hjres": "H.J.Res.",
               "sjres": "S.J.Res.", "hconres": "H.Con.Res.", "sconres": "S.Con.Res."}
 LOOKBACK_WORDS = "two weeks"  # select.LATE_LOOKBACK_DAYS = 14; a test keeps the two in step
@@ -207,7 +208,7 @@ def body(slug: str, name: str, start: dt.date, wk: dict, generated_at: str, east
             out += bill_block(slug, item, y, does)
         out += [floor_line(slug, s, y, names) for s in wk["late_floor"]]
         out.append("")
-    how = f"[How this is made](https://data-stories.abigailhaddad.com/{slug.replace('_', '-')}/#how)"
+    how = f"[How this is made](https://data-stories.abigailhaddad.com/{slug.replace('_', '-')}/#how) · [Code]({REPO})"
     claude = bool(opening) or any(v and v != NO_TEXT for v in (does or {}).values())
     out += [("Written with Claude. " if claude else "") + how]
     return "\n".join(out)

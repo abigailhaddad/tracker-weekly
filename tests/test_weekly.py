@@ -243,7 +243,8 @@ def test_no_topic_labels_and_code_only_footer():
     s = snap([b], {"119-hr-2": [act("2026-11-18", "Introduced in House")]})
     body = render.body("jones_act", "Jones Act", MON, sel.week(s, None, MON), "g", sel.eastern_date)
     assert "exempts from" not in body and "Claude" not in body
-    assert body.splitlines()[-1] == "[How this is made](https://data-stories.abigailhaddad.com/jones-act/#how)"
+    assert body.splitlines()[-1] == ("[How this is made](https://data-stories.abigailhaddad.com/jones-act/#how)"
+                                    " · [Code](https://github.com/abigailhaddad/tracker-weekly)")
     with_does = render.body("jones_act", "Jones Act", MON, sel.week(s, None, MON), "g", sel.eastern_date,
                             does={"119-hr-2": "Exempts things."})
     assert with_does.splitlines()[-1].startswith("Written with Claude. [How this is made]")

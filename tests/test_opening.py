@@ -138,7 +138,8 @@ def test_good_text_is_kept_and_rendered_first(monkeypatch, data, capsys):
         "H.R. 10971", "[H.R. 10971](https://www.congress.gov/bill/119th-congress/house-bill/10971)")
     assert e["body"].startswith(lead)                                # the lead's bill is linked there...
     assert e["body"].rstrip().splitlines()[-1] == (
-        "Written with Claude. [How this is made](https://data-stories.abigailhaddad.com/jones-act/#how)")   # one footer line
+        "Written with Claude. [How this is made](https://data-stories.abigailhaddad.com/jones-act/#how)"
+        " · [Code](https://github.com/abigailhaddad/tracker-weekly)")   # one footer line
     assert "*" + "Opening paragraph" not in e["body"]
     from pathlib import Path
     assert "Claude: writes" in (Path(__file__).resolve().parents[1] / "methods" / "jones-act.md").read_text()
