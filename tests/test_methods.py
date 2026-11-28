@@ -1,0 +1,50 @@
+"""The methods pages the hub shows (methods/<slug>.md): one sentence, then one linked bullet per step, and
+nothing that drifts from the code (a model id, a dollar amount, a number, a pattern or prompt line)."""
+import re
+from pathlib import Path
+
+import yaml
+
+ROOT = Path(__file__).resolve().parents[1]
+PKG = ROOT / "src" / "tracker_weekly"
+PAGES = sorted((ROOT / "methods").glob("*.md"))
+
+
+def _rule_literals() -> set[str]:
+    out = set()
+    for f in ["select.py", "data.py", "opening.py"]:
+        for m in re.findall(r'r?"([^"\n]{8,})"', (PKG / f).read_text(encoding="utf-8")):
+            out |= {m} | {part.strip("^$()?: ") for part in m.split("|")}
+    cfg = yaml.safe_load((PKG / "prompts.yaml").read_text(encoding="utf-8"))
+    out |= {line.strip() for p in cfg["prompts"].values() for line in p.splitlines()}
+    return {x for x in out if len(x) >= 10 and re.search(r"[\s\\(\[|?*+]", x)}
+
+
+def test_both_topics_have_pages():
+    assert {p.stem for p in PAGES} == {"jones-act", "pra"}
+
+
+def test_pages_hard_code_nothing_that_drifts():
+    literals = _rule_literals()
+    for p in PAGES:
+        md = p.read_text(encoding="utf-8")
+        prose = re.sub(r"\]\([^)]*\)", "]", md)
+        assert "claude-" not in md.lower(), p.name
+        assert not re.search(r"\$\s?\d", prose), p.name
+        assert not re.search(r"\d", prose), f"{p.name}: a number belongs in the linked file"
+        hits = [x for x in literals if x.lower() in prose.lower()]
+        assert not hits, f"{p.name}: copied from the rules: {hits}"
+
+
+def test_page_shape_one_sentence_then_linked_bullets():
+    for p in PAGES:
+        first, rest = p.read_text(encoding="utf-8").split("\n\n", 1)
+        assert "\n" not in first
+        for b in rest.strip().splitlines():
+            assert b.startswith("- ") and "](https://" in b, (p.name, b)
+
+
+def test_linked_files_exist():
+    for p in PAGES:
+        for f in re.findall(r"blob/main/(\S+?)\)", p.read_text(encoding="utf-8")):
+            assert (ROOT / f).exists(), f

@@ -1,5 +1,7 @@
-Bills, actions and Congressional Record sections come from Legislative Issue Tracker (), which pulls them daily from Congress.gov and GovInfo. Actions and Record sections are listed by the date they happened; a newly found bill lists its actions from the past five weeks. "Found this week, dated earlier" lists items the tracker first recorded this week that are dated in the two weeks before it. Bills the tracker labels *related* (about a neighbouring statute) are left out, as are Record sections where every passage is about a neighbouring statute. The tracker label says how a bill touches the statute: amends, exempts from, or references it.
+Bills, actions and Congressional Record sections touching the Jones Act, from Legislative Issue Tracker.
 
-Before an email is sent, code checks it was built from the tracker's newest published data and that the data is under 36 hours old; otherwise it is saved as a draft and not sent. Weeks with nothing to report send nothing.
-
-The opening paragraph is written by Claude, an AI model, from the items listed. Code checks that every number, date, bill, name and committee in it appears in the tracker's data, and that each bill it mentions comes with a supporting quote from that bill's title, text or actions; a paragraph that fails is left out. Code: github.com/abigailhaddad/tracker-weekly.
+- Data: the tracker's Jones Act page, built from Congress.gov and GovInfo and [published on Hugging Face](https://huggingface.co/datasets/abigailhaddad/legislative-issue-tracker)
+- Selection: [select.py](https://github.com/abigailhaddad/tracker-weekly/blob/main/src/tracker_weekly/select.py)
+- Freshness check: [data.py](https://github.com/abigailhaddad/tracker-weekly/blob/main/src/tracker_weekly/data.py)
+- Claude: writes the opening paragraph ([prompts.yaml](https://github.com/abigailhaddad/tracker-weekly/blob/main/src/tracker_weekly/prompts.yaml))
+- Checks on Claude's text: every number, date, bill, name and quote against the tracker's data ([opening.py](https://github.com/abigailhaddad/tracker-weekly/blob/main/src/tracker_weekly/opening.py))

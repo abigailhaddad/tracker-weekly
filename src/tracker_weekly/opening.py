@@ -164,45 +164,14 @@ class Opening(BaseModel):
     sources: list[Source]
 
 
-SYSTEM = """You write the opening paragraph of a weekly email for people who follow one federal statute
-(the Jones Act, or the Paperwork Reduction Act) in Congress: advocates, lawyers, reporters, staff.
-Below the paragraph the email lists every bill, action and Congressional Record section of the week.
-
-Write two to four plain sentences that say what happened this week and why it matters to someone who
-follows the statute. Lead with the most consequential event: a bill passing a chamber or becoming law,
-a floor vote, a committee markup or report, then new bills, then referrals. Good openings name the bill,
-its sponsor, the committee it went to, and say concretely what it does to the statute, for example
-"A House bill would exempt certain floating dry docks in Ingleside, Texas, from the coastwise rules"
-or "H.R. 7934 passed the House by voice vote on November 18."
-
-Rules:
-- Use only what the input says. Every number, date, bill number, member name and committee you write
-  must appear in it, written the same way. Write dates as "November 18" and bills as "H.R. 7934".
-- Describe what a bill does only from its title, passage_from_bill_text, tracker_note or actions. If they
-  don't say what it does, name it by its title and say only what happened to it. how_it_touches_the_statute
-  tells you whether it amends, exempts from, or only cites the statute; never say a bill amends or exempts
-  when it is "references".
-- Items under found_this_week_but_dated_earlier happened before this week; mention them only if they
-  matter more than this week's items, and give their dates. Many Record sections are amendment texts
-  printed in the Record; don't describe those as debate or speeches.
-- Don't mention the tracker, its labels, the input, or what the input lacks. Don't count things unless
-  the count is in "counts" or a cosponsor count.
-- No adjectives of judgment (significant, major, notable, key, landmark, sweeping), no advice to the
-  reader, no exclamation marks, no closing summary, no Markdown. Name only members who are a bill's sponsor or a Record speaker in the facts, as "Rep. Gary J. Palmer" or
-  "Sen. Eric Schmitt"; don't name anyone else (not the member who reported a bill, for example), and don't
-  write their party or state: code adds "(R-AL)" after the first mention. Never use he, she, his or her for a member;
-  repeat the name or say "the sponsor".
-
-sources: for each bill you mention, give its bill number exactly as in the input and a short quote
-(at least four words) copied character for character from that bill's title, passage_from_bill_text,
-tracker_note or one of its action texts, that your sentence about it rests on."""
+SYSTEM = llm.CONFIG["prompts"]["opening"]   # prompts.yaml
 
 
 def _call(name: str, ftext: str, redo: str | None = None, why: list[str] | None = None) -> Opening:
     user = f"Statute: {name}\n\nThis week:\n{ftext}"
     if redo:
         user += (f"\n\nYour previous paragraph was:\n{redo}\n\nRewrite it to fix: " + "; ".join(why or ["too long"])
-                 + ". At most 5 sentences and 150 words, keeping only what matters most. Same rules.")
+                 + ". " + llm.CONFIG["prompts"]["opening_redo"])
     return llm._parse(Opening, SYSTEM, user, effort="high", max_tokens=8000)
 
 

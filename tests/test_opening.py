@@ -134,7 +134,7 @@ def test_good_text_is_kept_and_rendered_first(monkeypatch, data, capsys):
     assert e["body"].rstrip().endswith("https://data-stories.abigailhaddad.com/jones-act/#how*")   # link line last
     assert "*Opening paragraph written by Claude" in e["body"]
     from pathlib import Path
-    assert "written by Claude" in (Path(__file__).resolve().parents[1] / "methods" / "jones-act.md").read_text()
+    assert "Claude: writes the opening paragraph" in (Path(__file__).resolve().parents[1] / "methods" / "jones-act.md").read_text()
     assert "- **[H.R. 10971 (119th Congress)]" in e["body"]           # the list is still there
     assert "floating dry docks in Ingleside, Texas" in calls[0]        # the stored passage reached the model
     assert "â" not in calls[0]                                         # repaired before it was sent

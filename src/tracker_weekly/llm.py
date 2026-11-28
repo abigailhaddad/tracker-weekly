@@ -1,13 +1,17 @@
 """The Claude call and the generic checks, copied from usajobs-weekly's llm.py.
 
-Model: claude-opus-5-5 with structured outputs (Pydantic), with the server-side refusal fallback on.
+Model and prompts: prompts.yaml. Structured outputs (Pydantic), with the server-side refusal fallback on.
 opening.py builds the facts, asks for the paragraph and checks it in code before it is used.
 """
 from __future__ import annotations
 
 import re
+from pathlib import Path
 
-MODEL = "claude-opus-5-5"
+import yaml
+
+CONFIG = yaml.safe_load(Path(__file__).with_name("prompts.yaml").read_text(encoding="utf-8"))
+MODEL = CONFIG["model"]
 FALLBACK = {"betas": ["server-side-fallback-2026-07-01"], "fallbacks": "default"}
 
 _client = None
