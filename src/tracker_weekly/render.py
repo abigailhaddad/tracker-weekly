@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import datetime as dt
 import re
-import html
 from urllib.parse import quote
 
 from congress_common import actions as acts
