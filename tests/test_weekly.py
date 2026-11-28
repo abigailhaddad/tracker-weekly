@@ -258,3 +258,22 @@ def test_all_caps_record_titles_get_sentence_case():
         "Settlement Agreement Information Database Act of 2026"
     assert render.sentence_case("WAIVING THE JONES ACT FOR PUERTO RICO", []) == "Waiving the Jones Act for Puerto Rico"
     assert render.sentence_case("Already Mixed", []) == "Already Mixed"
+
+
+def test_the_leads_bill_is_linked_there_and_not_listed_again():
+    lead_bill = bill("119-hr-7934", title="Settlement Act", first_seen="2026-09-01T15:00:00+00:00")
+    other = bill("119-s-69", title="Other Act", first_seen="2026-09-01T15:00:00+00:00")
+    s = snap([lead_bill, other], {"119-hr-7934": [act("2026-11-18", "Passed/agreed to in House: On passage Passed by voice vote.")],
+                                  "119-s-69": [act("2026-11-18", "Read twice and referred to the Committee on Finance.")]},
+             [{"granule_id": "CREC-1", "date": "2026-11-18", "mention_kind": "text", "title": "SETTLEMENT ACT",
+               "chamber": "HOUSE", "url": "https://www.govinfo.gov/y", "bills": ["119-hr-7934"]}])
+    wk = sel.week(s, None, MON)
+    body = render.body("pra", "Paperwork Reduction Act", MON, wk, "g", sel.eastern_date,
+                       opening="The House passed H.R. 7934 by voice vote on November 18. It would set up a database.")
+    assert body.startswith("The House passed [H.R. 7934](https://www.congress.gov/bill/119th-congress/x/7934) by voice")
+    assert body.count("7934") == 2                       # the lead's text and its link, nothing below
+    assert "**[S. 69]" in body and "## What happened this week" in body
+    assert "## On the floor" not in body                 # the Record section was only about the lead's bill
+    two = render.body("pra", "Paperwork Reduction Act", MON, wk, "g", sel.eastern_date,
+                      opening="H.R. 7934 passed and S. 69 went to committee.")
+    assert "**[H.R. 7934]" in two and "**[S. 69]" in two      # a lead naming two bills changes nothing below

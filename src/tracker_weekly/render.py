@@ -153,6 +153,28 @@ def floor_line(slug: str, s: dict, year: int | None = None, names: list[str] | N
             f"[{esc(sentence_case(s.get('title'), names or []))}]({url(link)}) — {who}")
 
 
+def lead_and_rest(slug: str, opening: str | None, wk: dict, year: int) -> tuple[str | None, dict]:
+    """The lead (escaped), with its bill's ID linked, and the week without that bill, so nothing in the lead is
+    listed again below. Only when the lead names exactly one of the week's bills; a Record section about that bill
+    alone goes too. Otherwise the lead is shown as is and the lists are unchanged."""
+    if not opening:
+        return None, wk
+    text = esc(opening)
+    items = wk["new_bills"] + wk["actions"] + wk["late_actions"]
+    pat = lambda b: re.compile(rf"(?<![\w.]){re.escape(bill_label(b, year))}(?![\w])")  # noqa: E731
+    cited = {x["bill"]["key"]: x["bill"] for x in items if pat(x["bill"]).search(text)}
+    if len(cited) != 1:
+        return text, wk
+    key, b = next(iter(cited.items()))
+    text = pat(b).sub(lambda m: f"[{m.group(0)}]({url(bill_link(slug, b))})", text, count=1)
+    rest = dict(wk)
+    for k in ("new_bills", "actions", "late_actions"):
+        rest[k] = [x for x in wk[k] if x["bill"]["key"] != key]
+    for k in ("floor", "late_floor"):
+        rest[k] = [s for s in wk[k] if set(s.get("bills") or []) != {key}]
+    return text, rest
+
+
 def body(slug: str, name: str, start: dt.date, wk: dict, generated_at: str, eastern_date,
          opening: str | None = None, does: dict | None = None) -> str:
     """does: {bill key: plain sentence} from does.py (checked), or None. The footer says "Written with Claude"
@@ -161,9 +183,10 @@ def body(slug: str, name: str, start: dt.date, wk: dict, generated_at: str, east
     end = start + dt.timedelta(days=6)
     y = end.year
     all_bills = f"[All {esc(name)} bills on the tracker]({url(f'{SITE}/#/issue/{slug}')})"
-    out = ([esc(opening), ""] if opening else []) + [all_bills + ".", ""]   # the subject already gives the week
     items = wk["new_bills"] + wk["actions"] + wk["late_actions"]
     names = [str(x["bill"].get("title") or "") for x in items] + [name]
+    lead, wk = lead_and_rest(slug, opening, wk, y)
+    out = ([lead, ""] if lead else []) + [all_bills + ".", ""]   # the subject already gives the week
     if wk["new_bills"]:
         out += ["## New bills", ""]
         for item in wk["new_bills"]:

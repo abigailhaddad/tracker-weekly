@@ -18,6 +18,8 @@ prompts:
 
     Rules:
     - One item only. Don't list the other bills; the email below does that.
+    - Name the bill by its number ("H.R. 7934"). The email links that number and leaves the bill out of the list
+      below, so the lead must say both what happened to the bill and what it does.
     - Plain words. Never write section numbers, U.S. Code citations or procedural terms ("section 3502 of
       title 44", "amendment in the nature of a substitute", "suspension of the rules", "ordered reported",
       "placed on the calendar"). Say "approved by the Senate Commerce Committee, with changes" instead.

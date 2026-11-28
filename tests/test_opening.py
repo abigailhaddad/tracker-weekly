@@ -134,15 +134,15 @@ def test_good_text_is_kept_and_rendered_first(monkeypatch, data, capsys):
                                                   does_result=GOOD_DOES))
     e = run.build("jones_act", MON, AS_OF, use_llm=True)
     assert e["opening"]["status"] == "kept", e["opening"]["problems"]
-    assert e["body"].startswith(render.esc(GOOD_JONES.replace("Rep. Michael Cloud", "Rep. Michael Cloud (R-TX)")))
+    lead = GOOD_JONES.replace("Rep. Michael Cloud", "Rep. Michael Cloud (R-TX)").replace(
+        "H.R. 10971", "[H.R. 10971](https://www.congress.gov/bill/119th-congress/house-bill/10971)")
+    assert e["body"].startswith(lead)                                # the lead's bill is linked there...
     assert e["body"].rstrip().splitlines()[-1] == (
         "Written with Claude. [How this is made](https://data-stories.abigailhaddad.com/jones-act/#how)")   # one footer line
     assert "*" + "Opening paragraph" not in e["body"]
     from pathlib import Path
     assert "Claude: writes" in (Path(__file__).resolve().parents[1] / "methods" / "jones-act.md").read_text()
-    assert "- **[H.R. 10971](https://www.congress.gov/" in e["body"]           # the list is still there, one link
-    assert "  Exempts certain floating dry docks in Ingleside, Texas, from Jones Act rules." in e["body"]
-    assert "Nov 10: Introduced and sent to House Transportation and Infrastructure" in e["body"]
+    assert "- **[H.R. 10971]" not in e["body"] and "## New bills" not in e["body"]   # ...and not listed again
     assert "floating dry docks in Ingleside, Texas" in calls[0]        # the stored passage reached the model
     assert "â" not in calls[0]                                         # repaired before it was sent
     assert "opening paragraph kept" in capsys.readouterr().err
