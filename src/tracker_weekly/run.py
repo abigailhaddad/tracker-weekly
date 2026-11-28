@@ -24,7 +24,11 @@ import os
 import sys
 from pathlib import Path
 
-from . import data, does, opening, posts, render
+from congress_common import http as congress_http
+
+from . import coming, data, does, opening, posts, render
+
+congress_http.UA = {"User-Agent": "tracker-weekly (github.com/abigailhaddad/tracker-weekly)"}
 from . import select as sel
 
 ISSUES = {  # tracker slug: (Buttondown topic tag, name used in the email)
@@ -102,9 +106,19 @@ def build(slug: str, start: dt.date, as_of: dt.datetime, cache: Path | None = No
     dz = make_does(slug, name, wk, use_llm)
     meta["what_it_does"] = dz
     subject = f"{name}: week of {render.week_label(start)}"
-    body = render.body(slug, name, start, wk, snap["generated_at"], sel.eastern_date,
-                       opening=op["text"] if op["status"] == "kept" else None, does=dz["lines"] if dz else None)
-    return {"meta": meta, "subject": subject, "body": body, "week": wk, "opening": op}
+    cu = coming.collect(snap["core"])
+    pats = coming.patterns(snap["core"])
+    def write_body() -> str:   # again after the re-check right before a draft or send
+        meta["coming_up"] = coming.record(cu, wk)
+        return render.body(slug, name, start, wk, snap["generated_at"], sel.eastern_date,
+                           opening=op["text"] if op["status"] == "kept" else None, does=dz["lines"] if dz else None,
+                           coming=coming.shown(cu, wk), in_scope=lambda t: coming.matches(t, pats))
+    body = write_body()
+    if cu["note"]:
+        print(f"{slug}: Coming up: {cu['note']}", file=sys.stderr)
+    print(f"{slug}: Coming up: {len(cu['items'])} relevant, {len(coming.shown(cu, wk))} in the email", file=sys.stderr)
+    return {"meta": meta, "subject": subject, "body": body, "week": wk, "opening": op, "coming": cu,
+            "rebuild": write_body}
 
 
 def main(argv=None) -> int:
@@ -150,6 +164,13 @@ def main(argv=None) -> int:
         if not f["ok"]:
             print("NOT SENDING, saving a draft instead: " + "; ".join(f["problems"]), file=sys.stderr)
             a.mode = "draft"
+    if a.mode in ("draft", "send"):
+        coming.recheck(e["coming"])                     # meetings canceled since the build are dropped
+        e["body"] = e["rebuild"]()
+        if e["coming"]["changes"]:
+            print(f"Coming up re-check: {e['coming']['changes']}", file=sys.stderr)
+        stem.with_suffix(".json").write_text(json.dumps(e["meta"], indent=2))
+        stem.with_suffix(".md").write_text(e["subject"] + "\n\n" + e["body"] + "\n")
     if a.mode != "dry-run" or a.check_buttondown:
         from topic_mail import send
         subject = ("[Example] " if a.example else "") + e["subject"]

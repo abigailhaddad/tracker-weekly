@@ -8,6 +8,7 @@ import html
 from urllib.parse import quote
 
 from congress_common import actions as acts
+from congress_common import upcoming
 from congress_common.footer import footer
 from congress_common.markdown import esc, short_date, url  # noqa: F401
 
@@ -155,9 +156,11 @@ def lead_and_rest(slug: str, opening: str | None, wk: dict, year: int) -> tuple[
 
 
 def body(slug: str, name: str, start: dt.date, wk: dict, generated_at: str, eastern_date,
-         opening: str | None = None, does: dict | None = None) -> str:
+         opening: str | None = None, does: dict | None = None, coming: list | None = None, in_scope=None) -> str:
     """does: {bill key: plain sentence} from does.py (checked), or None. The footer says "Written with Claude"
-    only when the email has Claude's text in it (the opening or a sentence other than does.NO_TEXT)."""
+    only when the email has Claude's text in it (the opening or a sentence other than does.NO_TEXT).
+    coming: Coming up items (coming.shown), one line each, no description; in_scope: the issue's text patterns,
+    used to shorten long meeting titles."""
     from .does import NO_TEXT
     end = start + dt.timedelta(days=6)
     y = end.year
@@ -186,6 +189,8 @@ def body(slug: str, name: str, start: dt.date, wk: dict, generated_at: str, east
             out += bill_block(slug, item, y, does)
         out += [floor_line(slug, s, y, names) for s in wk["late_floor"]]
         out.append("")
+    if coming:
+        out += ["## Coming up", ""] + [l for x in coming for l in upcoming.coming_up_block(x, "", in_scope)] + [""]
     claude = bool(opening) or any(v and v != NO_TEXT for v in (does or {}).values())
     out += [footer(f"https://data-stories.abigailhaddad.com/{slug.replace('_', '-')}/#how", REPO, claude)]
     return "\n".join(out)

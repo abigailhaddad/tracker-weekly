@@ -27,3 +27,6 @@ allow-direct-references = true   # topic-mail installs from its git repo at a pi
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/tracker_weekly"]
+
+[tool.pytest.ini_options]
+markers = ["real_collect: run coming.collect itself (its fetchers are stubbed in the test)"]

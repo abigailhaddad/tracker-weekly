@@ -1,0 +1,12 @@
+import pytest
+
+
+@pytest.fixture(autouse=True)
+def no_live_coming_up(monkeypatch, request):
+    """Tests never query Congress.gov or the House floor schedule: Coming up is empty unless a test supplies it."""
+    if "real_collect" in request.keywords:
+        return
+    from tracker_weekly import coming
+    monkeypatch.setattr(coming, "collect", lambda core, now=None: {
+        "items": [], "as_of": "2026-11-28T12:00:00+00:00", "meetings_checked": False, "note": None, "errors": [],
+        "excluded": {}, "rechecked_at": None, "changes": []})
