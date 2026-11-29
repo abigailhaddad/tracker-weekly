@@ -303,3 +303,39 @@ def test_the_leads_bill_is_linked_there_and_not_listed_again():
     vague = render.body("pra", "Paperwork Reduction Act", MON, wk, "g", sel.eastern_date,
                         opening="Two bills moved on the Paperwork Reduction Act this week.")
     assert "## What happened this week" in vague                                           # a lead naming no bill
+
+
+# --- held sends fail the run -------------------------------------------------------------------
+
+def fake_e():
+    meta = {"quiet": False, "topic": "Jones Act", "commit": "abc", "commit_date": "2026-11-20T00:00:00Z", "counts": {}}
+    return {"meta": meta, "subject": "Jones Act: week of Nov 16", "body": "Body.", "opening": None,
+            "coming": {"changes": []}, "rebuild": lambda: "Body."}
+
+
+@pytest.fixture
+def held_env(monkeypatch, tmp_path):
+    sent = []
+    monkeypatch.setattr(run, "build", lambda *a, **k: fake_e())
+    monkeypatch.setattr(run.coming, "recheck", lambda cu: None)
+    monkeypatch.setattr(run.data, "freshness", lambda c, d: {"ok": False, "problems": ["tracker data is 50 hours old"]})
+    monkeypatch.setattr(run.posts, "write_post", lambda *a, **k: sent.append("post") or tmp_path / "post.md")
+    monkeypatch.setitem(__import__("sys").modules, "topic_mail", type("M", (), {
+        "send": staticmethod(lambda *a, mode, **k: sent.append(mode) or {"action": mode, "status": "draft"})}))
+    args = ["--issue", "jones_act", "--week", "2026-11-16", "--as-of", "2026-11-23T15:00:00Z", "--out", str(tmp_path)]
+    return sent, args
+
+
+def test_held_send_saves_the_draft_and_exits_3(held_env, capsys):
+    sent, args = held_env
+    assert run.main(args + ["--mode", "send"]) == 3
+    assert sent == ["draft"]                         # the draft is still saved; no post
+    err = capsys.readouterr().err
+    assert "HELD" in err and "50 hours old" in err
+
+
+def test_example_and_dry_run_never_fail_on_stale_data(held_env):
+    sent, args = held_env
+    assert run.main(args + ["--mode", "draft", "--example", "--preview-to", "me@example.com"]) == 0
+    assert run.main(args + ["--mode", "dry-run"]) == 0
+    assert sent == ["draft"]

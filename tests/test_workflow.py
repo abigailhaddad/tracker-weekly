@@ -1,0 +1,23 @@
+"""The weekly workflow: a held send still commits posts/, then fails the run."""
+from pathlib import Path
+
+import yaml
+
+ROOT = Path(__file__).resolve().parents[1]
+WF = yaml.safe_load((ROOT / ".github" / "workflows" / "weekly.yml").read_text())
+
+
+def test_held_send_lets_the_loop_finish_commits_posts_then_fails():
+    steps = WF["jobs"]["week"]["steps"]
+    names = [s.get("name") for s in steps]
+    build = steps[names.index("Build the week")]
+    assert build["id"] == "build"
+    assert "|| rc=$?" in build["run"]
+    assert 'if [ "$rc" = 3 ]; then held="$held $issue"; elif [ "$rc" != 0 ]; then exit "$rc"; fi' in build["run"]
+    assert 'echo "held=true" >> "$GITHUB_OUTPUT"' in build["run"]
+    save = steps[names.index("Save sent editions for the site")]
+    assert "!cancelled()" in save["if"] and "success()" not in save["if"]
+    fail = names.index("Fail the run if a send was held")
+    assert fail == len(steps) - 1 and names.index("Save sent editions for the site") < fail
+    assert steps[fail]["if"] == "steps.build.outputs.held == 'true'" and "exit 1" in steps[fail]["run"]
+    assert "return 3" in (ROOT / "src" / "tracker_weekly" / "run.py").read_text()

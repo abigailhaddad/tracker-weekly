@@ -9,7 +9,8 @@ run that morning would have seen. A week with nothing in it is quiet: no email i
 --mode dry-run (default) writes the email to --out and touches nothing else; with
 --check-buttondown it also asks topic-mail to look up the topic's tag and any earlier send of
 this edition (reads only, needs BUTTONDOWN_API_KEY). draft saves a checked Buttondown draft;
-send sends.
+send sends. A send held back because the tracker data is stale still saves the draft, then exits 3
+so the scheduled run fails and says why.
 
 The opening paragraph is written by Claude (opening.py) and needs ANTHROPIC_API_KEY. Without the key,
 or with --no-llm, or if the paragraph fails any check, the email is built without it and the run log
@@ -177,6 +178,7 @@ def main(argv=None) -> int:
     stem.with_suffix(".opening.json").write_text(json.dumps(e["opening"], indent=2, ensure_ascii=False))
     print(json.dumps({"issue": a.issue, "week": str(start), "quiet": False, "counts": e["meta"]["counts"],
                       "file": str(stem.with_suffix(".md"))}))
+    held = []
     if a.mode == "send":
         # Check the data is current right before sending; if not, save a draft instead and say why.
         f = data.freshness(e["meta"]["commit"], e["meta"]["commit_date"])
@@ -184,6 +186,7 @@ def main(argv=None) -> int:
         if not f["ok"]:
             print("NOT SENDING, saving a draft instead: " + "; ".join(f["problems"]), file=sys.stderr)
             a.mode = "draft"
+            held = f["problems"]
     if a.mode in ("draft", "send"):
         coming.recheck(e["coming"])                     # meetings canceled since the build are dropped
         e["body"] = e["rebuild"]()
@@ -201,6 +204,11 @@ def main(argv=None) -> int:
         if a.mode == "send" and not a.example and posts.was_sent(r):
             p = posts.write_post(Path("."), e["meta"]["topic"], a.issue.replace("_", "-"), str(start), e["subject"], e["body"])
             print(json.dumps({"post": str(p)}))
+    if held:
+        # the draft is saved, but the run fails (the workflow opens an issue). 3, not 2: argparse exits 2 on a
+        # usage error, and the workflow treats 3 as "held"
+        print(f"HELD: {a.issue} was saved as a draft, not sent: " + "; ".join(held), file=sys.stderr)
+        return 3
     return 0
 
 

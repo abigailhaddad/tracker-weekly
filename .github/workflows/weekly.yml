@@ -10,7 +10,8 @@ name: Weekly tracker topics
 
 # Scheduled Mondays 23:30 UTC for the previous Monday–Sunday, after the tracker's daily data lands (17–22 UTC).
 # A scheduled run SENDS only when the repository variable SEND_ENABLED is "true"; otherwise it saves drafts.
-# Quiet weeks send nothing; stale tracker data (over 36 hours old) saves a draft instead (data.freshness).
+# Quiet weeks send nothing; stale tracker data (over 36 hours old) saves a draft instead (data.freshness), and that
+# run fails.
 on:
   schedule:
     - cron: "30 23 * * 1"
@@ -53,8 +54,13 @@ jobs:
       - run: pip install -e ".[test]"
       - run: pytest -q
       - name: Build the week
+        # exit 3 = that issue's send was held (stale data; saved as a draft instead): the loop goes on to the next
+        # issue, the step records held=true and passes so posts/ from any real send are still committed, and the
+        # last step fails the run. Any other non-zero exit (a crash; 2 is an argparse usage error) fails here.
+        id: build
         run: |
           set -o pipefail
+          held=""
           IFS=',' read -ra ISSUES <<< "${{ inputs.issues || 'jones_act,pra' }}"
           for issue in "${ISSUES[@]}"; do
             if [ "${{ github.event_name }}" = "schedule" ]; then
@@ -67,8 +73,11 @@ jobs:
               ARGS=(--issue "$issue" --mode "${{ inputs.mode }}" --out out)
             fi
             if [ -n "${{ inputs.week }}" ]; then ARGS+=(--week "${{ inputs.week }}"); fi
-            tracker-weekly "${ARGS[@]}" 2> >(tee -a out-stderr.log >&2)
+            rc=0
+            tracker-weekly "${ARGS[@]}" 2> >(tee -a out-stderr.log >&2) || rc=$?
+            if [ "$rc" = 3 ]; then held="$held $issue"; elif [ "$rc" != 0 ]; then exit "$rc"; fi
           done
+          if [ -n "$held" ]; then echo "held=true" >> "$GITHUB_OUTPUT"; echo "Held:$held"; fi
       - name: Keep the emails and log
         if: always()
         uses: actions/upload-artifact@v4
@@ -82,7 +91,9 @@ jobs:
       - name: Save sent editions for the site
         # posts/ holds only real sends (never dry runs, drafts or examples); data-stories.abigailhaddad.com reads it.
         # Only from main: this step pushes HEAD to main, so a run on another branch would push that branch there.
-        if: success() && github.ref == 'refs/heads/main'
+        # Runs even if the build step failed: posts/ is written only after Buttondown confirms a send, so when one
+        # issue sent and the next crashed, the sent one's post is still saved.
+        if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -94,4 +105,8 @@ jobs:
             git fetch origin main && git rebase origin/main || { git rebase --abort; exit 1; }
           done
           exit 1
-
+      - name: Fail the run if a send was held
+        if: steps.build.outputs.held == 'true'
+        run: |
+          echo "::error::A send was held and saved as a Buttondown draft instead; the reason is in the Build the week log"
+          exit 1
