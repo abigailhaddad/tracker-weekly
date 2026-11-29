@@ -20,8 +20,8 @@ def _rule_literals() -> set[str]:
     return {x for x in out if len(x) >= 10 and re.search(r"[\s\\(\[|?*+]", x)}
 
 
-def test_both_topics_have_pages():
-    assert {p.stem for p in PAGES} == {"jones-act", "pra"}
+def test_every_topic_has_a_page():
+    assert {p.stem for p in PAGES} == {"jones-act", "pra", "privacy"}
 
 
 def test_pages_hard_code_nothing_that_drifts():

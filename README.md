@@ -1,6 +1,6 @@
 # tracker-weekly
 
-Weekly emails on what Congress did about the Jones Act and the Paperwork Reduction Act, from Legislative Issue Tracker, for the Federal Data Stories newsletter.
+Weekly emails on what Congress did about the Jones Act, the Paperwork Reduction Act and the Privacy Act, from Legislative Issue Tracker, for the Federal Data Stories newsletter.
 
 ## Links
 

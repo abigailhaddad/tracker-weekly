@@ -1,7 +1,7 @@
 [project]
 name = "tracker-weekly"
 version = "0.1.0"
-description = "Weekly legislative-issue-tracker topics (Jones Act, Paperwork Reduction Act) for the Federal Data Stories newsletter"
+description = "Weekly legislative-issue-tracker topics (Jones Act, Paperwork Reduction Act, Privacy Act of 1974) for the Federal Data Stories newsletter"
 requires-python = ">=3.11"
 dependencies = [
     "anthropic>=0.75",

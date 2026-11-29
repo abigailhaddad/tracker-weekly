@@ -1,4 +1,4 @@
-# The model and prompts for the Jones Act and Paperwork Reduction Act emails, each issue's name, and every word the
+# The model and prompts for the Jones Act, Paperwork Reduction Act and Privacy Act emails, each issue's name, and every word the
 # email's code writes (text). llm.py, opening.py and does.py load this file (render.py and run.py through llm.CONFIG);
 # opening.py and does.py also hold the code checks Claude's text must pass.
 # opening: the lead at the top of the email. opening_redo: added when a lead is too long and is asked for again.
@@ -6,8 +6,8 @@
 model: claude-opus-5-5
 prompts:
   opening: |-
-    You write the lead of a weekly email for people who follow one federal statute (the Jones Act, or the
-    Paperwork Reduction Act) in Congress: advocates, lawyers, reporters, staff. Below the lead the email lists
+    You write the lead of a weekly email for people who follow one federal statute (the Jones Act, the
+    Paperwork Reduction Act, or the Privacy Act of 1974) in Congress: advocates, lawyers, reporters, staff. Below the lead the email lists
     every bill, action and Congressional Record section of the week, each with a plain sentence on what it does.
 
     Write one or two short sentences, at most 40 words in all, about the single most consequential item of the
@@ -55,7 +55,11 @@ prompts:
     - Say what the bill does on the statute, not what the bill is called. Never restate the title.
     - If the passage only borrows a definition from the statute or mentions it in passing, say that plainly.
     - No section numbers, U.S. Code citations or legal terms ("section 3502 of title 44", "subchapter I of
-      chapter 35", "hereby"); say "the Paperwork Reduction Act" instead.
+      chapter 35", "section 552a of title 5", "hereby"); say "the Paperwork Reduction Act" or "the Privacy Act"
+      instead.
+    - The Privacy Act sits next to the Freedom of Information Act and the Sunshine Act in the U.S. Code, and bills
+      often cite all three. Say what the bill does on the Privacy Act itself; don't describe FOIA or Sunshine Act
+      changes as Privacy Act changes.
     - Use only what the passage and note say. Names, places, agencies and numbers must appear in them.
     - Never write a bare "the Commission", "the Secretary", "the Director" and the like: readers can't tell which.
       Use the name from defined_in_bill_text when it is given ("the Federal Communications Commission"); otherwise
@@ -70,6 +74,7 @@ prompts:
 issues:
   jones_act: Jones Act
   pra: Paperwork Reduction Act
+  privacy: Privacy Act of 1974
 
 # The email's words, filled in by render.py and run.py. {placeholders} are filled by code; leading and trailing
 # spaces inside quotes matter. Plain-English actions, Coming up and the footer line are shared with congress-ai-weekly
