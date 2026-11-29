@@ -32,8 +32,8 @@ from . import amendments, coming, data, does, llm, opening, posts, render
 congress_http.UA = {"User-Agent": "tracker-weekly (github.com/abigailhaddad/tracker-weekly)"}
 from . import select as sel
 
-# tracker slug: (Buttondown topic tag, name used in the email); both are the issue's name in prompts.yaml (issues)
-ISSUES = {slug: (name, name) for slug, name in llm.CONFIG["issues"].items()}
+# tracker slug: (Buttondown topic tag, name used in the email), from prompts.yaml (issues)
+ISSUES = {slug: (v["tag"], v["name"]) for slug, v in llm.CONFIG["issues"].items()}
 TEXT = llm.CONFIG["text"]
 
 
@@ -89,8 +89,19 @@ def late_record(wk: dict) -> dict:
                        "mention": s.get("mention_kind"), "bills": s.get("bills")} for s in wk["late_arriving"]["floor"]]}
 
 
+def passage_at(slug: str, cache: Path | None = None):
+    """(bill key, moment) -> the bill's passage in the issue's data published at that moment, or None."""
+    cores: dict[str, dict] = {}
+    def get(key: str, when: str) -> str | None:
+        if when not in cores:
+            cores[when] = data.load(data.commit_at(parse_as_of(when))["id"], f"{slug}.json", cache)
+        return next((b.get("excerpt") for b in cores[when].get("bills", []) if b.get("key") == key), None)
+    return get
+
+
 def build(slug: str, start: dt.date, as_of: dt.datetime, cache: Path | None = None,
-          use_llm: bool | None = None) -> dict:
+          use_llm: bool | None = None, root: Path = Path(".")) -> dict:
+    """root: where posts/ is (the earlier sent editions, read to leave out amendments that repeat what was sent)."""
     topic, name = ISSUES[slug]
     snap = data.snapshot(slug, as_of, cache)
     try:
@@ -101,7 +112,15 @@ def build(slug: str, start: dt.date, as_of: dt.datetime, cache: Path | None = No
     wk = sel.week(snap, prev, start)
     am = amendments.classify(wk["amendment_candidates"], coming.patterns(snap["core"])) if wk["amendment_candidates"] \
         else {"qualifying": [], "generic": [], "unreadable": []}
-    wk["amendments"] = am["qualifying"]
+    emailed = posts.emailed_bills(root, slug.replace("_", "-"), start.isoformat())
+    wk["amendments"], repeats = amendments.drop_repeats(am["qualifying"], emailed, passage_at(slug, cache))
+    for r in repeats:
+        print(f"{slug}: {r['key']} left out of the email: its passage repeats {r['repeats_bill']}'s, which the edition "
+              f"for the week of {r['emailed_week']} listed", file=sys.stderr)
+    for r in wk["amendments"]:
+        if r.get("repeat_check_failed"):
+            print(f"{slug}: {r['key']} kept; could not check it against an earlier edition: {r['repeat_check_failed']}",
+                  file=sys.stderr)
     wk["quiet"] = wk["quiet"] and not wk["amendments"]
     for u in am["unreadable"]:
         print(f"{slug}: amendment text could not be read, not shown: {u}", file=sys.stderr)
@@ -118,7 +137,9 @@ def build(slug: str, start: dt.date, as_of: dt.datetime, cache: Path | None = No
                        "late_arriving_floor": len(wk["late_arriving"]["floor"])},
             "late_arriving": late_record(wk),
             "amendment_text": {"note": "amendment text in the Record; only amendments that do something to the statute "
-                                       "are in the email", **am},
+                                       "are in the email, less repeats: qualifying amendments whose passages repeat a "
+                                       "bill's that an earlier sent edition of this issue listed", **am,
+                               "repeats": repeats},
             "excluded": wk["excluded"]}
     if wk["quiet"]:  # quiet weeks send nothing, and no model is called
         return {"meta": meta, "subject": None, "body": None, "week": wk, "opening": None}
@@ -129,10 +150,12 @@ def build(slug: str, start: dt.date, as_of: dt.datetime, cache: Path | None = No
     subject = TEXT["subject"].format(name=name, week=render.week_label(start))
     cu = coming.collect(snap["core"])
     pats = coming.patterns(snap["core"])
+    opening_text = op["text"] if op["status"] == "kept" else None
     def write_body() -> str:   # again after the re-check right before a draft or send
         meta["coming_up"] = coming.record(cu, wk)
+        meta["bills_in_email"] = render.listed_bills(slug, opening_text, wk, (start + dt.timedelta(days=6)).year)
         return render.body(slug, name, start, wk, snap["generated_at"], sel.eastern_date,
-                           opening=op["text"] if op["status"] == "kept" else None, does=dz["lines"] if dz else None,
+                           opening=opening_text, does=dz["lines"] if dz else None,
                            coming=coming.shown(cu, wk), in_scope=lambda t: coming.matches(t, pats))
     body = write_body()
     if cu["note"]:
@@ -202,7 +225,8 @@ def main(argv=None) -> int:
                  preview_to=a.preview_to or None)
         print(json.dumps({"topic": e["meta"]["topic"], **{x: r.get(x) for x in ("action", "id", "status", "tag_id")}}))
         if a.mode == "send" and not a.example and posts.was_sent(r):
-            p = posts.write_post(Path("."), e["meta"]["topic"], a.issue.replace("_", "-"), str(start), e["subject"], e["body"])
+            p = posts.write_post(Path("."), e["meta"]["topic"], a.issue.replace("_", "-"), str(start), e["subject"], e["body"],
+                                 bills=e["meta"]["bills_in_email"])
             print(json.dumps({"post": str(p)}))
     if held:
         # the draft is saved, but the run fails (the workflow opens an issue). 3, not 2: argparse exits 2 on a

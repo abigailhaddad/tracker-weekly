@@ -1,4 +1,4 @@
-"""All of the email's words are in prompts.yaml: each issue's name (its Buttondown tag) under `issues`, everything
+"""All of the email's words are in prompts.yaml: each issue's name and Buttondown tag under `issues`, everything
 else the code writes under `text`. None is typed into the code too, and every entry is used."""
 import ast
 import re
@@ -36,11 +36,13 @@ def leaves(d: dict, path=()):
             yield path + (k,), v
 
 
-def test_issue_names_come_from_the_yaml():
-    assert run.ISSUES == {slug: (name, name) for slug, name in llm.CONFIG["issues"].items()}
-    for name in llm.CONFIG["issues"].values():
-        for p, ss in STRINGS.items():
-            assert not any(name in s for s in ss), f"{p} names the issue {name!r}; it belongs only in prompts.yaml"
+def test_issue_names_and_tags_come_from_the_yaml():
+    assert run.ISSUES == {slug: (v["tag"], v["name"]) for slug, v in llm.CONFIG["issues"].items()}
+    for v in llm.CONFIG["issues"].values():
+        assert set(v) == {"name", "tag"} and v["tag"] != v["name"]
+        for word in (v["name"], v["tag"]):
+            for p, ss in STRINGS.items():
+                assert not any(word in s for s in ss), f"{p} names the issue {word!r}; it belongs only in prompts.yaml"
 
 
 def test_every_text_key_is_used():

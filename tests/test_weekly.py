@@ -209,9 +209,11 @@ def test_bill_labels():
     assert render.bill_label(bill("111-s-1"), 2010) == "S. 1"
 
 
-def test_issue_topics():
-    assert run.ISSUES["jones_act"][0] == "Jones Act"
-    assert run.ISSUES["pra"][0] == "Paperwork Reduction Act"
+def test_issue_tags_and_names():
+    # (Buttondown tag, name in the email): the tags follow "Issue: Source"; the names are what the emails always said
+    assert run.ISSUES == {"jones_act": ("Jones Act: Congress", "Jones Act"),
+                          "pra": ("Paperwork Reduction Act: Congress", "Paperwork Reduction Act"),
+                          "privacy": ("Privacy Act: Congress", "Privacy Act of 1974")}
 
 
 # --- plain actions, labels, footer, Record titles ---------------------------------------------------
@@ -303,12 +305,21 @@ def test_the_leads_bill_is_linked_there_and_not_listed_again():
     vague = render.body("pra", "Paperwork Reduction Act", MON, wk, "g", sel.eastern_date,
                         opening="Two bills moved on the Paperwork Reduction Act this week.")
     assert "## What happened this week" in vague                                           # a lead naming no bill
+    # the post records every bill the email listed, the lead's included (amendments.drop_repeats reads it later)
+    lead = "The House passed H.R. 7934 by voice vote on November 18. It would set up a database."
+    assert sorted(render.listed_bills("pra", lead, wk, 2026)) == ["119-hr-7934", "119-s-69"]
+    assert sorted(render.listed_bills("pra", None, wk, 2026)) == ["119-hr-7934", "119-s-69"]
+    assert render.listed_bills("pra", None, dict(wk, actions=[]), 2026) == []
 
 
 # --- held sends fail the run -------------------------------------------------------------------
 
+WRITE_POST = run.posts.write_post
+
+
 def fake_e():
-    meta = {"quiet": False, "topic": "Jones Act", "commit": "abc", "commit_date": "2026-11-20T00:00:00Z", "counts": {}}
+    meta = {"quiet": False, "topic": "Jones Act: Congress", "commit": "abc", "commit_date": "2026-11-20T00:00:00Z",
+            "counts": {}, "bills_in_email": ["119-hr-10971"]}
     return {"meta": meta, "subject": "Jones Act: week of Nov 16", "body": "Body.", "opening": None,
             "coming": {"changes": []}, "rebuild": lambda: "Body."}
 
@@ -339,3 +350,17 @@ def test_example_and_dry_run_never_fail_on_stale_data(held_env):
     assert run.main(args + ["--mode", "draft", "--example", "--preview-to", "me@example.com"]) == 0
     assert run.main(args + ["--mode", "dry-run"]) == 0
     assert sent == ["draft"]
+
+
+def test_a_real_send_saves_the_post_with_the_tag_and_the_bills(held_env, monkeypatch, tmp_path):
+    sent, args = held_env
+    monkeypatch.setattr(run.data, "freshness", lambda c, d: {"ok": True, "problems": []})
+    monkeypatch.setattr(run.posts, "write_post", WRITE_POST)          # the real one, not the fixture's stub
+    monkeypatch.setitem(__import__("sys").modules, "topic_mail", type("M", (), {
+        "send": staticmethod(lambda topic, *a, mode, **k: sent.append(topic) or {"action": mode, "status": "sent"})}))
+    monkeypatch.chdir(tmp_path)
+    assert run.main(args + ["--mode", "send"]) == 0
+    assert sent == ["Jones Act: Congress"]                       # sent to the tag
+    text = (tmp_path / "posts" / "jones-act" / "2026-11-16.md").read_text(encoding="utf-8")
+    assert 'topic: "Jones Act: Congress"' in text and "bills: 119-hr-10971" in text
+    assert 'subject: "Jones Act: week of Nov 16"' in text

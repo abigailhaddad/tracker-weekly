@@ -70,11 +70,19 @@ prompts:
     For each bill give: bill, exactly as given; does, the sentence; quote, at least four words copied
     character for character from the passage or note that the sentence rests on.
 
-# Tracker slug: the issue's name, which is both its Buttondown tag and the name the email uses ("{name}" below).
+# Tracker slug: name, what the email calls the issue ("{name}" below: the subject, the all-bills line, the prompts),
+# and tag, its Buttondown tag (one tag per topic; a sent edition's post has the tag as its front-matter topic, and
+# the Federal Data Stories site's build checks it against that site's list of tags).
 issues:
-  jones_act: Jones Act
-  pra: Paperwork Reduction Act
-  privacy: Privacy Act of 1974
+  jones_act:
+    name: Jones Act
+    tag: "Jones Act: Congress"
+  pra:
+    name: Paperwork Reduction Act
+    tag: "Paperwork Reduction Act: Congress"
+  privacy:
+    name: Privacy Act of 1974
+    tag: "Privacy Act: Congress"
 
 # The email's words, filled in by render.py and run.py. {placeholders} are filled by code; leading and trailing
 # spaces inside quotes matter. Plain-English actions, Coming up and the footer line are shared with congress-ai-weekly
