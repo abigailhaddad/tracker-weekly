@@ -12,13 +12,6 @@ definition from the statute ("as defined in section 3502 of title 44") or naming
 The text is read from GovInfo (the Record section's HTML). A section is split into its amendments at their headers
 ("SA 6881. Mr. BARRASSO ... proposed an amendment to the bill S. 3923 ..."); one amendment printed over two sections
 is read as one. A section that can't be read is recorded, not shown.
-
-Repeats (Abigail, 2026-11-29): an amendment is left out of the email when it qualifies only by repeating a bill's
-exemption that this issue has already emailed (SA 6881 repeats S. 3923's Paperwork Reduction Act exemption): the
-amendment amends bill B; an earlier sent edition of this issue listed B (posts/<slug>/<week>.md, its `bills` front
-matter, posts.emailed_bills); and every passage that made the amendment qualify is, word for word (case, spacing and
-punctuation aside), in B's passage as the tracker had it when that edition was sent. drop_repeats does this; what it
-leaves out is recorded in the run's JSON (amendment_text.repeats) and the run log, not dropped silently.
 """
 from __future__ import annotations
 
@@ -127,46 +120,12 @@ def classify(sections: list[dict], pats: list[re.Pattern], read=None) -> dict:
                "number": a["number"], "bill": a["bill"], "bill_key": bill_key(a["bill"], s.get("date")),
                "date": s.get("date"), "url": s.get("url"), "granule_id": s.get("granule_id")}
         if ps:
-            qualifying.append(row | {"passage": " ".join(ps)[:1500], "passages": ps})
+            qualifying.append(row | {"passage": " ".join(ps)[:1500]})
         else:
             generic.append(row)
     qualifying.sort(key=lambda r: (r["date"] or "", r["number"]))
     generic.sort(key=lambda r: (r["date"] or "", r["number"]))
     return {"qualifying": qualifying, "generic": generic, "unreadable": unreadable}
-
-
-def _words(t: str | None) -> str:
-    return " ".join(re.findall(r"[a-z0-9]+", (t or "").lower()))
-
-
-def repeats(e: dict, bill_passage: str | None) -> bool:
-    """Every passage that made amendment e qualify is in the bill's passage (case, spacing, punctuation aside)."""
-    have = _words(bill_passage)
-    return bool(have) and bool(e.get("passages")) and all(_words(p) in have for p in e["passages"])
-
-
-def drop_repeats(entries: list[dict], emailed: dict[str, list[dict]], passage_at) -> tuple[list[dict], list[dict]]:
-    """(kept, left out). emailed: posts.emailed_bills (bill key -> earlier sent editions listing it, newest first);
-    passage_at(bill key, sent_at) -> the bill's passage in the tracker's data at that moment (None if not there).
-    An edition whose data can't be read doesn't count, so the amendment stays in."""
-    kept, out = [], []
-    for e in entries:
-        why = None
-        for ed in emailed.get(e.get("bill_key") or "", []):
-            try:
-                p = passage_at(e["bill_key"], ed["sent_at"])
-            except Exception as exc:  # noqa: BLE001 - not checked, so not left out; the run log says why
-                e = e | {"repeat_check_failed": f"{ed['week']}: {type(exc).__name__}: {exc}"}
-                continue
-            if repeats(e, p):
-                why = {"repeats_bill": e["bill_key"], "emailed_week": ed["week"], "emailed_at": ed["sent_at"],
-                       "post": ed["post"], "bill_passage": p}
-                break
-        if why:
-            out.append(e | why)
-        else:
-            kept.append(e)
-    return kept, out
 
 
 def as_bill(e: dict) -> dict:

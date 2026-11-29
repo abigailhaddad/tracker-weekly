@@ -179,16 +179,6 @@ def lead_and_rest(slug: str, opening: str | None, wk: dict, year: int) -> tuple[
     return text, rest
 
 
-def listed_bills(slug: str, opening: str | None, wk: dict, year: int) -> list[str]:
-    """Tracker keys of the bills body() lists: new bills, this week's actions, and the lead's bill (an amendment's
-    bill is not counted; the amendment's line only names it)."""
-    lead, rest = lead_and_rest(slug, opening, wk, year)
-    shown = [x["bill"]["key"] for x in rest["new_bills"] + rest["actions"]]
-    gone = {x["bill"]["key"] for k in ("new_bills", "actions", "late_actions") for x in wk[k]} \
-        - {x["bill"]["key"] for k in ("new_bills", "actions", "late_actions") for x in rest[k]}
-    return list(dict.fromkeys(shown + sorted(gone)))
-
-
 def lead_names_a_bill(opening: str | None, wk: dict, year: int) -> bool:
     """Whether the lead names any of the week's bills (then the list below is "what else happened")."""
     if not opening:
