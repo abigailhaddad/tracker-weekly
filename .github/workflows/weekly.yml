@@ -110,3 +110,21 @@ jobs:
         run: |
           echo "::error::A send was held and saved as a Buttondown draft instead; the reason is in the Build the week log"
           exit 1
+
+  notify:
+    # opens an issue (or comments on the open one) when a run fails or is cancelled, held sends included.
+    # Scheduled runs, and manual draft/send runs; never example or dry-run test dispatches.
+    needs: week
+    if: ${{ always() && (needs.week.result == 'failure' || needs.week.result == 'cancelled') && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && !inputs.example && inputs.mode != 'dry-run')) }}
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      - name: Open or comment on issue on failure
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          title="Weekly tracker topics run failed"
+          body="Run ${{ needs.week.result }}: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          num=$(gh issue list -R "$GITHUB_REPOSITORY" --state open --search "in:title \"$title\"" --json number -q '.[0].number')
+          if [ -n "$num" ]; then gh issue comment "$num" -R "$GITHUB_REPOSITORY" --body "$body"; else gh issue create -R "$GITHUB_REPOSITORY" --title "$title" --body "$body"; fi

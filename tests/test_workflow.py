@@ -21,3 +21,15 @@ def test_held_send_lets_the_loop_finish_commits_posts_then_fails():
     assert fail == len(steps) - 1 and names.index("Save sent editions for the site") < fail
     assert steps[fail]["if"] == "steps.build.outputs.held == 'true'" and "exit 1" in steps[fail]["run"]
     assert "return 3" in (ROOT / "src" / "tracker_weekly" / "run.py").read_text()
+
+
+def test_notify_opens_an_issue_when_a_real_run_fails():
+    n = WF["jobs"]["notify"]
+    assert n["needs"] == "week"
+    cond = n["if"]
+    assert "always()" in cond and "needs.week.result == 'failure'" in cond and "needs.week.result == 'cancelled'" in cond
+    assert "github.event_name == 'schedule'" in cond and "!inputs.example" in cond and "inputs.mode != 'dry-run'" in cond
+    assert n["permissions"] == {"issues": "write"}
+    run = n["steps"][0]["run"]
+    assert "gh issue list" in run and "gh issue comment" in run and "gh issue create" in run
+    assert WF["permissions"] == {"contents": "write"}   # the week job keeps what it had
