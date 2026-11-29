@@ -210,10 +210,10 @@ def test_bill_labels():
 
 
 def test_issue_tags_and_names():
-    # (Buttondown tag, name in the email): the tags follow "Issue: Source"; the names are what the emails always said
-    assert run.ISSUES == {"jones_act": ("Jones Act: Congress", "Jones Act"),
-                          "pra": ("Paperwork Reduction Act: Congress", "Paperwork Reduction Act"),
-                          "privacy": ("Privacy Act: Congress", "Privacy Act of 1974")}
+    # (Buttondown tag, name in the email): one tag per issue, the issue's short name; the names are what the emails always said
+    assert run.ISSUES == {"jones_act": ("Jones Act", "Jones Act"),
+                          "pra": ("Paperwork Reduction Act", "Paperwork Reduction Act"),
+                          "privacy": ("Privacy Act", "Privacy Act of 1974")}
 
 
 # --- plain actions, labels, footer, Record titles ---------------------------------------------------
@@ -318,7 +318,7 @@ WRITE_POST = run.posts.write_post
 
 
 def fake_e():
-    meta = {"quiet": False, "topic": "Jones Act: Congress", "commit": "abc", "commit_date": "2026-11-20T00:00:00Z",
+    meta = {"quiet": False, "topic": "Jones Act", "commit": "abc", "commit_date": "2026-11-20T00:00:00Z",
             "counts": {}, "bills_in_email": ["119-hr-10971"]}
     return {"meta": meta, "subject": "Jones Act: week of Nov 16", "body": "Body.", "opening": None,
             "coming": {"changes": []}, "rebuild": lambda: "Body."}
@@ -360,7 +360,7 @@ def test_a_real_send_saves_the_post_with_the_tag_and_the_bills(held_env, monkeyp
         "send": staticmethod(lambda topic, *a, mode, **k: sent.append(topic) or {"action": mode, "status": "sent"})}))
     monkeypatch.chdir(tmp_path)
     assert run.main(args + ["--mode", "send"]) == 0
-    assert sent == ["Jones Act: Congress"]                       # sent to the tag
+    assert sent == ["Jones Act"]                       # sent to the tag
     text = (tmp_path / "posts" / "jones-act" / "2026-11-16.md").read_text(encoding="utf-8")
-    assert 'topic: "Jones Act: Congress"' in text and "bills: 119-hr-10971" in text
+    assert 'topic: "Jones Act"' in text and "bills: 119-hr-10971" in text
     assert 'subject: "Jones Act: week of Nov 16"' in text

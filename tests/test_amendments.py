@@ -131,7 +131,7 @@ def test_an_amendment_stays_unless_every_part_repeats_an_emailed_bill():
 
 def test_build_leaves_the_repeat_out_of_the_email_but_records_it(monkeypatch, tmp_path):
     from tracker_weekly import posts
-    posts.write_post(tmp_path, "Paperwork Reduction Act: Congress", "pra", "2026-11-09", "S", "b\n",
+    posts.write_post(tmp_path, "Paperwork Reduction Act", "pra", "2026-11-09", "S", "b\n",
                      sent_at="2026-11-16T23:40:00Z", bills=["119-s-3923"])
     s = section("CREC-2026-11-18-pt1-PgS5432-3", "2026-11-18", "Text of Senate Amendment 6881", EXEMPT)
     core = {"issue": {"text_patterns": ["chapter 35 of title 44"]}, "bills": [], "speeches": [s]}

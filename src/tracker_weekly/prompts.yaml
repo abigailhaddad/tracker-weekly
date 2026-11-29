@@ -76,13 +76,13 @@ prompts:
 issues:
   jones_act:
     name: Jones Act
-    tag: "Jones Act: Congress"
+    tag: Jones Act
   pra:
     name: Paperwork Reduction Act
-    tag: "Paperwork Reduction Act: Congress"
+    tag: Paperwork Reduction Act
   privacy:
     name: Privacy Act of 1974
-    tag: "Privacy Act: Congress"
+    tag: Privacy Act
 
 # The email's words, filled in by render.py and run.py. {placeholders} are filled by code; leading and trailing
 # spaces inside quotes matter. Plain-English actions, Coming up and the footer line are shared with congress-ai-weekly
