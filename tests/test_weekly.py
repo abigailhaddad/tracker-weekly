@@ -292,7 +292,9 @@ def test_the_leads_bill_is_linked_there_and_not_listed_again():
     wk = sel.week(s, None, MON)
     body = render.body("pra", "Paperwork Reduction Act", MON, wk, "g", sel.eastern_date,
                        opening="The House passed H.R. 7934 by voice vote on November 18. It would set up a database.")
-    assert body.startswith("The House passed [H.R. 7934](https://www.congress.gov/bill/119th-congress/x/7934) by voice")
+    assert body.startswith("## Top item\n\nThe House passed [H.R. 7934](https://www.congress.gov/bill/119th-congress/x/7934) by voice")
+    parts = body.split("\n\n")
+    assert parts[-2].startswith("[All ") and parts[-1].startswith("Written with Claude.")   # the tracker link sits last, above the footer
     assert body.count("7934") == 2                       # the lead's text and its link, nothing below
     assert "**[S. 69]" in body and "## What else happened this week" in body   # the lead named a bill
     assert "## On the floor" not in body                 # the Record section was only about the lead's bill

@@ -202,7 +202,7 @@ def body(slug: str, name: str, start: dt.date, wk: dict, generated_at: str, east
     names = [str(x["bill"].get("title") or "") for x in items] + [name]
     what = T["what_else_happened"] if lead_names_a_bill(opening, wk, y) else T["what_happened"]
     lead, wk = lead_and_rest(slug, opening, wk, y)
-    out = ([lead, ""] if lead else []) + [all_bills, ""]   # the subject already gives the week
+    out = [f"## {T['top_item']}", "", lead, ""] if lead else []   # the subject already gives the week
     if wk["new_bills"]:
         out += [f"## {T['new_bills']}", ""]
         for item in wk["new_bills"]:
@@ -221,6 +221,7 @@ def body(slug: str, name: str, start: dt.date, wk: dict, generated_at: str, east
         out.append("")
     if coming:
         out += [f"## {upcoming.HEADING}", ""] + [l for x in coming for l in upcoming.coming_up_block(x, "", in_scope)] + [""]
+    out += [all_bills, ""]
     claude = bool(opening) or any(v and v != NO_TEXT for v in (does or {}).values())
     out += [footer(how_url(slug.replace("_", "-")), REPO, claude)]
     return "\n".join(out)
