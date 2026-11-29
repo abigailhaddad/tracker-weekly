@@ -364,3 +364,16 @@ def test_a_real_send_saves_the_post_with_the_tag_and_the_bills(held_env, monkeyp
     text = (tmp_path / "posts" / "jones-act" / "2026-11-16.md").read_text(encoding="utf-8")
     assert 'topic: "Jones Act"' in text and "bills: 119-hr-10971" in text
     assert 'subject: "Jones Act: week of Nov 16"' in text
+
+
+def test_a_titles_closing_period_does_not_run_into_the_sponsor():
+    t = ("Making appropriations for military construction, the Department of Veterans Affairs, and related agencies "
+         "for the fiscal year ending September 30, 2027, and for other purposes.")
+    b = bill("119-hr-8469", title=t, sponsor_name="Rep. Carter, John R. [R-TX-31]")
+    head = render.bill_block("privacy", {"bill": b, "actions": []}, 2026)[0]
+    assert head.endswith(", and for other purposes, from Rep. John R. Carter (R-TX)"), head
+    assert render.title_in_line("Settlement Agreement Information Database Act of 2026") == \
+        "Settlement Agreement Information Database Act of 2026"                          # no period: unchanged
+    assert render.title_in_line("To rename a post office in Washington, D.C.") == "To rename a post office in Washington, D.C."
+    assert render.title_in_line("To amend title 46, United States Code.") == "To amend title 46, United States Code"
+    assert render.title_in_line("Ports, docks, etc.") == "Ports, docks, etc."

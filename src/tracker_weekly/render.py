@@ -74,13 +74,22 @@ def bill_link(slug: str, b: dict) -> str:
     return b.get("congress_url") or tracker_url(slug, "bill", b["key"])
 
 
+def title_in_line(title: str) -> str:
+    """A bill's official title as it reads inside a line: a closing period goes ("..., and for other purposes., from"
+    would follow), unless it ends an abbreviation ("U.S.", "D.C.", "etc.") or an ellipsis."""
+    t = " ".join(str(title or "").split())
+    if t.endswith(".") and not re.search(r"(?:\b[A-Za-z]\.|\betc\.|\.\.)$", t):
+        t = t[:-1]
+    return t
+
+
 def bill_block(slug: str, item: dict, year: int, does: dict | None = None) -> list[str]:
     """- **[H.R. 7934](link)**, its title, from its sponsor; then what it does; then at most
     actions.MAX_LINES plain action lines."""
     b = item["bill"]
     head = f"- **[{esc(bill_label(b, year))}]({url(bill_link(slug, b))})**"
     if b.get("title"):
-        head += f", {esc(b['title'])}"
+        head += f", {esc(title_in_line(b['title']))}"
     if b.get("sponsor_name"):
         head += T["sponsor"].format(member=esc(member(b["sponsor_name"])))
     out = [head]
