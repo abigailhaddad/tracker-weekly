@@ -26,8 +26,9 @@ import sys
 from pathlib import Path
 
 from congress_common import http as congress_http
+from topic_mail import posts
 
-from . import amendments, coming, data, does, llm, opening, posts, render
+from . import amendments, coming, data, does, llm, opening, render
 
 congress_http.UA = {"User-Agent": "tracker-weekly (github.com/abigailhaddad/tracker-weekly)"}
 from . import select as sel

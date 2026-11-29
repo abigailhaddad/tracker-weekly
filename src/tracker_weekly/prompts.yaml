@@ -85,8 +85,8 @@ issues:
     tag: Privacy Act
 
 # The email's words, filled in by render.py and run.py. {placeholders} are filled by code; leading and trailing
-# spaces inside quotes matter. Plain-English actions, Coming up and the footer line are shared with congress-ai-weekly
-# and live in congress-common (src/congress_common/text.yaml).
+# spaces inside quotes matter. Plain-English actions and Coming up are shared with congress-ai-weekly and live in
+# congress-common (src/congress_common/text.yaml); the footer line is topic-mail's (topic_mail.footer).
 text:
   subject: "{name}: week of {week}"
   example_prefix: "[Example] "            # example drafts and test copies

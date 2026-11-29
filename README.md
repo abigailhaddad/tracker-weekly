@@ -14,7 +14,7 @@ Weekly emails on what Congress did about the Jones Act, the Paperwork Reduction 
 - [`data.py`](src/tracker_weekly/data.py): reads the tracker's published data and checks it is fresh
 - [`select.py`](src/tracker_weekly/select.py): which bills, actions and Record sections are listed
 - [`actions.py`](https://github.com/abigailhaddad/congress-common/blob/main/src/congress_common/actions.py) (in congress-common, shared with congress-ai-weekly): Congress.gov's action lines in plain words
-- [`prompts.yaml`](src/tracker_weekly/prompts.yaml): Claude's prompts and model, each issue's name and Buttondown tag, and every word the email's code writes; [`opening.py`](src/tracker_weekly/opening.py) and [`does.py`](src/tracker_weekly/does.py) check what Claude writes. Action lines, Coming up and the footer line are worded in congress-common's [`text.yaml`](https://github.com/abigailhaddad/congress-common/blob/main/src/congress_common/text.yaml)
+- [`prompts.yaml`](src/tracker_weekly/prompts.yaml): Claude's prompts and model, each issue's name and Buttondown tag, and every word the email's code writes; [`opening.py`](src/tracker_weekly/opening.py) and [`does.py`](src/tracker_weekly/does.py) check what Claude writes. Action lines and Coming up are worded in congress-common's [`text.yaml`](https://github.com/abigailhaddad/congress-common/blob/main/src/congress_common/text.yaml), the footer line in topic-mail's [`text.yaml`](https://github.com/abigailhaddad/topic-mail/blob/main/src/topic_mail/text.yaml)
 
 ## Running locally
 

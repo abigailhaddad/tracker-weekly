@@ -54,30 +54,31 @@ jobs:
       - run: pip install -e ".[test]"
       - run: pytest -q
       - name: Build the week
+        # send-mode turns the event and inputs into --mode/--example/--preview-to; the run loops over the issues.
         # exit 3 = that issue's send was held (stale data; saved as a draft instead): the loop goes on to the next
-        # issue, the step records held=true and passes so posts/ from any real send are still committed, and the
-        # last step fails the run. Any other non-zero exit (a crash; 2 is an argparse usage error) fails here.
+        # issue and exits 3 at the end; on-held continue records held=true and passes so posts/ from any real send are
+        # still committed, and the last step fails the run. Any other non-zero exit (a crash; 2 is an argparse usage
+        # error) stops the loop and fails here.
         id: build
-        run: |
-          set -o pipefail
-          held=""
-          IFS=',' read -ra ISSUES <<< "${{ inputs.issues || 'jones_act,pra,privacy' }}"
-          for issue in "${ISSUES[@]}"; do
-            if [ "${{ github.event_name }}" = "schedule" ]; then
-              if [ "${{ vars.SEND_ENABLED }}" = "true" ]; then MODE=send; else MODE=draft; fi
-              ARGS=(--issue "$issue" --mode "$MODE" --out out)
-            elif [ "${{ inputs.example }}" = "true" ]; then
-              if [ -z "$PREVIEW_TO" ]; then echo "::error::PREVIEW_TO secret not set"; exit 1; fi
-              ARGS=(--issue "$issue" --mode draft --example --preview-to "$PREVIEW_TO" --out out)
-            else
-              ARGS=(--issue "$issue" --mode "${{ inputs.mode }}" --out out)
-            fi
-            if [ -n "${{ inputs.week }}" ]; then ARGS+=(--week "${{ inputs.week }}"); fi
-            rc=0
-            tracker-weekly "${ARGS[@]}" 2> >(tee -a out-stderr.log >&2) || rc=$?
-            if [ "$rc" = 3 ]; then held="$held $issue"; elif [ "$rc" != 0 ]; then exit "$rc"; fi
-          done
-          if [ -n "$held" ]; then echo "held=true" >> "$GITHUB_OUTPUT"; echo "Held:$held"; fi
+        uses: abigailhaddad/topic-mail/.github/actions/send-mode@3d09370028740339283578e4c96206193b0f730a
+        env:
+          ISSUES: ${{ inputs.issues || 'jones_act,pra,privacy' }}
+          WEEK: ${{ inputs.week }}
+        with:
+          run: |
+            held=""
+            IFS=',' read -ra LIST <<< "$ISSUES"
+            for issue in "${LIST[@]}"; do
+              rc=0
+              tracker-weekly --issue "$issue" "$@" --out out ${WEEK:+--week "$WEEK"} 2> >(tee -a out-stderr.log >&2) || rc=$?
+              if [ "$rc" = 3 ]; then held="$held $issue"; elif [ "$rc" != 0 ]; then exit "$rc"; fi
+            done
+            if [ -n "$held" ]; then echo "Held:$held"; exit 3; fi
+          example: ${{ inputs.example }}
+          mode: ${{ inputs.mode }}
+          send-enabled: ${{ vars.SEND_ENABLED }}
+          preview-to: ${{ secrets.PREVIEW_TO }}
+          on-held: continue
       - name: Keep the emails and log
         if: always()
         uses: actions/upload-artifact@v4
@@ -115,16 +116,12 @@ jobs:
     # opens an issue (or comments on the open one) when a run fails or is cancelled, held sends included.
     # Scheduled runs, and manual draft/send runs; never example or dry-run test dispatches.
     needs: week
-    if: ${{ always() && (needs.week.result == 'failure' || needs.week.result == 'cancelled') && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && !inputs.example && inputs.mode != 'dry-run')) }}
-    runs-on: ubuntu-latest
+    if: always()
+    uses: abigailhaddad/topic-mail/.github/workflows/notify.yml@3d09370028740339283578e4c96206193b0f730a
     permissions:
       issues: write
-    steps:
-      - name: Open or comment on issue on failure
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          title="Weekly tracker topics run failed"
-          body="Run ${{ needs.week.result }}: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
-          num=$(gh issue list -R "$GITHUB_REPOSITORY" --state open --search "in:title \"$title\"" --json number -q '.[0].number')
-          if [ -n "$num" ]; then gh issue comment "$num" -R "$GITHUB_REPOSITORY" --body "$body"; else gh issue create -R "$GITHUB_REPOSITORY" --title "$title" --body "$body"; fi
+    with:
+      result: ${{ needs.week.result }}
+      title: Weekly tracker topics run failed
+      example: ${{ inputs.example == true }}
+      mode: ${{ inputs.mode || '' }}

@@ -4,6 +4,7 @@ import re
 from pathlib import Path
 
 import yaml
+from topic_mail import checks
 
 ROOT = Path(__file__).resolve().parents[1]
 PKG = ROOT / "src" / "tracker_weekly"
@@ -29,9 +30,7 @@ def test_pages_hard_code_nothing_that_drifts():
     for p in PAGES:
         md = p.read_text(encoding="utf-8")
         prose = re.sub(r"\]\([^)]*\)", "]", md)
-        assert "claude-" not in md.lower(), p.name
-        assert not re.search(r"\$\s?\d", prose), p.name
-        assert not re.search(r"\d", prose), f"{p.name}: a number belongs in the linked file"
+        assert not checks.methods_problems(p), p.name   # no model id, dollar amount or number outside links
         hits = [x for x in literals if x.lower() in prose.lower()]
         assert not hits, f"{p.name}: copied from the rules: {hits}"
 

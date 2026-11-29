@@ -7,14 +7,19 @@ ROOT = Path(__file__).resolve().parents[1]
 WF = yaml.safe_load((ROOT / ".github" / "workflows" / "weekly.yml").read_text())
 
 
+SHA = "3d09370028740339283578e4c96206193b0f730a"   # GitHub needs the full commit in uses:
+
+
 def test_held_send_lets_the_loop_finish_commits_posts_then_fails():
     steps = WF["jobs"]["week"]["steps"]
     names = [s.get("name") for s in steps]
     build = steps[names.index("Build the week")]
-    assert build["id"] == "build"
-    assert "|| rc=$?" in build["run"]
-    assert 'if [ "$rc" = 3 ]; then held="$held $issue"; elif [ "$rc" != 0 ]; then exit "$rc"; fi' in build["run"]
-    assert 'echo "held=true" >> "$GITHUB_OUTPUT"' in build["run"]
+    assert build["id"] == "build" and build["uses"] == "abigailhaddad/topic-mail/.github/actions/send-mode@" + SHA
+    w = build["with"]
+    assert w["on-held"] == "continue" and "held-exit" not in w            # 3, send-mode's default
+    assert "|| rc=$?" in w["run"] and '"$@"' in w["run"] and "${{" not in w["run"]
+    assert 'if [ "$rc" = 3 ]; then held="$held $issue"; elif [ "$rc" != 0 ]; then exit "$rc"; fi' in w["run"]
+    assert 'exit 3; fi' in w["run"]                                     # held after the loop: send-mode records held=true
     save = steps[names.index("Save sent editions for the site")]
     assert "!cancelled()" in save["if"] and "success()" not in save["if"]
     fail = names.index("Fail the run if a send was held")
@@ -25,13 +30,12 @@ def test_held_send_lets_the_loop_finish_commits_posts_then_fails():
 
 def test_notify_opens_an_issue_when_a_real_run_fails():
     n = WF["jobs"]["notify"]
-    assert n["needs"] == "week"
-    cond = n["if"]
-    assert "always()" in cond and "needs.week.result == 'failure'" in cond and "needs.week.result == 'cancelled'" in cond
-    assert "github.event_name == 'schedule'" in cond and "!inputs.example" in cond and "inputs.mode != 'dry-run'" in cond
+    assert n["needs"] == "week" and n["if"] == "always()"
+    assert n["uses"] == "abigailhaddad/topic-mail/.github/workflows/notify.yml@" + SHA
     assert n["permissions"] == {"issues": "write"}
-    run = n["steps"][0]["run"]
-    assert "gh issue list" in run and "gh issue comment" in run and "gh issue create" in run
+    w = n["with"]
+    assert w["result"] == "${{ needs.week.result }}" and w["title"] == "Weekly tracker topics run failed"
+    assert w["example"] == "${{ inputs.example == true }}" and w["mode"] == "${{ inputs.mode || '' }}"
     assert WF["permissions"] == {"contents": "write"}   # the week job keeps what it had
 
 
@@ -40,4 +44,4 @@ def test_every_issue_is_in_the_scheduled_default():
     default = ",".join(run.ISSUES)                                   # jones_act,pra,privacy
     assert WF[True]["workflow_dispatch"]["inputs"]["issues"]["default"] == default   # yaml reads "on:" as True
     build = WF["jobs"]["week"]["steps"][[s.get("name") for s in WF["jobs"]["week"]["steps"]].index("Build the week")]
-    assert f"inputs.issues || '{default}'" in build["run"]                # what a scheduled run builds
+    assert build["env"]["ISSUES"] == f"${{{{ inputs.issues || '{default}' }}}}"   # what a scheduled run builds

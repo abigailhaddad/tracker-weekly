@@ -1,6 +1,7 @@
 import datetime as dt
 
 import pytest
+from topic_mail import checks, how_url
 
 from tracker_weekly import render, run
 from tracker_weekly import select as sel
@@ -264,11 +265,10 @@ def test_no_topic_labels_and_code_only_footer():
     s = snap([b], {"119-hr-2": [act("2026-11-18", "Introduced in House")]})
     body = render.body("jones_act", "Jones Act", MON, sel.week(s, None, MON), "g", sel.eastern_date)
     assert "exempts from" not in body and "Claude" not in body
-    assert body.splitlines()[-1] == ("[How this is made](https://data-stories.abigailhaddad.com/jones-act/#how)"
-                                    " · [Code](https://github.com/abigailhaddad/tracker-weekly)")
+    assert not checks.footer_problems(body, how_url("jones-act"), "https://github.com/abigailhaddad/tracker-weekly", claude=False)
     with_does = render.body("jones_act", "Jones Act", MON, sel.week(s, None, MON), "g", sel.eastern_date,
                             does={"119-hr-2": "Exempts things."})
-    assert with_does.splitlines()[-1].startswith("Written with Claude. [How this is made]")
+    assert not checks.footer_problems(with_does, how_url("jones-act"), "https://github.com/abigailhaddad/tracker-weekly", claude=True)
     no_text = render.body("jones_act", "Jones Act", MON, sel.week(s, None, MON), "g", sel.eastern_date,
                           does={"119-hr-2": "Text not yet available."})
     assert "Text not yet available." in no_text and "Claude" not in no_text

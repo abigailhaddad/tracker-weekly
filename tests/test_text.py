@@ -1,13 +1,14 @@
 """All of the email's words are in prompts.yaml: each issue's name and Buttondown tag under `issues`, everything
 else the code writes under `text`. None is typed into the code too, and every entry is used."""
 import ast
-import re
 from pathlib import Path
+
+from topic_mail import checks
 
 from tracker_weekly import llm, run
 
 SRC = Path(__file__).resolve().parents[1] / "src" / "tracker_weekly"
-CODE = {p: p.read_text(encoding="utf-8") for p in SRC.rglob("*.py")}
+CODE = sorted(SRC.rglob("*.py"))
 
 
 def code_strings(text: str) -> list[str]:
@@ -25,15 +26,7 @@ def code_strings(text: str) -> list[str]:
     return [n.value for n in ast.walk(tree) if isinstance(n, ast.Constant) and isinstance(n.value, str) and id(n) not in skip]
 
 
-STRINGS = {p.name: code_strings(t) for p, t in CODE.items()}
-
-
-def leaves(d: dict, path=()):
-    for k, v in d.items():
-        if isinstance(v, dict):
-            yield from leaves(v, path + (k,))
-        else:
-            yield path + (k,), v
+STRINGS = {p.name: code_strings(p.read_text(encoding="utf-8")) for p in CODE}
 
 
 def test_issue_names_and_tags_come_from_the_yaml():
@@ -46,15 +39,9 @@ def test_issue_names_and_tags_come_from_the_yaml():
 
 
 def test_every_text_key_is_used():
-    code = "\n".join(CODE.values())
-    for path, _ in leaves(llm.CONFIG["text"]):
-        if path[0] == "chambers":                 # looked up by the tracker's chamber code
-            continue
-        assert re.search(rf"""\[["']{path[-1]}["']\]""", code), f"prompts.yaml text.{'.'.join(path)} is not used"
+    # chambers: looked up by the tracker's chamber code
+    assert not checks.unused_text_keys(llm.CONFIG["text"], CODE, skip=("chambers",))
 
 
 def test_no_text_typed_into_code():
-    for path, v in leaves(llm.CONFIG["text"]):
-        for seg in [s.strip() for s in re.split(r"\{[^}]*\}", str(v)) if len(s.split()) >= 2]:
-            for name, ss in STRINGS.items():
-                assert not any(seg[:40] in s for s in ss), f"{name} repeats prompts.yaml text.{'.'.join(path)}: {seg[:40]!r}"
+    assert not checks.text_in_code_problems(llm.CONFIG["text"], CODE)

@@ -6,10 +6,11 @@ import datetime as dt
 import re
 from urllib.parse import quote
 
+from topic_mail import footer, how_url
+
 from congress_common import actions as acts
 from congress_common import congress
 from congress_common import upcoming
-from congress_common.footer import footer
 from congress_common.markdown import esc, short_date, url  # noqa: F401
 
 from .llm import CONFIG
@@ -221,5 +222,5 @@ def body(slug: str, name: str, start: dt.date, wk: dict, generated_at: str, east
     if coming:
         out += [f"## {upcoming.HEADING}", ""] + [l for x in coming for l in upcoming.coming_up_block(x, "", in_scope)] + [""]
     claude = bool(opening) or any(v and v != NO_TEXT for v in (does or {}).values())
-    out += [footer(f"https://data-stories.abigailhaddad.com/{slug.replace('_', '-')}/#how", REPO, claude)]
+    out += [footer(how_url(slug.replace("_", "-")), REPO, claude)]
     return "\n".join(out)
