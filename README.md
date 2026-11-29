@@ -4,7 +4,7 @@ Weekly emails on what Congress did about the Jones Act, the Paperwork Reduction 
 
 ## Links
 
-- Website, archive and sign-up: [Jones Act](https://data-stories.abigailhaddad.com/jones-act/) and [Paperwork Reduction Act](https://data-stories.abigailhaddad.com/pra/) on Federal Data Stories; "How this is made" is on each page (written from [`methods/`](methods/))
+- Website, archive and sign-up: [Jones Act](https://data-stories.abigailhaddad.com/jones-act/), [Paperwork Reduction Act](https://data-stories.abigailhaddad.com/pra/) and [Privacy Act](https://data-stories.abigailhaddad.com/privacy/) on Federal Data Stories; "How this is made" is on each page (written from [`methods/`](methods/))
 - Data: the Legislative Issue Tracker, [published on Hugging Face](https://huggingface.co/datasets/abigailhaddad/legislative-issue-tracker)
 
 ## How it works

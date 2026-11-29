@@ -4,7 +4,7 @@ import re
 from pathlib import Path
 
 README = Path(__file__).resolve().parents[1] / "README.md"
-MUST_LINK = ["https://huggingface.co/datasets/abigailhaddad/legislative-issue-tracker", "https://data-stories.abigailhaddad.com/jones-act/", "https://data-stories.abigailhaddad.com/pra/"]
+MUST_LINK = ["https://huggingface.co/datasets/abigailhaddad/legislative-issue-tracker", "https://data-stories.abigailhaddad.com/jones-act/", "https://data-stories.abigailhaddad.com/pra/", "https://data-stories.abigailhaddad.com/privacy/"]
 
 
 def _prose(md: str) -> str:

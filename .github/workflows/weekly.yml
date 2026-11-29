@@ -1,5 +1,5 @@
-# Builds one tracker issue's weekly email (Jones Act, Paperwork Reduction Act). Manual only for now: no schedule
-# until the drafts are approved.
+# Builds each tracker issue's weekly email (Jones Act, Paperwork Reduction Act, Privacy Act of 1974); the scheduled
+# run builds all three, a manual run the issues it is given.
 #
 # Secrets: BUTTONDOWN_API_KEY (only for mode draft/send); ANTHROPIC_API_KEY for the written opening paragraph
 # (claude-opus-5-5, checked in code: src/tracker_weekly/opening.py). Without ANTHROPIC_API_KEY the email is built
@@ -19,7 +19,7 @@ on:
     inputs:
       issues:
         description: "Comma-separated tracker slugs"
-        default: "jones_act,pra"
+        default: "jones_act,pra,privacy"
       week:
         description: "Monday the week starts (blank = last full week)"
         required: false
@@ -61,7 +61,7 @@ jobs:
         run: |
           set -o pipefail
           held=""
-          IFS=',' read -ra ISSUES <<< "${{ inputs.issues || 'jones_act,pra' }}"
+          IFS=',' read -ra ISSUES <<< "${{ inputs.issues || 'jones_act,pra,privacy' }}"
           for issue in "${ISSUES[@]}"; do
             if [ "${{ github.event_name }}" = "schedule" ]; then
               if [ "${{ vars.SEND_ENABLED }}" = "true" ]; then MODE=send; else MODE=draft; fi

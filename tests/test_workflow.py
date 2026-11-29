@@ -33,3 +33,11 @@ def test_notify_opens_an_issue_when_a_real_run_fails():
     run = n["steps"][0]["run"]
     assert "gh issue list" in run and "gh issue comment" in run and "gh issue create" in run
     assert WF["permissions"] == {"contents": "write"}   # the week job keeps what it had
+
+
+def test_every_issue_is_in_the_scheduled_default():
+    from tracker_weekly import run
+    default = ",".join(run.ISSUES)                                   # jones_act,pra,privacy
+    assert WF[True]["workflow_dispatch"]["inputs"]["issues"]["default"] == default   # yaml reads "on:" as True
+    build = WF["jobs"]["week"]["steps"][[s.get("name") for s in WF["jobs"]["week"]["steps"]].index("Build the week")]
+    assert f"inputs.issues || '{default}'" in build["run"]                # what a scheduled run builds
