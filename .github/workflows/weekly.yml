@@ -60,7 +60,7 @@ jobs:
         # still committed, and the last step fails the run. Any other non-zero exit (a crash; 2 is an argparse usage
         # error) stops the loop and fails here.
         id: build
-        uses: abigailhaddad/topic-mail/.github/actions/send-mode@3d09370028740339283578e4c96206193b0f730a
+        uses: abigailhaddad/topic-mail/.github/actions/send-mode@7c65d3f1c9b25b140b2490a945640b1497d803ae
         env:
           ISSUES: ${{ inputs.issues || 'jones_act,pra,privacy' }}
           WEEK: ${{ inputs.week }}
@@ -117,7 +117,7 @@ jobs:
     # Scheduled runs, and manual draft/send runs; never example or dry-run test dispatches.
     needs: week
     if: always()
-    uses: abigailhaddad/topic-mail/.github/workflows/notify.yml@3d09370028740339283578e4c96206193b0f730a
+    uses: abigailhaddad/topic-mail/.github/workflows/notify.yml@7c65d3f1c9b25b140b2490a945640b1497d803ae
     permissions:
       issues: write
     with:
