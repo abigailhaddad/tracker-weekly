@@ -96,6 +96,8 @@ text:
   what_happened: What happened this week
   what_else_happened: What else happened this week   # when the lead names one of the week's bills
   on_the_floor: On the floor (Congressional Record)
+  late_heading: Found this week, dated earlier            # dated before the week, first in the data this week
+  late_note: "Dated in the {days} days before this week and not in an earlier email: Congress posted it late, or the tracker found it late."
   sponsor: ", from {member}"
   earlier_congress: " ({congress} Congress)"           # a bill from an earlier Congress: "(103rd Congress)"
   speaking: "speaking: {speakers}"

@@ -14,6 +14,7 @@ from congress_common import upcoming
 from congress_common.markdown import esc, short_date, url  # noqa: F401
 
 from .llm import CONFIG
+from .select import LATE_LOOKBACK_DAYS
 
 T = CONFIG["text"]            # every word below is in prompts.yaml (text)
 SITE = ""
@@ -218,6 +219,14 @@ def body(slug: str, name: str, start: dt.date, wk: dict, generated_at: str, east
         out += [floor_line(slug, s, y, names) for s in wk["floor"]]
         for e in wk.get("amendments", []):
             out += amendment_block(e, y, does)
+        out.append("")
+    if wk["late_actions"] or wk["late_floor"]:
+        # dated before the week, first in the data this week (select.late_*): no earlier email had them
+        out += [f"## {T['late_heading']}", "", T["late_note"].format(days=LATE_LOOKBACK_DAYS), ""]
+        above = {x["bill"]["key"] for x in wk["new_bills"] + wk["actions"]}
+        for item in wk["late_actions"]:   # a bill already listed above keeps its "what it does" sentence there only
+            out += bill_block(slug, item, y, None if item["bill"]["key"] in above else does)
+        out += [floor_line(slug, s, y, names) for s in wk["late_floor"]]
         out.append("")
     if coming:
         out += [f"## {upcoming.HEADING}", ""] + [l for x in coming for l in upcoming.coming_up_block(x, "", in_scope)] + [""]

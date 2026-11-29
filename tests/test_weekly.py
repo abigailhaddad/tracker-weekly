@@ -132,34 +132,67 @@ def test_new_bill_is_listed_once_with_its_recent_actions():
     assert wk["actions"] == [] and wk["late_actions"] == []
 
 
-# --- dated earlier, arrived late: recorded, not emailed --------------------------------------
+# --- dated earlier, arrived late: in the next email, with its date -------------------------
+# 2026-11-29: an action dated Friday that reached the tracker's data only after Monday's 23:30 UTC run was in no email:
+# not that week's (the snapshot didn't have it) and not the next (dated before its week). Until then these were
+# only recorded in the run's JSON.
 
-def test_late_action_is_recorded_not_emailed():
+def test_late_action_goes_in_the_next_email_with_its_date():
+    """Fri Nov 13's action first appears after the Nov 9 week's email was built: the Nov 16 week's email lists it,
+    under its own heading, dated Nov 13, and it alone makes the week worth sending."""
     b = bill("119-hr-2", title="Late Act")
     prev = snap([b], {"119-hr-2": [act("2026-11-12", "Introduced.")]})
     now = snap([b], {"119-hr-2": [act("2026-11-12", "Introduced."), act("2026-11-13", "Referred to subcommittee.")]})
     wk = sel.week(now, prev, MON)
-    assert [a["text"] for a in wk["late_arriving"]["actions"][0]["actions"]] == ["Referred to subcommittee."]
-    assert wk["late_actions"] == [] and wk["late_floor"] == []
-    assert wk["quiet"] is True                                   # a late item alone is not a week worth an email
+    assert [a["text"] for a in wk["late_actions"][0]["actions"]] == ["Referred to subcommittee."]
+    assert wk["late_arriving"]["actions"] == wk["late_actions"]
+    assert wk["quiet"] is False
     rec = run.late_record(wk)
     assert rec["actions"][0]["key"] == "119-hr-2" and rec["actions"][0]["actions"][0]["date"] == "2026-11-13"
     body = render.body("pra", "Paperwork Reduction Act", MON, wk, "g", sel.eastern_date)
-    assert "dated earlier" not in body.lower() and "Late Act" not in body and "Found this week" not in body
+    late = body.split("## Found this week, dated earlier", 1)[1]
+    assert "Dated in the 14 days before this week and not in an earlier email" in late
+    assert "Late Act" in late and "- Nov 13: " in late and "Nov 12" not in body   # only the line that arrived late
+    assert "## What happened this week" not in body
 
 
-def test_late_items_beside_real_news_stay_out_of_the_email():
+def test_late_items_beside_real_news_are_listed_after_the_week_and_amendment_text_is_not():
     news, late = bill("119-hr-3", title="News Act"), bill("119-hr-2", title="Late Act")
-    sp = {"granule_id": "nov", "date": "2026-11-10", "mention_kind": "inserted_text", "title": "TEXT OF AMENDMENTS",
-          "chamber": "SENATE", "url": "https://www.govinfo.gov/x", "bills": ["119-hr-2"]}
+    amend = {"granule_id": "nov", "date": "2026-11-10", "mention_kind": "inserted_text", "title": "TEXT OF AMENDMENTS",
+             "chamber": "SENATE", "url": "https://www.govinfo.gov/x", "bills": ["119-hr-2"]}
+    house = {"granule_id": "h", "date": "2026-11-12", "mention_kind": "inserted_text", "chamber": "HOUSE",
+             "title": "SETTLEMENT AGREEMENT INFORMATION DATABASE ACT OF 2026", "url": "https://www.govinfo.gov/h"}
     prev = snap([news, late], {"119-hr-2": [act("2026-11-12", "Introduced.")]})
     now = snap([news, late], {"119-hr-2": [act("2026-11-12", "Introduced."), act("2026-11-13", "Referred.")],
                               "119-hr-3": [act("2026-11-18", "Passed/agreed to in House: On passage Passed by voice vote.")]},
-               speeches=[sp])
+               speeches=[amend, house])
     wk = sel.week(now, prev, MON)
     body = render.body("pra", "Paperwork Reduction Act", MON, wk, "g", sel.eastern_date)
-    assert "News Act" in body and "Late Act" not in body and "TEXT OF AMENDMENTS".lower() not in body.lower()
-    assert [s["granule_id"] for s in run.late_record(wk)["floor"] and wk["late_arriving"]["floor"]] == ["nov"]
+    week_part, late_part = body.split("## Found this week, dated earlier", 1)
+    assert "News Act" in week_part and "Late Act" not in week_part
+    assert "Late Act" in late_part and "- Nov 13: " in late_part
+    assert "- Nov 12, House: [Settlement agreement information database act of 2026](https://www.govinfo.gov/h)" in late_part
+    assert "text of amendments" not in body.lower()            # amendment text goes through amendments.py instead
+    assert [s["granule_id"] for s in wk["late_arriving"]["floor"]] == ["nov", "h"] and wk["late_floor"] == [house]
+
+
+def test_a_bill_listed_this_week_and_late_gives_what_it_does_once():
+    b = bill("119-hr-2", title="Both Act")
+    prev = snap([b], {"119-hr-2": [act("2026-11-12", "Introduced.")]})
+    now = snap([b], {"119-hr-2": [act("2026-11-12", "Introduced."), act("2026-11-13", "Referred."),
+                                  act("2026-11-18", "Passed/agreed to in House: On passage Passed by voice vote.")]})
+    wk = sel.week(now, prev, MON)
+    body = render.body("pra", "Paperwork Reduction Act", MON, wk, "g", sel.eastern_date, does={"119-hr-2": "Does X."})
+    week_part, late_part = body.split("## Found this week, dated earlier", 1)
+    assert "Nov 18" in week_part and "Nov 13" in late_part and "Nov 13" not in week_part
+    assert body.count("Does X.") == 1 and "Does X." in week_part
+
+
+def test_an_action_already_in_the_previous_snapshot_is_not_repeated():
+    b = bill("119-hr-2", title="Late Act")
+    both = {"119-hr-2": [act("2026-11-12", "Introduced."), act("2026-11-13", "Referred.")]}
+    wk = sel.week(snap([b], both), snap([b], both), MON)
+    assert wk["late_actions"] == [] and wk["quiet"] is True
 
 
 def test_record_citation_added_later_is_not_a_new_action():

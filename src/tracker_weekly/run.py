@@ -80,8 +80,11 @@ def make_does(slug: str, name: str, wk: dict, use_llm: bool | None) -> dict | No
 
 
 def late_record(wk: dict) -> dict:
-    """Items dated before the week that first appeared in this week's data: not in the email, recorded here."""
-    return {"note": "dated before the week, first in the tracker's data this week; not in the email",
+    """Items dated before the week that first appeared in this week's data. The actions and the Record sections other
+    than amendment text are in the email (late_actions, late_floor); amendment text is in it only if amendments.py
+    finds it does something to the statute."""
+    return {"note": "dated before the week, first in the tracker's data this week; in the email, each with its date "
+                    "(amendment text only if it does something to the statute)",
             "actions": [{"bill": render.bill_label(x["bill"]), "key": x["bill"]["key"], "title": x["bill"].get("title"),
                          "label": x["bill"].get("match_type"),
                          "actions": [{"date": a.get("date"), "text": a.get("text")} for a in x["actions"]]}

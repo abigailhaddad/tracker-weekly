@@ -16,9 +16,12 @@ may first appear in the data the next Tuesday, after that week's email; and the 
 searches sometimes reach a Record section months late (in the week of 2026-11-16 it added a
 2026-05-12 Senate speech on waiving the Jones Act). The late_* functions find those: items dated
 in the LATE_LOOKBACK_DAYS before the week that are in this run's snapshot but were not in the
-snapshot the previous email was built from. They are not in the email; week() puts them in
-late_arriving, which the run's JSON records, to show whether the tracker's data arrives late.
-Bills found this week are listed once, under new bills, with their recent actions.
+snapshot the previous email was built from. No earlier email can have listed them (each email lists
+only what its snapshot had), so week() puts them in this week's email, under late_actions and
+late_floor, each line with its own date, and they make the week worth sending; it also keeps them
+in late_arriving, which the run's JSON records. Record sections of amendment text go through
+amendments.py instead, like the week's own. Bills found this week are listed once, under new
+bills, with their recent actions.
 """
 from __future__ import annotations
 
@@ -174,19 +177,21 @@ def week(snap: dict, prev: dict | None, start: dt.date) -> dict:
            "floor": [s for s in week_floor(core, start) if not amendments.is_amendment_text(s)],
            "late_actions": [], "late_floor": [],
            "excluded": excluded_counts(core, actions, start)}
-    # Items dated before the week that first appeared in this week's data are not in the email (Abigail: "I don't
-    # think we want dated earlier"). They are kept in late_arriving for the run's JSON, to see whether the tracker's
-    # data arrives late; late_actions and late_floor, which the email reads, stay empty.
+    # Items dated before the week that first appeared in this week's data. 2026-11-29: they go in the email (until
+    # then they were recorded only, and an action dated Friday that reached the data after Monday's run was in no
+    # email at all). late_arriving keeps the full lists for the run's JSON.
     out["late_arriving"] = {"actions": [], "floor": []}
     if prev is not None:
         out["late_arriving"]["actions"] = [x for x in late_actions(core, actions, prev["core"], prev["actions"], start)
                                            if x["bill"]["key"] not in new_keys]
         out["late_arriving"]["floor"] = late_floor(core, prev["core"], start)
+    out["late_actions"] = out["late_arriving"]["actions"]
+    out["late_floor"] = [s for s in out["late_arriving"]["floor"] if not amendments.is_amendment_text(s)]
     # Amendment text ("Text of amendments", "Text of Senate Amendment 6881"), dated in the week or arriving late, is
     # not listed as such; run.py reads each one's text and lists only those that do something to the statute
     # (amendments.py), which then make the week worth sending.
     out["amendment_candidates"] = ([s for s in week_floor(core, start) if amendments.is_amendment_text(s)]
                                    + [s for s in out["late_arriving"]["floor"] if amendments.is_amendment_text(s)])
     out["amendments"] = []
-    out["quiet"] = not any(out[k] for k in ("new_bills", "actions", "floor"))
+    out["quiet"] = not any(out[k] for k in ("new_bills", "actions", "floor", "late_actions", "late_floor"))
     return out
