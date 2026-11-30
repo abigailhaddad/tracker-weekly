@@ -45,3 +45,16 @@ def test_every_issue_is_in_the_scheduled_default():
     assert WF[True]["workflow_dispatch"]["inputs"]["issues"]["default"] == default   # yaml reads "on:" as True
     build = WF["jobs"]["week"]["steps"][[s.get("name") for s in WF["jobs"]["week"]["steps"]].index("Build the week")]
     assert build["env"]["ISSUES"] == f"${{{{ inputs.issues || '{default}' }}}}"   # what a scheduled run builds
+
+
+def test_scheduled_tuesday_2100_utc_like_the_congress_emails():
+    assert WF[True]["schedule"] == [{"cron": "0 21 * * 2"}]
+
+
+def test_tuesday_2100_run_passes_freshness_before_tuesdays_data_lands():
+    """At Tuesday 21:00 UTC the newest data may still be Monday's (lands 17-22 UTC); worst case ~31 hours old."""
+    import datetime as dt
+    from tracker_weekly import data
+    now = dt.datetime(2026, 12, 1, 21, 0, tzinfo=dt.timezone.utc)
+    monday_early = {"id": "m", "date": "2026-11-30T14:00:00Z"}
+    assert data.freshness("m", monday_early["date"], now, latest=monday_early)["ok"]

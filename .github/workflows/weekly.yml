@@ -8,13 +8,16 @@
 # A quiet week (nothing happened) writes only out/<week>_<issue>.json and sends nothing in any mode.
 name: Weekly tracker topics
 
-# Scheduled Mondays 23:30 UTC for the previous Monday–Sunday, after the tracker's daily data lands (17–22 UTC).
+# Scheduled Tuesdays 21:00 UTC for the previous Monday–Sunday, the same time as the Congress emails
+# (abigailhaddad/congress-ai-weekly). The tracker's data lands daily, 17–22 UTC: at 21:00 the newest commit is
+# Tuesday's or, if that has not landed yet, Monday's (under 36 hours old either way, so the freshness check passes).
+# A commit that lands while the run is building makes that issue's build not the newest, and the send is held.
 # A scheduled run SENDS only when the repository variable SEND_ENABLED is "true"; otherwise it saves drafts.
 # Quiet weeks send nothing; stale tracker data (over 36 hours old) saves a draft instead (data.freshness), and that
 # run fails.
 on:
   schedule:
-    - cron: "30 23 * * 1"
+    - cron: "0 21 * * 2"
   workflow_dispatch:
     inputs:
       issues:

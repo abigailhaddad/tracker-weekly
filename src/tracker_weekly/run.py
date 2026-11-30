@@ -3,8 +3,8 @@
     tracker-weekly --issue jones_act --week 2026-11-16 --mode dry-run --out out/
 
 --week is the Monday the week starts (default: the last full Monday-Sunday week). --as-of is the
-moment whose published data to use (default: now); pass the Monday after the week to see what a
-run that morning would have seen. A week with nothing in it is quiet: no email is written or sent.
+moment whose published data to use (default: now); pass the Tuesday after the week (21:00 UTC) to see
+what the scheduled run would have seen. A week with nothing in it is quiet: no email is written or sent.
 
 --mode dry-run (default) writes the email to --out and touches nothing else; with
 --check-buttondown it also asks topic-mail to look up the topic's tag and any earlier send of
