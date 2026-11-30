@@ -2,9 +2,11 @@
 
     python checks/record_vs_tracker.py CACHE_DIR [--no-llm]     # writes CACHE_DIR/record_vs_tracker.json
 
-Run 2026-11-30 for the weeks of Oct 19 - Nov 23, 2026: every section the tracker had was found; the content check
-kept S. 3923's Senate passage, amendments.py kept Senate Amendment 6881, and the rest were dropped as passing
-mentions or another law (see the commit message).
+Run 2026-11-30 for the weeks of Oct 19 - Nov 23, 2026: all 9 issue-section pairs the tracker had were found; the
+content check kept S. 3923's Senate passage, amendments.py kept Senate Amendment 6881, and the rest were dropped as
+passing mentions or another law. Ours matched 8 sections the tracker didn't have (not 11, as commit 70f6fd4's message
+says): 7 dropped by the check (constitutional authority statements, a bill introduction, a message from the Senate,
+a rule debate naming H.R. 1589) and 1 amendment text that amendments.py found does nothing to the statute.
 
 Tracker side: the union of `speeches` dated in each week over the dataset snapshots taken after each week
 (Tuesday 21:00 UTC after the week, and the newest), with their mention_kind.
