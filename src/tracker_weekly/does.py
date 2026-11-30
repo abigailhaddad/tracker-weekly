@@ -77,7 +77,7 @@ def definitions(b: dict, passage: str, fetch=bill_text) -> dict[str, str]:
 def source(b: dict, fetch=bill_text) -> dict:
     """What Claude sees for one bill, and what its sentence is checked against."""
     s = {k: v for k, v in {"bill": opening.short_label(b["key"], b), "title": opening.clean(b.get("title")) or None,
-                           "passage_from_bill_text": opening.clean(b.get("excerpt")) or None,
+                           "passage_from_bill_text": opening.clean(b.get("passage") or b.get("excerpt")) or None,
                            "tracker_note": opening.clean(b.get("note")) or None}.items() if v}
     d = definitions(b, " ".join([s.get("passage_from_bill_text", ""), s.get("tracker_note", "")]), fetch)
     if d:
@@ -117,6 +117,8 @@ def problems(text: str, src: dict, quote: str, statute: str) -> list[str]:
             out.append(f"verb not supported by the passage: {stem}")
     if not llm.quote_in(quote, passage, min_len=12):
         out.append(f"quote not in the passage: {quote!r}")
+    elif opening.joins_clauses(quote):
+        out.append(f"quote joins separate clauses: {quote!r} (quote one clause, the one that names the statute)")
     title = src.get("title", "")
     if title:
         tw, sw = set(_content(title)), _content(t)

@@ -69,7 +69,7 @@ def collect(core: dict, now: dt.datetime | None = None) -> dict:
             continue
         items.append({"id": f"floor-{f['key']}", "kind": "bill", "bill_key": f["key"], "label": congress.bill_label(f["key"]),
                       "title": (b or {}).get("title") or f["floor_text"], "url": congress.bill_url(f["key"]),
-                      "floor_week": f["week"], "upcoming": True,
+                      "floor_week": f["week"], "upcoming": True, "senate_changes": f.get("senate_changes", False),
                       "why": "a bill the tracker follows" if b else "matches the issue's text patterns"})
     return {"items": items, "as_of": now.isoformat(timespec="seconds"), "meetings_checked": meetings_checked,
             "note": note, "errors": errors, "excluded": excluded, "rechecked_at": None, "changes": [],
@@ -77,7 +77,8 @@ def collect(core: dict, now: dt.datetime | None = None) -> dict:
 
 
 def shown(cu: dict, wk: dict) -> list[dict]:
-    """The items for the email: meetings still Scheduled and after today, floor bills not already in the email."""
+    """The items for the email: meetings still Scheduled and after today, and floor bills; a bill already in the email
+    keeps a line saying when it is on the floor, without repeating its description (upcoming.due)."""
     keys = {x["bill"]["key"] for k in ("new_bills", "actions", "late_actions") for x in wk[k]}
     return upcoming.due(cu["items"], dt.datetime.fromisoformat(cu["as_of"]), keys)
 

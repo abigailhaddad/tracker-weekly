@@ -22,6 +22,7 @@ The paragraph is dropped, and the email goes without it, if any check fails:
 from __future__ import annotations
 
 import datetime as dt
+import html
 import json
 import re
 
@@ -49,6 +50,110 @@ LABELS = {"amends": "amends the statute's text",
           "exempts": "exempts something from the statute's requirements",
           "references": "cites or relies on the statute without changing it"}
 BILL_TYPES_SHORT = {k: v for k, v in render.BILL_TYPES.items()}
+
+
+# ── the passage a bill is described from ──────────────────────────────────
+
+# The tracker stores a window of the bill's text around the statute's name, which can start or end inside another
+# clause. H.R. 11055 (BRIDGE AI Act, Nov 18, 2026): "tasks performed under Agency oversight. (F) Provisions requiring
+# compliance with all applicable privacy and records management requirements specified in section 552a of title 5
+# ..." The first words end clause (E), on what a detailed expert may do; (F) is a term the memorandum of
+# understanding for a private-sector detail must include. Read as one, the opening said the bill "would require tasks
+# done under agency oversight to follow the Privacy Act's privacy and records rules". statute_passage keeps the
+# clauses that name the statute and the words that introduce their list, and nothing of the clauses around them.
+CLAUSE = re.compile(r"(?:^|(?<=[.;:—-] )|(?<=--)|(?<=—)|(?<=[.;:]))\s*[`'\"“‘]*\((?:[A-Z]{1,3}|[a-z]{1,4}|\d{1,3})\)\s+(?=[`'\"“‘]*[A-Z(])")
+CLAUSE_END = re.compile(r"(?:[.;]|;\s+(?:and|or))\s*$")
+FIRST_OF = {"upper": "(A)", "lower": "(a)", "digit": "(1)", "roman": "(i)"}
+
+
+def clauses(text: str) -> tuple[str, list[str]]:
+    """(the words before the first clause marker, [each marked clause]) in a passage of bill text."""
+    starts = [m.start() for m in CLAUSE.finditer(text)]
+    if not starts:
+        return text, []
+    bounds = starts + [len(text)]
+    return text[:starts[0]], [text[a:b].strip() for a, b in zip(bounds, bounds[1:])]
+
+
+def _kind(clause: str) -> str:
+    m = re.match(r"[`'\"“‘]*\(([^)]+)\)", clause)
+    k = m.group(1) if m else ""
+    return "digit" if k.isdigit() else "upper" if k.isupper() else "roman" if re.fullmatch(r"[ivx]+", k) else "lower"
+
+
+def list_lead_in(full_text: str, clause: str) -> str:
+    """The words that introduce the list a clause belongs to, from the bill's full text ("A detail under subsection
+    (b)(2) shall be subject to a written memorandum of understanding ..., which shall include, at a minimum, the
+    following:"), or "" when they can't be found."""
+    text = clean(re.sub(r"<[^>]+>", " ", html.unescape(full_text or ""))).replace("``", "").replace("''", "")
+    probe = clean(clause).replace("``", "").replace("''", "")[:60]
+    pos = text.find(probe)
+    if pos < 0 or not probe:
+        return ""
+    first = text.rfind(FIRST_OF[_kind(clause)], 0, pos)
+    if first < 0:
+        return ""
+    head = text[:first].rstrip()
+    if not head.endswith((":", "--", "—")):
+        return ""
+    start = max(head.rfind(". ", 0, len(head) - 1), head.rfind(".--", 0, len(head) - 2) + 2)
+    lead = head[start + 1:].strip(" -")
+    return lead if 0 < len(lead) <= 400 else ""
+
+
+def statute_passage(text: str, pats: list, full_text: str = "") -> str:
+    """The part of a stored passage a bill may be described from: the marked clauses that name the statute (pats),
+    each with the words that introduce its list: the words before the first clause or the clause just before it,
+    when they end with ":" or "--", else the lead-in found in full_text (list_lead_in). Words before the first clause
+    that end another clause ("... under Agency oversight.") are dropped, as are clauses that don't name the statute;
+    " … " stands for what was left out. A passage with no clause markers, or whose statute words are outside its
+    clauses, is returned as it is."""
+    text = clean(text)
+    lead, cs = clauses(text)
+    if not any(any(p.search(c) for p in pats) for c in cs) or any(p.search(lead) for p in pats):
+        return text
+    pieces = ([lead.strip()] if lead.strip() else []) + cs        # in order; adjacent pieces are adjacent in text
+    keep = set()
+    for i, c in enumerate(pieces):
+        if any(p.search(c) for p in pats):
+            keep.add(i)
+            if i and not CLAUSE_END.search(pieces[i - 1]) and pieces[i - 1].rstrip().endswith((":", "--", "—")):
+                keep.add(i - 1)                         # the words that introduce its list
+    out, prev = "", None
+    if min(keep) > 0 or (lead.strip() and 0 not in keep):
+        first = pieces[min(keep)]
+        intro = list_lead_in(full_text, first) if full_text and not pieces[min(keep)].endswith((":", "--")) else ""
+        out = intro                                     # then " … " before the first kept piece
+    for i in sorted(keep):
+        sep = " " if prev is not None and i == prev + 1 else " … "
+        out = (out + sep + pieces[i]) if out else pieces[i]
+        prev = i
+    return out.strip()
+
+
+def joins_clauses(quote: str) -> bool:
+    """A quote that runs across a " … " (statute_passage: text left out between clauses) or over a clause marker
+    ("oversight. (F) Provisions"): what it says is not one clause's."""
+    q = clean(quote).strip(' ."\'…')
+    return "…" in q or "..." in q or bool(CLAUSE.search(q, 1))
+
+
+def add_passages(wk: dict, core: dict, fetch=None) -> None:
+    """Each bill in the week's lists gets "passage": its stored passage cut to the clauses that name the statute
+    (statute_passage); the bill's full text (fetch(bill), GovInfo) is read only when a dropped fragment leaves the
+    clause without the words that introduce it. The opening (bill_fact) and the per-bill sentences (does.source)
+    read "passage" when it is there."""
+    pats = [re.compile(p, re.I) for p in (core.get("issue") or {}).get("text_patterns") or []]
+    for x in wk.get("new_bills", []) + wk.get("actions", []) + wk.get("late_actions", []):
+        b = x["bill"]
+        ex = clean(b.get("excerpt"))
+        if not ex or "passage" in b:
+            continue
+        cut = statute_passage(ex, pats)
+        lead, _ = clauses(ex)
+        if cut != ex and fetch is not None and (not lead.strip() or CLAUSE_END.search(lead)):
+            cut = statute_passage(ex, pats, fetch(b))   # the clause's list lead-in, from the bill's full text
+        b["passage"] = cut
 
 
 # ── facts ─────────────────────────────────────────────────────────────────
@@ -105,7 +210,7 @@ def bill_fact(item: dict) -> dict:
          "introduced": human_date(b.get("introduced_date")) or None,
          "became_law": clean(b.get("law")) or None,
          "us_code_sections_it_touches": b.get("sections") or None,
-         "passage_from_bill_text": clean(b.get("excerpt")) or None,
+         "passage_from_bill_text": clean(b.get("passage") or b.get("excerpt")) or None,
          "tracker_note": clean(b.get("note")) or None,
          "actions": [{"date": human_date(a.get("date")), "text": clean(a.get("text")),
                       **({"committees": a["committees"]} if a.get("committees") else {})} for a in item["actions"]],
@@ -292,6 +397,11 @@ def problems(text: str, f: dict, sources: list[Source] | None = None, week_start
         out.append(f"jargon: {m.group(0)!r}")
     if m := UNNAMED.search(t):
         out.append(f"jargon: unnamed reference {m.group(0)!r}")
+    short = re.sub(r" of \d{4}$", "", str(f.get("statute") or ""))
+    if short and not re.search(re.escape(short), t, re.I):
+        # the Nov 16 PRA example led with H.R. 7934's database and never said what it has to do with the Paperwork
+        # Reduction Act (it borrows the act's definition of agency)
+        out.append(f"statute not named: say how the bill touches the {short}")
     if m := GENDERED.search(re.sub(r'"[^"]*"|“[^”]*”', " ", t)):
         out.append(f"gendered pronoun: {m.group(0)} (name the member or say the sponsor)")
     if m := HYPE.search(t):
@@ -362,6 +472,8 @@ def problems(text: str, f: dict, sources: list[Source] | None = None, week_start
                 out.append(f"source for an unknown bill: {src.bill!r}")
             elif not llm.quote_in(src.quote, texts[key], min_len=12):
                 out.append(f"source quote not in {src.bill}'s text: {src.quote!r}")
+            elif joins_clauses(src.quote):
+                out.append(f"source quote joins separate clauses of {src.bill}: {src.quote!r}")
             else:
                 good.add(key)
         if missing := cited - good:
@@ -447,7 +559,7 @@ def write(name: str, start: dt.date, wk: dict, core: dict) -> dict:
     known = members(f)
     text = " ".join(o.paragraph.split())
     p = problems(text, f, o.sources, start) + member_problems(text, known)
-    if p and all(x.startswith(("too long", "jargon", "member without", "party written")) for x in p):   # only length: ask once for a shorter one, check it again
+    if p and all(x.startswith(("too long", "jargon", "member without", "party written", "statute not named")) for x in p):   # only length: ask once for a shorter one, check it again
         try:
             o = _call(name, facts_text(f), redo=text, why=p)
             text = " ".join(o.paragraph.split())

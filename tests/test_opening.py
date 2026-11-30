@@ -2,12 +2,13 @@
 No test calls the API: llm._parse is replaced by a fake that returns a fixed answer."""
 import datetime as dt
 import json
+import re
 from pathlib import Path
 
 import pytest
 from topic_mail import checks, how_url
 
-from tracker_weekly import llm, opening, render, run
+from tracker_weekly import does, llm, opening, render, run
 from tracker_weekly import select as sel
 
 FIX = Path(__file__).parent / "fixtures"
@@ -23,7 +24,7 @@ GOOD_JONES = ("Rep. Michael Cloud introduced H.R. 10971 on November 10 to provid
               "floating dry docks in Ingleside, Texas, from the Jones Act.")
 GOOD_JONES_SRC = [{"bill": "H.R. 10971", "quote": "exemption to certain floating dry docks in Ingleside, Texas"}]
 GOOD_PRA = ("The House passed H.R. 7934, the Settlement Agreement Information Database Act of 2026, by voice vote "
-            "on Wednesday, November 18.")
+            "on Wednesday, November 18. It borrows the Paperwork Reduction Act's definition of agency.")
 GOOD_PRA_SRC = [{"bill": "H.R. 7934", "quote": "Settlement Agreement Information Database Act"}]
 GOOD_DOES = {"bills": [{"bill": "H.R. 10971", "does": "Exempts certain floating dry docks in Ingleside, Texas, from Jones Act rules.",
                         "quote": "exemption to certain floating dry docks in Ingleside, Texas"}]}
@@ -38,6 +39,16 @@ def srcs(lst):
 
 
 # ── the checks, on real facts ────────────────────────────────────────────────
+
+def test_an_opening_that_never_names_the_statute_is_refused():
+    # Nov 16 PRA example: "... by voice vote on November 18. It would create a database of information on agency
+    # settlement agreements and deferred prosecution agreements." H.R. 7934 only borrows the act's definition of agency
+    text = ("The House passed H.R. 7934, the Settlement Agreement Information Database Act of 2026, by voice vote on "
+            "Wednesday, November 18.")
+    p = opening.problems(text, PRA, srcs(GOOD_PRA_SRC), dt.date(2026, 11, 16))
+    assert p == ["statute not named: say how the bill touches the Paperwork Reduction Act"]
+    assert not opening.problems(GOOD_JONES, JONES, srcs(GOOD_JONES_SRC), MON)        # "Jones Act" named
+
 
 def test_good_openings_pass():
     assert opening.problems(GOOD_JONES, JONES, srcs(GOOD_JONES_SRC), MON) == []
@@ -212,6 +223,19 @@ def test_too_long_is_rewritten_once_then_checked(monkeypatch):
     assert r["status"] == "kept" and r["text"] == good_text and len(calls) == 2 and calls[1]
 
 
+def test_an_opening_without_the_statute_gets_one_rewrite(monkeypatch):
+    calls = []
+    good, bad = "It borrows the Paperwork Reduction Act's definition.", "It creates a database."
+    monkeypatch.setattr(opening, "_call", lambda name, ftext, redo=None, why=None: (
+        calls.append(why), opening.Opening(paragraph=good if redo else bad, sources=[]))[1])
+    monkeypatch.setattr(opening, "facts", lambda *a: {})
+    monkeypatch.setattr(opening, "facts_text", lambda f: "")
+    monkeypatch.setattr(opening, "problems", lambda t, f, s, st: [] if t == good else
+                        ["statute not named: say how the bill touches the Paperwork Reduction Act"])
+    r = opening.write("Paperwork Reduction Act", dt.date(2026, 11, 16), {}, {})
+    assert r["status"] == "kept" and r["text"] == good and calls[1][0].startswith("statute not named")
+
+
 def test_sentence_count_ignores_bill_and_title_abbreviations():
     from tracker_weekly import opening
     t = ("H.R. 7934 from Rep. Gary J. Palmer passed on November 18. Sen. Eric Schmitt's S. 69 was reported. "
@@ -252,3 +276,57 @@ def test_member_without_label_triggers_one_rewrite(monkeypatch):
     monkeypatch.setattr(opening, "problems", lambda *a: [])
     r = opening.write("PRA", dt.date(2026, 11, 16), {}, {})
     assert r["status"] == "kept" and r["text"] == "The bill was reported." and calls[1]
+
+
+# H.R. 11055 (BRIDGE AI Act, Nov 18, 2026): the stored passage starts with the end of clause (E). The Nov 16 Privacy
+# Act example's opening read it as one: "It would require tasks done under agency oversight to follow the Privacy
+# Act's privacy and records rules." Clause (F) is a term of the memorandum of understanding for a private-sector detail.
+BRIDGE = ("tasks performed under Agency oversight. (F) Provisions requiring compliance with all applicable privacy and "
+          "records management requirements specified in section 552a of title 5, United States Code (commonly known as "
+          "the Privacy Act of 1974 ), and chapters 21, 29, 31, and 33 of title 44, United States Code (commonly referred to as")
+PRIVACY = [re.compile(p, re.I) for p in ["privacy act of 1974", r"\b552a\b"]]
+
+
+def test_the_passage_is_the_clause_that_names_the_statute_with_its_lead_in():
+    from pathlib import Path
+    cut = opening.statute_passage(BRIDGE, PRIVACY)
+    assert cut.startswith("(F) Provisions requiring compliance") and "oversight" not in cut
+    full = (Path(__file__).parent / "fixtures" / "BILLS-119hr11055ih.excerpt.htm").read_text(encoding="utf-8")
+    cut = opening.statute_passage(BRIDGE, PRIVACY, full)
+    assert cut.startswith("A detail under subsection (b)(2) shall be subject to a written memorandum of understanding")
+    assert "which shall include, at a minimum, the following: … (F) Provisions requiring compliance" in cut
+    assert "oversight" not in cut
+
+
+def test_clause_cutting_keeps_a_lead_in_and_leaves_plain_passages_alone():
+    pra = [re.compile(r"chapter 35 of title 44|\b3502\b", re.I)]
+    t = ("voters on or off the campus; and''. (e) Definitions.--In this section: (1) Agency.--The term ``agency'' has the "
+         "meaning given the term in section 3502(1) of title 44, United States Code. (2) Appropriate congressional "
+         "committees.--The term means-- (A) the Committee on Rules")
+    assert opening.statute_passage(t, pra) == ("(e) Definitions.--In this section: (1) Agency.--The term ``agency'' has "
+                                               "the meaning given the term in section 3502(1) of title 44, United States Code.")
+    plain = "Notwithstanding section 552a of title 5, the Commissioner shall make records available."
+    assert opening.statute_passage(plain, PRIVACY) == plain
+    inside = "the Secretary, consistent with section 552a of title 5. (2) Other.--The Secretary shall report."
+    assert opening.statute_passage(inside, PRIVACY) == inside          # the statute is in the words before the clauses
+
+
+def test_a_quote_across_clauses_is_refused():
+    assert opening.joins_clauses("tasks performed under Agency oversight. (F) Provisions requiring compliance")
+    assert opening.joins_clauses("the following: … (F) Provisions requiring compliance")
+    assert not opening.joins_clauses("Provisions requiring compliance with all applicable privacy and records management")
+    src = {"bill": "H.R. 11055", "title": "BRIDGE AI Act", "passage_from_bill_text": "x … " + BRIDGE}
+    p = does.problems("Requires agency tasks to follow the Privacy Act.", src,
+                      "tasks performed under Agency oversight. (F) Provisions requiring compliance", "Privacy Act of 1974")
+    assert any("joins separate clauses" in x for x in p)
+
+
+def test_add_passages_reads_the_full_text_only_when_the_lead_in_is_missing():
+    calls = []
+    b = {"key": "119-hr-11055", "excerpt": BRIDGE}
+    wk = {"new_bills": [{"bill": b, "actions": []}], "actions": [], "late_actions": []}
+    core = {"issue": {"text_patterns": ["privacy act of 1974", r"\b552a\b"]}}
+    opening.add_passages(wk, core, lambda bill: calls.append(bill["key"]) or "")
+    assert calls == ["119-hr-11055"] and b["passage"].startswith("(F) Provisions")
+    assert opening.bill_fact({"bill": b, "actions": []})["passage_from_bill_text"].startswith("(F) Provisions")
+    assert does.source(b, lambda bill: "")["passage_from_bill_text"].startswith("(F) Provisions")

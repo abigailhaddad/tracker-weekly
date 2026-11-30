@@ -157,6 +157,8 @@ def build(slug: str, start: dt.date, as_of: dt.datetime, cache: Path | None = No
             "excluded": wk["excluded"]}
     if wk["quiet"]:  # quiet weeks send nothing, and no other model is called
         return {"meta": meta, "subject": None, "body": None, "week": wk, "opening": None}
+    if use_llm is not False and llm_available():
+        opening.add_passages(wk, snap["core"], does.bill_text)   # each bill's passage cut to the statute's clauses
     op = make_opening(slug, name, start, wk, snap["core"], use_llm)
     meta["opening"] = {k: op.get(k) for k in ("status", "problems")}
     dz = make_does(slug, name, wk, use_llm)

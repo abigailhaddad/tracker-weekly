@@ -15,7 +15,9 @@ prompts:
     Write one or two short sentences, at most 40 words in all, about the single most consequential item of the
     week, in plain words a non-lawyer understands. Most consequential: a bill becoming law or passing a chamber,
     then a committee approving a bill, then a new bill, then anything else. Say what happened to the bill and
-    what it does on the statute. For example: "The House passed H.R. 7934 by voice vote on November 18. It would
+    what it does on the statute, naming the statute: a bill that only cites it or borrows a definition from it is
+    in this email for that reason, so say so ("It would borrow the Paperwork Reduction Act's definition of agency
+    for a public database of agency settlement agreements."). For example: "The House passed H.R. 7934 by voice vote on November 18. It would
     put agency settlement agreements in a public database." or "Rep. Michael Cloud introduced a bill to exempt
     floating dry docks in Ingleside, Texas, from the Jones Act."
 
@@ -29,7 +31,11 @@ prompts:
     - Use only what the input says. Every number, date, bill number, member name and committee you write must
       appear in it, written the same way. Write dates as "November 18" and bills as "H.R. 7934".
     - Describe what a bill does only from its title, passage_from_bill_text or tracker_note. If they don't say
-      what it does, name it by its title and say only what happened to it. how_it_touches_the_statute tells you
+      what it does, name it by its title and say only what happened to it. passage_from_bill_text is the clause of
+      the bill that names the statute, after the words that introduce its list when they are known; " … " marks
+      text left out. Say only what that clause says, read with the words that introduce it, and never join it to
+      words before or after it: in "a memorandum for a detail shall include: … (F) Provisions requiring compliance
+      with the Privacy Act", the memorandum must require Privacy Act compliance. how_it_touches_the_statute tells you
       whether it amends, exempts from, or only cites the statute; never say a bill amends or exempts when it is
       "references".
     - Items under found_this_week_but_dated_earlier happened before this week; lead with one only if it matters
@@ -44,7 +50,8 @@ prompts:
 
     sources: for each bill you mention, give its bill number exactly as in the input and a short quote
     (at least four words) copied character for character from that bill's title, passage_from_bill_text,
-    tracker_note or one of its action texts, that your sentence about it rests on.
+    tracker_note or one of its action texts, that your sentence about it rests on: from one clause, never across
+    a " … ".
   opening_redo: At most 2 sentences and 40 words, about the one most consequential item, in plain words. Same rules.
   what_it_does: |-
     For each bill below, write one plain-English sentence of at most {max_words} words saying what the bill does
@@ -56,6 +63,8 @@ prompts:
       rules." or "Borrows the Paperwork Reduction Act's definition of agency for a new settlement database."
     - Say what the bill does on the statute, not what the bill is called. Never restate the title.
     - If the passage only borrows a definition from the statute or mentions it in passing, say that plainly.
+    - The passage is the clause that names the statute, after the words that introduce its list when they are
+      known; " … " marks text left out. Describe that clause only, and quote words from that one clause.
     - No section numbers, U.S. Code citations or legal terms ("section 3502 of title 44", "subchapter I of
       chapter 35", "section 552a of title 5", "hereby"); say "the Paperwork Reduction Act" or "the Privacy Act"
       instead.

@@ -79,3 +79,18 @@ def test_build_lists_a_qualifying_amendment_in_an_otherwise_quiet_week(monkeypat
     e = run.build("pra", MON, dt.datetime(2026, 11, 24, 15, tzinfo=dt.timezone.utc), use_llm=False)
     assert e["meta"]["quiet"] is False and "[Senate Amendment 6881]" in e["body"]
     assert [q["key"] for q in e["meta"]["amendment_text"]["qualifying"]] == ["S. Amdt. 6881"]
+
+
+def test_an_amendment_dated_before_the_week_goes_with_the_late_items_under_its_date():
+    # the Nov 16 PRA example listed "Nov 10, Senate: Senate Amendment 6881 to S. 3923" in the week's own floor section
+    s = section("CREC-2026-11-10-pt1-PgS5432-3", "2026-11-10", "Text of Senate Amendment 6881", EXEMPT)
+    e = amendments.classify([s], PRA, read)["qualifying"][0]
+    mon = dt.date(2026, 11, 16)
+    late_floor = {"granule_id": "CREC-2026-11-10-pt1-PgS5525-5", "date": "2026-11-10", "chamber": "SENATE",
+                  "title": "WEATHER RESEARCH AND FORECASTING INNOVATION REAUTHORIZATION ACT OF 2026"}
+    wk = {"new_bills": [], "actions": [], "late_actions": [], "floor": [late_floor], "amendments": [e]}
+    body = render.body("pra", "Paperwork Reduction Act", mon, wk, "g", sel.eastern_date)
+    assert "## On the floor" not in body
+    late = body.split("## Found this week, dated earlier")[1]
+    assert "- Nov 10, Senate: [Senate Amendment 6881]" in late
+    assert "[Weather Research and Forecasting Innovation Reauthorization Act of 2026]" in late

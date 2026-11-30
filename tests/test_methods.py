@@ -52,3 +52,12 @@ def test_linked_files_exist():
                 assert (shared / Path(f).name).exists() and f.startswith("src/congress_common/"), f
             else:
                 assert repo == "tracker-weekly" and (ROOT / f).exists(), f
+
+
+def test_each_step_says_what_it_is_in_words_not_just_a_file_name():
+    # "- Selection: [select.py](...)" said nothing a reader could use (Nov 30, 2026)
+    for p in PAGES:
+        for b in p.read_text(encoding="utf-8").split("\n\n", 1)[1].strip().splitlines():
+            label, _, rest = b[2:].partition(": ")
+            words = re.sub(r"\[[\w.]+\.py\]\([^)]*\)", "", rest)
+            assert len(re.findall(r"[A-Za-z]{3,}", words)) >= 3, (p.name, b)

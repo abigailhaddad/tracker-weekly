@@ -109,6 +109,23 @@ KEEP_CAPS = ["Congress", "House", "Senate", "United States", "U.S.", "American",
              "Paperwork Reduction Act", "Jones Act", "Merchant Marine Act", "National Defense Authorization Act"]
 
 
+# A heading (or part of one) that is a law's or bill's name keeps Title Case, as congress-ai-weekly's ACT_NAME does:
+# "WEATHER RESEARCH AND FORECASTING INNOVATION REAUTHORIZATION ACT OF 2026" was "Weather research and forecasting
+# innovation reauthorization act of 2026" in the Nov 16 PRA example (a bill not in the email's own list).
+ACT_NAME = re.compile(r"(?i)\bact(?: of \d{4})?\.?$")
+SMALL_WORDS = {"a", "an", "and", "as", "at", "by", "for", "from", "in", "of", "on", "or", "the", "to", "with"}
+
+
+def act_case(seg: str) -> str:
+    """'weather research and forecasting innovation reauthorization act of 2026' -> 'Weather Research and
+    Forecasting Innovation Reauthorization Act of 2026'; any other segment is returned as it is."""
+    if not ACT_NAME.search(seg.strip()):
+        return seg
+    words = seg.split(" ")
+    return " ".join(w if (i and w.lower() in SMALL_WORDS) else "-".join(p[:1].upper() + p[1:] for p in w.split("-"))
+                    for i, w in enumerate(words))
+
+
 def sentence_case(title: str, names: list[str]) -> str:
     """'SETTLEMENT AGREEMENT INFORMATION DATABASE ACT OF 2026' -> 'Settlement Agreement Information Database
     Act of 2026' when that is a bill title in the email, else 'Settlement agreement information ...'.
@@ -118,6 +135,7 @@ def sentence_case(title: str, names: list[str]) -> str:
         return t
     out = t.lower()
     out = out[:1].upper() + out[1:]
+    out = " — ".join(act_case(seg) for seg in re.split(r"\s*(?:--|—)\s*", out))
     for n in sorted(set(names) | set(KEEP_CAPS) | set(STATE_NAMES), key=len, reverse=True):
         if n:
             out = re.sub(rf"(?<![\w]){re.escape(n.lower())}(?![\w])", lambda m, n=n: n, out, flags=re.I)
@@ -214,18 +232,28 @@ def body(slug: str, name: str, start: dt.date, wk: dict, generated_at: str, east
         for item in wk["actions"]:
             out += bill_block(slug, item, y, does)
         out.append("")
-    if wk["floor"] or wk.get("amendments"):
+    # a Record section or amendment dated before the week goes with the late items, under its date (the Nov 16 PRA
+    # example listed "Nov 10, Senate: Senate Amendment 6881 to S. 3923" in the week's own floor section)
+    early = lambda x: str(x.get("date") or "")[:10] < start.isoformat()  # noqa: E731
+    floor_now = [s for s in wk["floor"] if not early(s)]
+    amend_now = [e for e in wk.get("amendments", []) if not early(e)]
+    floor_late = [s for s in wk["floor"] if early(s)]
+    amend_late = [e for e in wk.get("amendments", []) if early(e)]
+    if floor_now or amend_now:
         out += [f"## {T['on_the_floor']}", ""]
-        out += [floor_line(slug, s, y, names) for s in wk["floor"]]
-        for e in wk.get("amendments", []):
+        out += [floor_line(slug, s, y, names) for s in floor_now]
+        for e in amend_now:
             out += amendment_block(e, y, does)
         out.append("")
-    if wk["late_actions"]:
+    if wk["late_actions"] or floor_late or amend_late:
         # dated before the week, first in the data this week (select.late_actions): no earlier email had them
         out += [f"## {T['late_heading']}", "", T["late_note"].format(days=LATE_LOOKBACK_DAYS), ""]
         above = {x["bill"]["key"] for x in wk["new_bills"] + wk["actions"]}
         for item in wk["late_actions"]:   # a bill already listed above keeps its "what it does" sentence there only
             out += bill_block(slug, item, y, None if item["bill"]["key"] in above else does)
+        out += [floor_line(slug, s, y, names) for s in floor_late]
+        for e in amend_late:
+            out += amendment_block(e, y, does)
         out.append("")
     if coming:
         out += [f"## {upcoming.HEADING}", ""] + [l for x in coming for l in upcoming.coming_up_block(x, "", in_scope)] + [""]

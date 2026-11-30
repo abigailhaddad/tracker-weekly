@@ -292,6 +292,11 @@ def test_all_caps_record_titles_get_sentence_case():
         "Settlement Agreement Information Database Act of 2026"
     assert render.sentence_case("WAIVING THE JONES ACT FOR PUERTO RICO", []) == "Waiving the Jones Act for Puerto Rico"
     assert render.sentence_case("Already Mixed", []) == "Already Mixed"
+    # a bill's name not in the email's own list keeps Title Case (Nov 16 PRA example: "Weather research and ...")
+    assert render.sentence_case("WEATHER RESEARCH AND FORECASTING INNOVATION REAUTHORIZATION ACT OF 2026", []) == \
+        "Weather Research and Forecasting Innovation Reauthorization Act of 2026"
+    assert render.sentence_case("SURVIVOR JUSTICE TAX PREVENTION ACT--CONTINUED", []) == \
+        "Survivor Justice Tax Prevention Act — continued"
 
 
 def test_the_leads_bill_is_linked_there_and_not_listed_again():

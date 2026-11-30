@@ -32,7 +32,8 @@ def fetchers(monkeypatch):
     monkeypatch.setattr(upcoming, "floor_entries", lambda now, c, errors: [
         {"key": "119-hr-12", "floor_text": "H.R. 12 - Farm Forms Act", "week": "2026-11-30"},
         {"key": "119-hr-99", "floor_text": "H.R. 99 - Post Office naming", "week": "2026-11-30"},
-        {"key": "119-hr-98", "floor_text": "H.R. 98 - amends chapter 35 of title 44", "week": "2026-12-07"}])
+        {"key": "119-hr-98", "floor_text": "H.R. 98 - amends chapter 35 of title 44", "week": "2026-12-07",
+         "senate_changes": True}])
 
 
 @pytest.mark.real_collect
@@ -59,17 +60,19 @@ def test_email_section_house_rules(fetchers):
     cu = coming.collect(CORE, NOW)
     wk = {"new_bills": [], "actions": [{"bill": {"key": "119-hr-12"}}], "late_actions": []}   # H.R. 12 already above
     items = coming.shown(cu, wk)
-    assert [x["id"] for x in items] == ["meeting-house-1", "meeting-house-2", "floor-119-hr-98"]   # by date
+    # by date; H.R. 12, already above, keeps its floor line (nothing else in the email says it is coming to the floor)
+    assert [x["id"] for x in items] == ["floor-119-hr-12", "meeting-house-1", "meeting-house-2", "floor-119-hr-98"]
     lines = [l for x in items for l in upcoming.coming_up_block(x, "")]
     assert lines == [
+        "- Week of Nov 30 · House floor · [H.R. 12](https://www.congress.gov/bill/119th-congress/house-bill/12) Farm Forms Act",
         "- Wed Dec 2 · House Oversight · Markup of H.R. 7934 ([House markup](https://www.congress.gov/event/119th-congress/house-event/1))",
         "- Thu Dec 3 · House Oversight (subcommittee hearing) · Cutting red tape: the Paperwork Reduction Act at 45 "
         "([House hearing](https://www.congress.gov/event/119th-congress/house-event/2))",
-        "- Week of Dec 7 · House floor · [H.R. 98](https://www.congress.gov/bill/119th-congress/house-bill/98) "
+        "- Week of Dec 7 · House floor · Vote on the Senate's changes to [H.R. 98](https://www.congress.gov/bill/119th-congress/house-bill/98) "
         "H.R. 98 - amends chapter 35 of title 44"]
     assert not any("Hearing:" in l or "Subcommittee on" in l or "  \n" in l for l in lines)
     rec = coming.record(cu, wk)
-    assert {x["id"]: x["in_email"] for x in rec["items"]}["floor-119-hr-12"] is False
+    assert {x["id"]: x["in_email"] for x in rec["items"]}["floor-119-hr-12"] is True   # its Coming up line
 
 
 @pytest.mark.real_collect
