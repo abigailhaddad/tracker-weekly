@@ -156,7 +156,7 @@ def test_a_record_gap_holds_the_send(monkeypatch, tmp_path, capsys):
          "subject": "S", "body": "Body.", "opening": None, "coming": {"changes": []}, "rebuild": lambda: "Body."}
     monkeypatch.setattr(run, "build", lambda *a, **k: e)
     monkeypatch.setattr(run.coming, "recheck", lambda cu: None)
-    monkeypatch.setattr(run.data, "freshness", lambda c, d: {"ok": True, "problems": []})
+    monkeypatch.setattr(run.data, "freshness", lambda c, d, **k: {"ok": True, "problems": []})
     monkeypatch.setitem(__import__("sys").modules, "topic_mail", type("M", (), {
         "send": staticmethod(lambda *a, mode, **k: sent.append(mode) or {"action": mode, "status": "draft"})}))
     args = ["--issue", "pra", "--week", "2026-11-16", "--as-of", "2026-11-24T21:00:00Z", "--out", str(tmp_path)]

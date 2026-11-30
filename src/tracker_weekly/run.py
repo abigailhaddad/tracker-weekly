@@ -194,6 +194,9 @@ def main(argv=None) -> int:
     ap.add_argument("--example", action="store_true",
                     help="label the draft an example (subject and edition), so it never counts as that week's edition")
     ap.add_argument("--no-llm", action="store_true", help="build without the written opening paragraph")
+    ap.add_argument("--skip-if-sent", action="store_true",
+                    help="do nothing if this week's edition already has a post (it was sent): the Tuesday 23:30 UTC "
+                         "retry run, which sends only what the 21:00 run held back")
     a = ap.parse_args(argv)
     if a.preview_to and a.mode != "draft":
         ap.error("--preview-to needs --mode draft (a test copy of a draft, never a send)")
@@ -206,6 +209,9 @@ def main(argv=None) -> int:
     if as_of.astimezone(sel.EASTERN).date() <= start + dt.timedelta(days=6):
         ap.error(f"--as-of {as_of.isoformat()} is before the week ends; the week would be incomplete")
 
+    if a.skip_if_sent and posts.has_post(Path("."), a.issue.replace("_", "-"), str(start)):
+        print(json.dumps({"issue": a.issue, "week": str(start), "skipped": "already sent (posts/ has it)"}))
+        return 0
     e = build(a.issue, start, as_of, a.cache, use_llm=False if a.no_llm else None)
     a.out.mkdir(parents=True, exist_ok=True)
     stem = a.out / f"{start}_{a.issue}"
@@ -224,7 +230,8 @@ def main(argv=None) -> int:
     held = []
     if a.mode == "send":
         # Check the data is current right before sending; if not, save a draft instead and say why.
-        f = data.freshness(e["meta"]["commit"], e["meta"]["commit_date"])
+        week_end = dt.datetime.combine(start + dt.timedelta(days=7), dt.time(), sel.EASTERN)
+        f = data.freshness(e["meta"]["commit"], e["meta"]["commit_date"], week_end=week_end)
         print(json.dumps({"freshness": f}), file=sys.stderr)
         problems = f["problems"] + record_hold
         if problems:

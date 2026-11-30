@@ -47,14 +47,20 @@ def test_every_issue_is_in_the_scheduled_default():
     assert build["env"]["ISSUES"] == f"${{{{ inputs.issues || '{default}' }}}}"   # what a scheduled run builds
 
 
-def test_scheduled_tuesday_2100_utc_like_the_congress_emails():
-    assert WF[True]["schedule"] == [{"cron": "0 21 * * 2"}]
+def test_scheduled_tuesday_2100_utc_like_the_congress_emails_with_a_2330_retry():
+    assert WF[True]["schedule"] == [{"cron": "0 21 * * 2"}, {"cron": "30 23 * * 2"}]
+    build = next(s for s in WF["jobs"]["week"]["steps"] if s.get("id") == "build")
+    # only the 23:30 run skips issues already sent; it sends what 21:00 held back (topic-mail never sends twice)
+    assert build["env"]["RETRY"] == "${{ github.event.schedule == '30 23 * * 2' && '1' || '' }}"
+    assert "${RETRY:+--skip-if-sent}" in build["with"]["run"]
 
 
-def test_tuesday_2100_run_passes_freshness_before_tuesdays_data_lands():
-    """At Tuesday 21:00 UTC the newest data may still be Monday's (lands 17-22 UTC); worst case ~31 hours old."""
+def test_tuesday_runs_use_mondays_data_before_tuesdays_lands():
+    """At Tuesday 21:00 UTC the newest data may still be Monday's (lands 17-22 UTC): collected after the week ended."""
     import datetime as dt
+    from zoneinfo import ZoneInfo
     from tracker_weekly import data
     now = dt.datetime(2026, 12, 1, 21, 0, tzinfo=dt.timezone.utc)
     monday_early = {"id": "m", "date": "2026-11-30T14:00:00Z"}
-    assert data.freshness("m", monday_early["date"], now, latest=monday_early)["ok"]
+    week_end = dt.datetime(2026, 11, 30, tzinfo=ZoneInfo("America/New_York"))
+    assert data.freshness("m", monday_early["date"], now, latest=monday_early, week_end=week_end)["ok"]

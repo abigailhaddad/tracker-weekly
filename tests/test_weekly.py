@@ -338,7 +338,7 @@ def held_env(monkeypatch, tmp_path):
     sent = []
     monkeypatch.setattr(run, "build", lambda *a, **k: fake_e())
     monkeypatch.setattr(run.coming, "recheck", lambda cu: None)
-    monkeypatch.setattr(run.data, "freshness", lambda c, d: {"ok": False, "problems": ["tracker data is 50 hours old"]})
+    monkeypatch.setattr(run.data, "freshness", lambda c, d, **k: {"ok": False, "problems": ["tracker data is 50 hours old"]})
     monkeypatch.setattr(run.posts, "write_post", lambda *a, **k: sent.append("post") or tmp_path / "post.md")
     monkeypatch.setitem(__import__("sys").modules, "topic_mail", type("M", (), {
         "send": staticmethod(lambda *a, mode, **k: sent.append(mode) or {"action": mode, "status": "draft"})}))
@@ -363,7 +363,7 @@ def test_example_and_dry_run_never_fail_on_stale_data(held_env):
 
 def test_a_real_send_saves_the_post_with_the_tag(held_env, monkeypatch, tmp_path):
     sent, args = held_env
-    monkeypatch.setattr(run.data, "freshness", lambda c, d: {"ok": True, "problems": []})
+    monkeypatch.setattr(run.data, "freshness", lambda c, d, **k: {"ok": True, "problems": []})
     monkeypatch.setattr(run.posts, "write_post", WRITE_POST)          # the real one, not the fixture's stub
     monkeypatch.setitem(__import__("sys").modules, "topic_mail", type("M", (), {
         "send": staticmethod(lambda topic, *a, mode, **k: sent.append(topic) or {"action": mode, "status": "sent"})}))
@@ -386,3 +386,17 @@ def test_a_titles_closing_period_does_not_run_into_the_sponsor():
     assert render.title_in_line("To rename a post office in Washington, D.C.") == "To rename a post office in Washington, D.C."
     assert render.title_in_line("To amend title 46, United States Code.") == "To amend title 46, United States Code"
     assert render.title_in_line("Ports, docks, etc.") == "Ports, docks, etc."
+
+
+def test_retry_skips_an_issue_already_sent_and_builds_one_that_was_not(monkeypatch, tmp_path):
+    """--skip-if-sent (the Tuesday 23:30 retry): a sent edition has a post, so nothing is built or sent again."""
+    built = []
+    monkeypatch.setattr(run, "build", lambda *a, **k: built.append(a[0]) or fake_e())
+    monkeypatch.chdir(tmp_path)
+    args = ["--week", "2026-11-16", "--as-of", "2026-11-23T15:00:00Z", "--out", str(tmp_path / "out"), "--skip-if-sent"]
+    (tmp_path / "posts" / "jones-act").mkdir(parents=True)
+    (tmp_path / "posts" / "jones-act" / "2026-11-16.md").write_text("---\ntopic: Jones Act\n---\nsent\n")
+    assert run.main(["--issue", "jones_act"] + args) == 0
+    assert built == []
+    run.main(["--issue", "pra"] + args)              # no post for pra: built (dry-run, nothing sent)
+    assert built == ["pra"]

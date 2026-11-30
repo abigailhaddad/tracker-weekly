@@ -84,24 +84,23 @@ def snapshot(slug: str, as_of: dt.datetime, cache: Path | None = None) -> dict:
             "core": core, "actions": actions}
 
 
-MAX_AGE_HOURS = 36   # the tracker publishes daily (17:00–22:00 UTC); older than this means a run failed or stalled
-
-
 def freshness(commit_id: str, commit_date: str, now: dt.datetime | None = None,
-              latest: dict | None = None) -> dict:
-    """Before a send: is this email built from the dataset's newest commit, and is that commit recent?
+              latest: dict | None = None, *, week_end: dt.datetime) -> dict:
+    """Before a send: is this email built from the dataset's newest commit, collected after the week ended?
 
-    Both must hold. If the tracker's daily run stalled, its newest data can be days old; if a run is
-    rebuilt with --as-of, it may not be the newest. Either way the email should not go out as current.
+    Both must hold. week_end is the moment the email's week is over (the Monday after it, 00:00 Eastern): data
+    committed before then can't hold the whole week, whether the tracker's daily run stalled or it just hasn't run
+    yet. A commit that lands while the email is building means it isn't built from the newest data.
     """
     now = now or dt.datetime.now(dt.timezone.utc)
     latest = latest or commit_at(now)
-    age_h = (now - _parse_ts(latest["date"])).total_seconds() / 3600
+    collected = _parse_ts(latest["date"])
     problems = []
     if commit_id != latest["id"]:
         problems.append(f"built from commit {commit_id[:10]} ({commit_date}), but the newest is "
                         f"{latest['id'][:10]} ({latest['date']})")
-    if age_h > MAX_AGE_HOURS:
-        problems.append(f"the newest tracker data is {age_h:.0f} hours old (limit {MAX_AGE_HOURS})")
+    if collected <= week_end:
+        problems.append(f"the newest tracker data ({latest['date']}) was collected before the week ended "
+                        f"({week_end.isoformat(timespec='minutes')}), so it can't hold the whole week")
     return {"ok": not problems, "problems": problems, "latest_commit": latest["id"], "latest_date": latest["date"],
-            "age_hours": round(age_h, 1), "checked_at": now.isoformat(timespec="seconds")}
+            "week_end": week_end.isoformat(timespec="seconds"), "checked_at": now.isoformat(timespec="seconds")}
