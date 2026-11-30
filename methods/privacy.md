@@ -1,6 +1,6 @@
 Bills and actions touching the Privacy Act from Legislative Issue Tracker, and Congressional Record sections from GovInfo.
 
-- Bills and actions: the tracker's Privacy Act page, built from Congress.gov and GovInfo and [published on Hugging Face](https://huggingface.co/datasets/abigailhaddad/legislative-issue-tracker)
+- Bills and actions: the tracker's Privacy Act bills, built from Congress.gov and GovInfo and [published on Hugging Face](https://huggingface.co/datasets/abigailhaddad/legislative-issue-tracker)
 - Congressional Record: every section of each day's Record on [GovInfo](https://www.govinfo.gov/app/collection/crec) that names the statute or a bill the tracker follows ([floor.py](https://github.com/abigailhaddad/tracker-weekly/blob/main/src/tracker_weekly/floor.py), [record.py](https://github.com/abigailhaddad/congress-common/blob/main/src/congress_common/record.py)); Claude reads each one and leaves out passing mentions, and amendment text is listed only when it changes or exempts from the statute ([amendments.py](https://github.com/abigailhaddad/tracker-weekly/blob/main/src/tracker_weekly/amendments.py))
 - Selection: [select.py](https://github.com/abigailhaddad/tracker-weekly/blob/main/src/tracker_weekly/select.py)
 - Actions: Congress.gov's action lines in plain words, procedure dropped ([actions.py](https://github.com/abigailhaddad/congress-common/blob/main/src/congress_common/actions.py))

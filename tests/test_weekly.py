@@ -306,7 +306,8 @@ def test_the_leads_bill_is_linked_there_and_not_listed_again():
                        opening="The House passed H.R. 7934 by voice vote on November 18. It would set up a database.")
     assert body.startswith("## Top item\n\nThe House passed [H.R. 7934](https://www.congress.gov/bill/119th-congress/x/7934) by voice")
     parts = body.split("\n\n")
-    assert parts[-2].startswith("[All ") and parts[-1].startswith("Written with Claude.")   # the tracker link sits last, above the footer
+    # 2026-11-30: no link to the issue tracker's site; the footer is last
+    assert "legislative-issue-tracker" not in body and parts[-1].startswith("Written with Claude.")
     assert body.count("7934") == 2                       # the lead's text and its link, nothing below
     assert "**[S. 69]" in body and "## What else happened this week" in body   # the lead named a bill
     assert "## On the floor" not in body                 # the Record section was only about the lead's bill
@@ -400,3 +401,20 @@ def test_retry_skips_an_issue_already_sent_and_builds_one_that_was_not(monkeypat
     assert built == []
     run.main(["--issue", "pra"] + args)              # no post for pra: built (dry-run, nothing sent)
     assert built == ["pra"]
+
+
+def test_emails_never_link_to_the_issue_trackers_site():
+    """2026-11-30 (Abigail): emails link only to sources (Congress.gov, GovInfo) and our own pages. A bill without a
+    Congress.gov URL in the data and a Record section without a GovInfo URL still get those, built from their IDs."""
+    b = {"key": "119-hr-10971"}
+    assert render.bill_link("jones_act", b) == "https://www.congress.gov/bill/119th-congress/house-bill/10971"
+    line = render.floor_line("pra", {"granule_id": "CREC-2026-11-18-pt1-PgS5729-6", "date": "2026-11-18",
+                                     "chamber": "S", "title": "X", "mention_kind": "printed"})
+    assert "https://www.govinfo.gov/app/details/CREC-2026-11-18/CREC-2026-11-18-pt1-PgS5729-6" in line
+    assert "legislative-issue-tracker" not in line
+    import tracker_weekly
+    from pathlib import Path
+    src = Path(tracker_weekly.__file__).parent
+    for f in list(src.glob("*.py")) + list(src.glob("*.yaml")):
+        text = f.read_text(encoding="utf-8")
+        assert "vercel.app" not in text, f

@@ -135,7 +135,6 @@ text:
   subject: "{name}: week of {week}"
   example_prefix: "[Example] "            # example drafts and test copies
   top_item: Top item                       # heading over the lead
-  all_bills: "[All {name} bills on the tracker]({url})."   # last line before the footer
   new_bills: New bills
   what_happened: What happened this week
   what_else_happened: What else happened this week   # when the lead names one of the week's bills

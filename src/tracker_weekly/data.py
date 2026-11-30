@@ -2,7 +2,7 @@
 
 The tracker  publishes its site data to the public
 dataset abigailhaddad/legislative-issue-tracker once a day; the live site at
- reads the same files. Every daily publish is a dataset
+the tracker's website reads the same files. Every daily publish is a dataset
 commit, so a snapshot as of any past moment can be read by commit id. That is what lets a run
 see what the data looked like when the previous email went out (see select.late_*).
 """

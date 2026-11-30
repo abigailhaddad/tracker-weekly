@@ -18,15 +18,15 @@ from .llm import CONFIG
 from .select import LATE_LOOKBACK_DAYS
 
 T = CONFIG["text"]            # every word below is in prompts.yaml (text)
-SITE = ""
 REPO = "https://github.com/abigailhaddad/tracker-weekly"   # the one place the repo URL is written (email footer)
 BILL_TYPES = {"hr": "H.R.", "s": "S.", "hres": "H.Res.", "sres": "S.Res.", "hjres": "H.J.Res.",
               "sjres": "S.J.Res.", "hconres": "H.Con.Res.", "sconres": "S.Con.Res."}
 CHAMBERS = T["chambers"]
 
 
-def tracker_url(slug: str, kind: str, item_id: str) -> str:
-    return f"{SITE}/#/issue/{slug}/{kind}/{quote(str(item_id), safe='')}"
+def govinfo_url(granule_id: str) -> str:
+    """A Congressional Record section's GovInfo page (the package is the day: CREC-YYYY-MM-DD)."""
+    return f"https://www.govinfo.gov/app/details/{granule_id[:15]}/{quote(str(granule_id), safe='')}"
 
 
 def ordinal(n) -> str:
@@ -73,8 +73,9 @@ def short_week(start: dt.date) -> str:
 
 
 def bill_link(slug: str, b: dict) -> str:
-    """One link per bill: Congress.gov when the data has it, else the tracker's page."""
-    return b.get("congress_url") or tracker_url(slug, "bill", b["key"])
+    """One link per bill, always Congress.gov. The emails link only to the source (Congress.gov, GovInfo) and our own
+    pages, never to the issue tracker's site (2026-11-30)."""
+    return b.get("congress_url") or congress.bill_url(b["key"])
 
 
 def title_in_line(title: str) -> str:
@@ -138,11 +139,11 @@ def _speaker(w: dict) -> str:
 
 
 def floor_line(slug: str, s: dict, year: int | None = None, names: list[str] | None = None) -> str:
-    """One link per Record section: GovInfo when the data has it, else the tracker's page."""
+    """One link per Record section, always GovInfo."""
     chamber = CHAMBERS.get(str(s.get("chamber") or "").upper(), s.get("chamber") or "")
     who = (T["speaking"].format(speakers=", ".join(_speaker(w) for w in s.get("speakers") or []))
            if s.get("mention_kind") == "speech" else T["printed_text"])
-    link = s.get("url") or tracker_url(slug, "speech", s["granule_id"])
+    link = s.get("url") or govinfo_url(s["granule_id"])
     return (f"- {short_date(s.get('date'), year)}, {esc(chamber)}: "
             f"[{esc(sentence_case(s.get('title'), names or []))}]({url(link)}) — {who}")
 
@@ -198,7 +199,6 @@ def body(slug: str, name: str, start: dt.date, wk: dict, generated_at: str, east
     from .does import NO_TEXT
     end = start + dt.timedelta(days=6)
     y = end.year
-    all_bills = T["all_bills"].format(name=esc(name), url=url(f"{SITE}/#/issue/{slug}"))
     items = wk["new_bills"] + wk["actions"] + wk["late_actions"]
     names = [str(x["bill"].get("title") or "") for x in items] + [name]
     what = T["what_else_happened"] if lead_names_a_bill(opening, wk, y) else T["what_happened"]
@@ -229,7 +229,6 @@ def body(slug: str, name: str, start: dt.date, wk: dict, generated_at: str, east
         out.append("")
     if coming:
         out += [f"## {upcoming.HEADING}", ""] + [l for x in coming for l in upcoming.coming_up_block(x, "", in_scope)] + [""]
-    out += [all_bills, ""]
     claude = bool(opening) or any(v and v != NO_TEXT for v in (does or {}).values())
     out += [footer(how_url(slug.replace("_", "-")), REPO, claude)]
     return "\n".join(out)
