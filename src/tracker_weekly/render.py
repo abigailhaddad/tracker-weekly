@@ -1,5 +1,6 @@
-"""Markdown email bodies. The lists come from the tracker's data; the optional opening paragraph is
-written by Claude and has already passed opening.problems() before it gets here."""
+"""Markdown email bodies. The bills and actions come from the tracker's data, the Record sections from GovInfo
+(floor.py); the optional opening paragraph is written by Claude and has already passed opening.problems() before it
+gets here."""
 from __future__ import annotations
 
 import datetime as dt
@@ -176,8 +177,7 @@ def lead_and_rest(slug: str, opening: str | None, wk: dict, year: int) -> tuple[
     rest = dict(wk)
     for k in ("new_bills", "actions", "late_actions"):
         rest[k] = [x for x in wk[k] if x["bill"]["key"] != key]
-    for k in ("floor", "late_floor"):
-        rest[k] = [s for s in wk[k] if set(s.get("bills") or []) != {key}]
+    rest["floor"] = [s for s in wk["floor"] if set(s.get("bills") or []) != {key}]
     return text, rest
 
 
@@ -220,13 +220,12 @@ def body(slug: str, name: str, start: dt.date, wk: dict, generated_at: str, east
         for e in wk.get("amendments", []):
             out += amendment_block(e, y, does)
         out.append("")
-    if wk["late_actions"] or wk["late_floor"]:
-        # dated before the week, first in the data this week (select.late_*): no earlier email had them
+    if wk["late_actions"]:
+        # dated before the week, first in the data this week (select.late_actions): no earlier email had them
         out += [f"## {T['late_heading']}", "", T["late_note"].format(days=LATE_LOOKBACK_DAYS), ""]
         above = {x["bill"]["key"] for x in wk["new_bills"] + wk["actions"]}
         for item in wk["late_actions"]:   # a bill already listed above keeps its "what it does" sentence there only
             out += bill_block(slug, item, y, None if item["bill"]["key"] in above else does)
-        out += [floor_line(slug, s, y, names) for s in wk["late_floor"]]
         out.append("")
     if coming:
         out += [f"## {upcoming.HEADING}", ""] + [l for x in coming for l in upcoming.coming_up_block(x, "", in_scope)] + [""]

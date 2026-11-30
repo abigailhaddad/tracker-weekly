@@ -104,7 +104,7 @@ def snap():
     acts = {"119-hr-10971": [{"date": "2026-11-10", "text": "Introduced in House"},
                              {"date": "2026-11-10", "text": "Referred to the House Committee on Transportation and Infrastructure.",
                               "committees": ["Transportation and Infrastructure Committee"]}]}
-    return {"core": {"bills": [backfill, b], "speeches": [], "generated_at": "2026-11-15T17:12:56+00:00"},
+    return {"core": {"bills": [backfill, b], "generated_at": "2026-11-15T17:12:56+00:00"},
             "actions": acts, "commit": "c", "commit_date": "d", "generated_at": "2026-11-15T17:12:56+00:00"}
 
 

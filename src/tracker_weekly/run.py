@@ -9,8 +9,9 @@ what the scheduled run would have seen. A week with nothing in it is quiet: no e
 --mode dry-run (default) writes the email to --out and touches nothing else; with
 --check-buttondown it also asks topic-mail to look up the topic's tag and any earlier send of
 this edition (reads only, needs BUTTONDOWN_API_KEY). draft saves a checked Buttondown draft;
-send sends. A send held back because the tracker data is stale still saves the draft, then exits 3
-so the scheduled run fails and says why.
+send sends. A send held back because the tracker data is stale, or the week's Congressional Record is not
+complete on GovInfo or could not be checked (floor.py), still saves the draft, then exits 3 so the scheduled run
+fails and says why.
 
 The opening paragraph is written by Claude (opening.py) and needs ANTHROPIC_API_KEY. Without the key,
 or with --no-llm, or if the paragraph fails any check, the email is built without it and the run log
@@ -28,7 +29,7 @@ from pathlib import Path
 from congress_common import http as congress_http
 from topic_mail import posts
 
-from . import amendments, coming, data, does, llm, opening, render
+from . import amendments, coming, data, does, floor, llm, opening, render
 
 congress_http.UA = {"User-Agent": "tracker-weekly (github.com/abigailhaddad/tracker-weekly)"}
 from . import select as sel
@@ -80,17 +81,41 @@ def make_does(slug: str, name: str, wk: dict, use_llm: bool | None) -> dict | No
 
 
 def late_record(wk: dict) -> dict:
-    """Items dated before the week that first appeared in this week's data. The actions and the Record sections other
-    than amendment text are in the email (late_actions, late_floor); amendment text is in it only if amendments.py
-    finds it does something to the statute."""
-    return {"note": "dated before the week, first in the tracker's data this week; in the email, each with its date "
-                    "(amendment text only if it does something to the statute)",
+    """Actions dated before the week that first appeared in this week's data; in the email, each with its date."""
+    return {"note": "dated before the week, first in the tracker's data this week; in the email, each with its date",
             "actions": [{"bill": render.bill_label(x["bill"]), "key": x["bill"]["key"], "title": x["bill"].get("title"),
                          "label": x["bill"].get("match_type"),
                          "actions": [{"date": a.get("date"), "text": a.get("text")} for a in x["actions"]]}
-                        for x in wk["late_arriving"]["actions"]],
-            "floor": [{"date": s.get("date"), "chamber": s.get("chamber"), "title": s.get("title"), "url": s.get("url"),
-                       "mention": s.get("mention_kind"), "bills": s.get("bills")} for s in wk["late_arriving"]["floor"]]}
+                        for x in wk["late_arriving"]["actions"]]}
+
+
+def read_record(slug: str, name: str, core: dict, start: dt.date, as_of: dt.datetime, use_llm: bool) -> dict:
+    """The week's Record from GovInfo (floor.py): sections to list, amendment text to classify, and what holds a send."""
+    rec = floor.collect(core, start, as_of)
+    floor.log(slug, rec)
+    amend = [s for s in rec["sections"] if amendments.is_amendment_text(s)]
+    other = [s for s in rec["sections"] if not amendments.is_amendment_text(s)]
+    for s in amend:
+        s["check"] = {"status": "amendment text, classified by amendments.py", "reason": None, "quote": None,
+                      "quote_found": None}
+    problems = []
+    if use_llm:
+        problems = floor.check(slug, name, core, other)["problems"]
+    else:
+        floor.unchecked(other, "no model: ANTHROPIC_API_KEY is not set, or --no-llm")
+    for p in problems:
+        print(f"{slug}: {p}", file=sys.stderr)
+    kept = [s for s in other if s["check"]["status"] == "kept"]
+    hold = [f"Record issue {n} is not on GovInfo yet (it may be a day of this week)" for n in rec["gaps"]]
+    hold += rec["errors"]
+    if n := sum(1 for s in other if s["check"]["status"] == "unchecked"):
+        hold.append(f"{n} Record section(s) matching the issue could not be checked, so are not listed")
+    print(f"{slug}: Record: {len(other)} sections checked, {len(kept)} kept; {len(amend)} amendment text", file=sys.stderr)
+    return {"floor": kept, "amendment_candidates": amend, "hold": hold,
+            "meta": {"source": "GovInfo, Congressional Record (CREC), read by floor.py", "days": rec["days"],
+                     "issues": rec["issues"], "gaps": rec["gaps"], "sections_read": rec["granules"],
+                     "skipped_boilerplate": rec["skipped"], "errors": rec["errors"], "check_problems": problems,
+                     "hold": hold, "sections": [floor.summary(s) for s in rec["sections"]]}}
 
 
 def build(slug: str, start: dt.date, as_of: dt.datetime, cache: Path | None = None,
@@ -102,9 +127,15 @@ def build(slug: str, start: dt.date, as_of: dt.datetime, cache: Path | None = No
     except data.NoSnapshot as exc:  # only before the dataset's history begins
         print(f"no previous snapshot ({exc}); late-arriving items are not recorded", file=sys.stderr)
         prev = None
-    wk = sel.week(snap, prev, start)
-    am = amendments.classify(wk["amendment_candidates"], coming.patterns(snap["core"])) if wk["amendment_candidates"] \
-        else {"qualifying": [], "generic": [], "unreadable": []}
+    if use_llm is None:
+        use_llm = llm_available()
+        if not use_llm:
+            print(f"{slug}: ANTHROPIC_API_KEY is not set; building the email without the opening paragraph, the "
+                  f"'what it does' sentences and the Record check", file=sys.stderr)
+    rec = read_record(slug, name, snap["core"], start, as_of, use_llm)
+    wk = sel.week(snap, prev, start, floor=rec["floor"], amendment_candidates=rec["amendment_candidates"])
+    am = amendments.classify(wk["amendment_candidates"], coming.patterns(snap["core"]), read=lambda s: s["text"]) \
+        if wk["amendment_candidates"] else {"qualifying": [], "generic": [], "unreadable": []}
     wk["amendments"] = am["qualifying"]
     wk["quiet"] = wk["quiet"] and not wk["amendments"]
     for u in am["unreadable"]:
@@ -118,13 +149,13 @@ def build(slug: str, start: dt.date, as_of: dt.datetime, cache: Path | None = No
                        "new_bill_actions": sum(len(x["actions"]) for x in wk["new_bills"]),
                        "actions": sum(len(x["actions"]) for x in wk["actions"]),
                        "bills_with_actions": len(wk["actions"]), "floor": len(wk["floor"]),
-                       "late_arriving_actions": sum(len(x["actions"]) for x in wk["late_arriving"]["actions"]),
-                       "late_arriving_floor": len(wk["late_arriving"]["floor"])},
+                       "late_arriving_actions": sum(len(x["actions"]) for x in wk["late_arriving"]["actions"])},
             "late_arriving": late_record(wk),
+            "record": rec["meta"],
             "amendment_text": {"note": "amendment text in the Record; only amendments that do something to the statute "
                                        "are in the email", **am},
             "excluded": wk["excluded"]}
-    if wk["quiet"]:  # quiet weeks send nothing, and no model is called
+    if wk["quiet"]:  # quiet weeks send nothing, and no other model is called
         return {"meta": meta, "subject": None, "body": None, "week": wk, "opening": None}
     op = make_opening(slug, name, start, wk, snap["core"], use_llm)
     meta["opening"] = {k: op.get(k) for k in ("status", "problems")}
@@ -154,7 +185,8 @@ def main(argv=None) -> int:
     ap.add_argument("--as-of", help="use the data published at this moment (ISO, default now)")
     ap.add_argument("--mode", choices=["dry-run", "draft", "send"], default="dry-run")
     ap.add_argument("--out", type=Path, default=Path("out"))
-    ap.add_argument("--cache", type=Path, help="cache downloaded snapshots here (by commit id)")
+    ap.add_argument("--cache", type=Path, help="cache downloaded snapshots (by commit id) and Record days here "
+                                               "(default: Record days only, in .cache)")
     ap.add_argument("--check-buttondown", action="store_true",
                     help="in dry-run, also have topic-mail look up the tag and earlier sends (reads only)")
     ap.add_argument("--preview-to", action="append", default=[],
@@ -165,6 +197,8 @@ def main(argv=None) -> int:
     a = ap.parse_args(argv)
     if a.preview_to and a.mode != "draft":
         ap.error("--preview-to needs --mode draft (a test copy of a draft, never a send)")
+    # the day's Record is one zip on GovInfo, read for each issue: kept on disk so the next issue's run reuses it
+    congress_http.CACHE = (a.cache or Path(".cache")) / "govinfo"
     as_of = parse_as_of(a.as_of)
     start = dt.date.fromisoformat(a.week) if a.week else sel.last_full_week(as_of.astimezone(sel.EASTERN).date())
     if start.weekday() != 0:
@@ -176,8 +210,12 @@ def main(argv=None) -> int:
     a.out.mkdir(parents=True, exist_ok=True)
     stem = a.out / f"{start}_{a.issue}"
     stem.with_suffix(".json").write_text(json.dumps(e["meta"], indent=2))
+    record_hold = e["meta"]["record"]["hold"]
     if e["meta"]["quiet"]:
         print(json.dumps({"issue": a.issue, "week": str(start), "quiet": True, "counts": e["meta"]["counts"]}))
+        if a.mode == "send" and record_hold:   # quiet only as far as can be told: nothing is sent, and the run fails
+            print(f"HELD: {a.issue} looks quiet, but: " + "; ".join(record_hold), file=sys.stderr)
+            return 3
         return 0
     stem.with_suffix(".md").write_text(e["subject"] + "\n\n" + e["body"] + "\n")
     stem.with_suffix(".opening.json").write_text(json.dumps(e["opening"], indent=2, ensure_ascii=False))
@@ -188,10 +226,11 @@ def main(argv=None) -> int:
         # Check the data is current right before sending; if not, save a draft instead and say why.
         f = data.freshness(e["meta"]["commit"], e["meta"]["commit_date"])
         print(json.dumps({"freshness": f}), file=sys.stderr)
-        if not f["ok"]:
-            print("NOT SENDING, saving a draft instead: " + "; ".join(f["problems"]), file=sys.stderr)
+        problems = f["problems"] + record_hold
+        if problems:
+            print("NOT SENDING, saving a draft instead: " + "; ".join(problems), file=sys.stderr)
             a.mode = "draft"
-            held = f["problems"]
+            held = problems
     if a.mode in ("draft", "send"):
         coming.recheck(e["coming"])                     # meetings canceled since the build are dropped
         e["body"] = e["rebuild"]()

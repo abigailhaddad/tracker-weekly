@@ -38,7 +38,7 @@ def test_a_qualifying_amendment_gets_an_entry_naming_its_bill():
     e = r["qualifying"][0]
     assert e["bill"] == "S. 3923" and e["bill_key"] == "119-s-3923"
     assert e["passage"].startswith("Subchapter I of chapter 35 of title 44, United States Code, shall not apply")
-    wk = {"new_bills": [], "actions": [], "late_actions": [], "floor": [], "late_floor": [], "amendments": [e]}
+    wk = {"new_bills": [], "actions": [], "late_actions": [], "floor": [], "amendments": [e]}
     body = render.body("pra", "Paperwork Reduction Act", MON, wk, "g", sel.eastern_date,
                        does={"S. Amdt. 6881": "Exempts information collected in post-storm surveys from the Paperwork Reduction Act."})
     assert ("- Nov 18, Senate: [Senate Amendment 6881](https://www.govinfo.gov/app/details/CREC-2026-11-18/"
@@ -52,21 +52,11 @@ def test_generic_amendment_text_stays_out():
     secs = [section("CREC-2026-11-18-pt1-PgS5576-3", "2026-11-18", "TEXT OF AMENDMENTS", DEFINITION + " " + FISMA + " " + RUN_ON)]
     r = amendments.classify(secs, PRA, read)
     assert r["qualifying"] == [] and [e["number"] for e in r["generic"]] == [6883, 6890, 6891]
-    s = {"core": {"bills": [], "speeches": [dict(secs[0], bills=["119-hr-2347"])]}, "actions": {}}
-    wk = sel.week(s, None, MON)
+    s = {"core": {"bills": []}, "actions": {}}
+    wk = sel.week(s, None, MON, amendment_candidates=[dict(secs[0], bills=["119-hr-2347"])])
     assert wk["floor"] == [] and [x["granule_id"] for x in wk["amendment_candidates"]] == ["CREC-2026-11-18-pt1-PgS5576-3"]
     assert wk["quiet"] is True                                   # naming a tracked bill doesn't make it news
     assert "Text of amendments".lower() not in render.body("pra", "PRA", MON, wk, "g", sel.eastern_date).lower()
-
-
-def test_a_late_qualifying_amendment_still_shows():
-    late = section("CREC-2026-11-10-pt1-PgS5432-3", "2026-11-10", "Text of Senate Amendment 6881", EXEMPT)
-    now = {"core": {"bills": [], "speeches": [late]}, "actions": {}}
-    prev = {"core": {"bills": [], "speeches": []}, "actions": {}}
-    wk = sel.week(now, prev, MON)
-    assert wk["late_arriving"]["floor"] == [late] and wk["amendment_candidates"] == [late]
-    r = amendments.classify(wk["amendment_candidates"], PRA, read)
-    assert [e["date"] for e in r["qualifying"]] == ["2026-11-10"]
 
 
 def test_one_amendment_over_two_sections_is_one_entry_and_unreadable_is_recorded():
@@ -82,10 +72,10 @@ def test_one_amendment_over_two_sections_is_one_entry_and_unreadable_is_recorded
 
 def test_build_lists_a_qualifying_amendment_in_an_otherwise_quiet_week(monkeypatch):
     s = section("CREC-2026-11-18-pt1-PgS5432-3", "2026-11-18", "Text of Senate Amendment 6881", EXEMPT)
-    core = {"issue": {"text_patterns": ["chapter 35 of title 44"]}, "bills": [], "speeches": [s]}
+    s["text"] = EXEMPT                                     # floor.py keeps each section's text; amendments.py reads it
+    core = {"issue": {"text_patterns": ["chapter 35 of title 44"]}, "bills": [], "record_sections": [s]}
     snap = {"core": core, "actions": {}, "commit": "c", "commit_date": "2026-11-24T00:00:00Z", "generated_at": "g"}
     monkeypatch.setattr(run.data, "snapshot", lambda slug, as_of, cache=None: snap)
-    monkeypatch.setattr(amendments, "fetch", read)
     e = run.build("pra", MON, dt.datetime(2026, 11, 24, 15, tzinfo=dt.timezone.utc), use_llm=False)
     assert e["meta"]["quiet"] is False and "[Senate Amendment 6881]" in e["body"]
     assert [q["key"] for q in e["meta"]["amendment_text"]["qualifying"]] == ["S. Amdt. 6881"]

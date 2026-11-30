@@ -19,8 +19,8 @@ def bill(key, match_type="references", first_seen="2026-09-22T14:00:00+00:00", t
 BACKFILL = bill("119-hr-1", first_seen="2026-09-22T14:00:00+00:00")  # sets the issue's backfill day
 
 
-def snap(bills, actions=None, speeches=None):
-    return {"core": {"bills": [BACKFILL] + bills, "speeches": speeches or [], "generated_at": "2026-11-23T00:00:00+00:00"},
+def snap(bills, actions=None):
+    return {"core": {"bills": [BACKFILL] + bills, "generated_at": "2026-11-23T00:00:00+00:00"},
             "actions": actions or {}, "commit": "c", "commit_date": "d", "generated_at": "g"}
 
 
@@ -53,12 +53,6 @@ def test_actions_on_the_edges_are_in_and_just_outside_are_out():
     s = snap([bill("119-hr-2")], {"119-hr-2": [act("2026-11-15"), act("2026-11-16"), act("2026-11-22"), act("2026-11-23")]})
     wk = sel.week(s, None, MON)
     assert [a["date"] for a in wk["actions"][0]["actions"]] == ["2026-11-16", "2026-11-22"]
-
-
-def test_floor_edges():
-    sp = [{"granule_id": g, "date": d, "mention_kind": "speech", "title": "T"} for g, d in
-          [("a", "2026-11-15"), ("b", "2026-11-16"), ("c", "2026-11-22"), ("d", "2026-11-23")]]
-    assert [s["granule_id"] for s in sel.week(snap([], speeches=sp), None, MON)["floor"]] == ["b", "c"]
 
 
 def test_first_seen_uses_us_eastern_date():
@@ -96,12 +90,11 @@ def test_one_action_makes_a_week_not_quiet():
 
 
 def test_only_excluded_items_is_still_quiet():
-    s = snap([bill("119-hr-2", "related", first_seen="2026-11-17T15:00:00+00:00")], {"119-hr-2": [act("2026-11-18")]},
-             [{"granule_id": "g", "date": "2026-11-18", "mention_kind": "none", "title": "T"}])
+    s = snap([bill("119-hr-2", "related", first_seen="2026-11-17T15:00:00+00:00")], {"119-hr-2": [act("2026-11-18")]})
     wk = sel.week(s, None, MON)
     assert wk["quiet"] is True
     assert wk["excluded"] == {"actions_on_related_or_none_bills": 1, "actions_on_bills_not_in_bill_list": 0,
-                              "floor_sections_about_neighbour_only": 1, "new_bills_related_or_none": 1}
+                              "new_bills_related_or_none": 1}
 
 
 # --- related / none exclusion ----------------------------------------------------------------
@@ -158,22 +151,18 @@ def test_late_action_goes_in_the_next_email_with_its_date():
 
 def test_late_items_beside_real_news_are_listed_after_the_week_and_amendment_text_is_not():
     news, late = bill("119-hr-3", title="News Act"), bill("119-hr-2", title="Late Act")
-    amend = {"granule_id": "nov", "date": "2026-11-10", "mention_kind": "inserted_text", "title": "TEXT OF AMENDMENTS",
+    amend = {"granule_id": "nov", "date": "2026-11-18", "mention_kind": "inserted_text", "title": "TEXT OF AMENDMENTS",
              "chamber": "SENATE", "url": "https://www.govinfo.gov/x", "bills": ["119-hr-2"]}
-    house = {"granule_id": "h", "date": "2026-11-12", "mention_kind": "inserted_text", "chamber": "HOUSE",
-             "title": "SETTLEMENT AGREEMENT INFORMATION DATABASE ACT OF 2026", "url": "https://www.govinfo.gov/h"}
     prev = snap([news, late], {"119-hr-2": [act("2026-11-12", "Introduced.")]})
     now = snap([news, late], {"119-hr-2": [act("2026-11-12", "Introduced."), act("2026-11-13", "Referred.")],
-                              "119-hr-3": [act("2026-11-18", "Passed/agreed to in House: On passage Passed by voice vote.")]},
-               speeches=[amend, house])
-    wk = sel.week(now, prev, MON)
+                              "119-hr-3": [act("2026-11-18", "Passed/agreed to in House: On passage Passed by voice vote.")]})
+    wk = sel.week(now, prev, MON, amendment_candidates=[amend])
     body = render.body("pra", "Paperwork Reduction Act", MON, wk, "g", sel.eastern_date)
     week_part, late_part = body.split("## Found this week, dated earlier", 1)
     assert "News Act" in week_part and "Late Act" not in week_part
     assert "Late Act" in late_part and "- Nov 13: " in late_part
-    assert "- Nov 12, House: [Settlement agreement information database act of 2026](https://www.govinfo.gov/h)" in late_part
     assert "text of amendments" not in body.lower()            # amendment text goes through amendments.py instead
-    assert [s["granule_id"] for s in wk["late_arriving"]["floor"]] == ["nov", "h"] and wk["late_floor"] == [house]
+    assert "late_floor" not in wk and set(wk["late_arriving"]) == {"actions"}   # the Record is read by date (floor.py)
 
 
 def test_a_bill_listed_this_week_and_late_gives_what_it_does_once():
@@ -202,15 +191,6 @@ def test_record_citation_added_later_is_not_a_new_action():
     assert sel.week(now, prev, MON)["late_arriving"]["actions"] == []
 
 
-def test_late_floor_section_and_lookback():
-    sp_old = {"granule_id": "old", "date": "2024-01-01", "mention_kind": "inserted_text", "title": "T"}
-    sp_may = {"granule_id": "may", "date": "2026-05-12", "mention_kind": "speech", "title": "Waiving the Jones Act"}
-    sp_new = {"granule_id": "nov", "date": "2026-11-05", "mention_kind": "speech", "title": "T"}
-    sp_edge = {"granule_id": "edge", "date": "2026-11-01", "mention_kind": "speech", "title": "T"}  # 15 days before
-    wk = sel.week(snap([], speeches=[sp_old, sp_may, sp_new, sp_edge]), snap([]), MON)
-    assert [s["granule_id"] for s in wk["late_arriving"]["floor"]] == ["nov"]   # only the two weeks before the week
-
-
 # --- HTML / Markdown escaping ----------------------------------------------------------------
 
 def test_titles_are_html_escaped():
@@ -225,11 +205,10 @@ def test_markdown_punctuation_in_titles_is_escaped():
 
 def test_rendered_body_escapes_titles_but_keeps_links():
     b = bill("119-hr-2", title="Ships <b>&</b> [Ports] Act", first_seen="2026-11-17T15:00:00+00:00")
-    s = snap([b], {"119-hr-2": [act("2026-11-18", "Referred to <Committee> & *others*.")]},
-             [{"granule_id": "CREC-2026-11-18-pt1-PgS1", "date": "2026-11-18", "mention_kind": "speech",
-               "title": "<i>Jones</i> Act", "chamber": "SENATE", "url": "https://www.govinfo.gov/x",
-               "speakers": [{"name": "Doe, <Jane>", "party": "D", "state": "XX"}]}])
-    wk = sel.week(s, None, MON)
+    s = snap([b], {"119-hr-2": [act("2026-11-18", "Referred to <Committee> & *others*.")]})
+    wk = sel.week(s, None, MON, floor=[{"granule_id": "CREC-2026-11-18-pt1-PgS1", "date": "2026-11-18", "mention_kind": "speech",
+                                        "title": "<i>Jones</i> Act", "chamber": "SENATE", "url": "https://www.govinfo.gov/x",
+                                        "speakers": [{"name": "Doe, <Jane>", "party": "D", "state": "XX"}]}])
     body = render.body("jones_act", "Jones Act", MON, wk, "2026-11-23", sel.eastern_date)
     assert "<b>" not in body and "<i>" not in body and "<Committee>" not in body and "<Jane>" not in body
     assert "Ships &lt;b&gt;&amp;&lt;/b&gt; \\[Ports\\] Act" in body
@@ -319,10 +298,10 @@ def test_the_leads_bill_is_linked_there_and_not_listed_again():
     lead_bill = bill("119-hr-7934", title="Settlement Act", first_seen="2026-09-01T15:00:00+00:00")
     other = bill("119-s-69", title="Other Act", first_seen="2026-09-01T15:00:00+00:00")
     s = snap([lead_bill, other], {"119-hr-7934": [act("2026-11-18", "Passed/agreed to in House: On passage Passed by voice vote.")],
-                                  "119-s-69": [act("2026-11-18", "Read twice and referred to the Committee on Finance.")]},
-             [{"granule_id": "CREC-1", "date": "2026-11-18", "mention_kind": "text", "title": "SETTLEMENT ACT",
-               "chamber": "HOUSE", "url": "https://www.govinfo.gov/y", "bills": ["119-hr-7934"]}])
-    wk = sel.week(s, None, MON)
+                                  "119-s-69": [act("2026-11-18", "Read twice and referred to the Committee on Finance.")]})
+    wk = sel.week(s, None, MON, floor=[{"granule_id": "CREC-1", "date": "2026-11-18", "mention_kind": "text",
+                                        "title": "SETTLEMENT ACT", "chamber": "HOUSE", "url": "https://www.govinfo.gov/y",
+                                        "bills": ["119-hr-7934"]}])
     body = render.body("pra", "Paperwork Reduction Act", MON, wk, "g", sel.eastern_date,
                        opening="The House passed H.R. 7934 by voice vote on November 18. It would set up a database.")
     assert body.startswith("## Top item\n\nThe House passed [H.R. 7934](https://www.congress.gov/bill/119th-congress/x/7934) by voice")
@@ -349,7 +328,7 @@ WRITE_POST = run.posts.write_post
 
 def fake_e():
     meta = {"quiet": False, "topic": "Jones Act", "commit": "abc", "commit_date": "2026-11-20T00:00:00Z",
-            "counts": {}}
+            "counts": {}, "record": {"hold": []}}
     return {"meta": meta, "subject": "Jones Act: week of Nov 16", "body": "Body.", "opening": None,
             "coming": {"changes": []}, "rebuild": lambda: "Body."}
 

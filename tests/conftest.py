@@ -19,3 +19,15 @@ def no_live_amendment_text(monkeypatch, request):
     def refuse(s):
         raise RuntimeError("no network in tests")
     monkeypatch.setattr(amendments, "fetch", refuse)
+
+
+@pytest.fixture(autouse=True)
+def no_live_record(monkeypatch, request):
+    """Tests never read the Congressional Record from GovInfo: the week's matching sections are the core's
+    test-only "record_sections" (none unless a test supplies them); test_floor.py tests floor.collect itself."""
+    if "real_collect" in request.keywords:
+        return
+    from tracker_weekly import floor
+    real = floor.collect
+    monkeypatch.setattr(floor, "collect", lambda core, start, as_of, **k: real(
+        core, start, as_of, list_issues=lambda a, b: [], read_day=lambda d: []) | {"sections": list(core.get("record_sections") or [])})

@@ -1,9 +1,10 @@
 # Builds each tracker issue's weekly email (Jones Act, Paperwork Reduction Act, Privacy Act of 1974); the scheduled
 # run builds all three, a manual run the issues it is given.
 #
-# Secrets: BUTTONDOWN_API_KEY (only for mode draft/send); ANTHROPIC_API_KEY for the written opening paragraph
-# (claude-opus-5-5, checked in code: src/tracker_weekly/opening.py). Without ANTHROPIC_API_KEY the email is built
-# without the opening and the log says so. out/<week>_<issue>.opening.json keeps the facts sent and the result.
+# Secrets: BUTTONDOWN_API_KEY (only for mode draft/send); ANTHROPIC_API_KEY for the written opening paragraph and the
+# Congressional Record check (the model is in src/tracker_weekly/prompts.yaml; what it writes is checked in code).
+# Without ANTHROPIC_API_KEY the email is built without the opening and lists no Record sections, and a send is held if
+# any Record section was left unchecked. out/<week>_<issue>.opening.json keeps the facts sent and the result.
 # Mode dry-run (default) writes the email to out/ and uploads it as a run artifact; nothing goes to Buttondown.
 # A quiet week (nothing happened) writes only out/<week>_<issue>.json and sends nothing in any mode.
 name: Weekly tracker topics
@@ -42,11 +43,13 @@ permissions:
 jobs:
   week:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45   # each Record day is one zip from GovInfo (tens of MB), read once and cached for all issues
     env:
       BUTTONDOWN_API_KEY: ${{ secrets.BUTTONDOWN_API_KEY }}
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-      CONGRESS_API_KEY: ${{ secrets.CONGRESS_API_KEY }}   # Coming up: committee meetings (without it, House floor only)
+      # the Congressional Record from GovInfo (without it, the Record can't be read and a send is held) and Coming up's
+      # committee meetings
+      CONGRESS_API_KEY: ${{ secrets.CONGRESS_API_KEY }}
       PREVIEW_TO: ${{ secrets.PREVIEW_TO }}   # a secret so the address stays out of this public repo's logs
       PYTHONUNBUFFERED: "1"
     steps:

@@ -1,4 +1,5 @@
-"""Every item dated in the 12 weeks per today's data: was it in some Monday-run email (week or late)?"""
+"""Every bill and action dated in the 12 weeks per today's data: was it in some Monday-run email (week or late)?
+The Record is no longer from the tracker's data (floor.py reads GovInfo); checks/record_vs_tracker.py compares the two."""
 import datetime as dt, sys, json
 from pathlib import Path
 from tracker_weekly import data, select as sel
@@ -19,7 +20,6 @@ for slug in ("jones_act","pra"):
         wk = sel.week(s, prev, w)
         for x in wk["actions"]+wk["late_actions"]:
             for a in x["actions"]: emailed.add(sel._action_id(x["bill"]["key"],a))
-        for f in wk["floor"]+wk["late_floor"]: emailed.add(("F",f["granule_id"]))
         for x in wk["new_bills"]:
             emailed.add(("N",x["bill"]["key"]))
             for a in x["actions"]: emailed.add(sel._action_id(x["bill"]["key"],a))
@@ -29,8 +29,6 @@ for slug in ("jones_act","pra"):
             for a in x["actions"]:
                 k=sel._action_id(x["bill"]["key"],a)
                 if k not in emailed: print(slug,w,"MISSED",k, x["bill"]["match_type"], x["bill"].get("first_seen_at"))
-        for f in wk["floor"]:
-            if ("F",f["granule_id"]) not in emailed: print(slug,w,"MISSED floor",f["granule_id"],f["date"],f["mention_kind"])
         for x in wk["new_bills"]:
             b=x["bill"]
             if ("N",b["key"]) not in emailed: print(slug,w,"MISSED new",b["key"],b["first_seen_at"])

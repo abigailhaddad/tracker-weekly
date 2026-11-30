@@ -1,26 +1,23 @@
 """What happened on one issue in one Monday-Sunday week. Plain code, no model.
 
-Three kinds of item, each dated by when it happened, not when the tracker noticed it:
+Two kinds of item come from the tracker's data, each dated by when it happened, not when the tracker noticed it:
 
 - new bills: bills the tracker first found during the week (first_seen_at, US Eastern date);
-- actions: every recorded action on a tracked bill dated in the week;
-- floor: Congressional Record sections dated in the week that mention the statute.
+- actions: every recorded action on a tracked bill dated in the week.
 
 The tracker's own rule for "what's new" (pipeline/build.py) is followed: bills labelled
 `related` (about a neighbouring statute) or `none` (no passage matched) are left out, and so
-are bills found on the issue's first backfill day. Record sections whose every passage was
-about a neighbouring statute (mention_kind "none", no passages) are left out for the same reason.
+are bills found on the issue's first backfill day.
 
-Congress.gov and GovInfo post some things days after they happen, so an action dated Friday
-may first appear in the data the next Tuesday, after that week's email; and the tracker's own
-searches sometimes reach a Record section months late (in the week of 2026-11-16 it added a
-2026-05-12 Senate speech on waiving the Jones Act). The late_* functions find those: items dated
-in the LATE_LOOKBACK_DAYS before the week that are in this run's snapshot but were not in the
-snapshot the previous email was built from. No earlier email can have listed them (each email lists
-only what its snapshot had), so week() puts them in this week's email, under late_actions and
-late_floor, each line with its own date, and they make the week worth sending; it also keeps them
-in late_arriving, which the run's JSON records. Record sections of amendment text go through
-amendments.py instead, like the week's own. Bills found this week are listed once, under new
+The Congressional Record is not taken from the tracker's data: floor.py reads it from GovInfo and checks each
+matching section, and week() is given the sections to list (floor) and the amendment text to classify.
+
+Congress.gov posts some actions days after they happen, so an action dated Friday may first appear in
+the data after that week's email. late_actions finds those: actions dated in the LATE_LOOKBACK_DAYS before
+the week that are in this run's snapshot but were not in the snapshot the previous email was built from. No
+earlier email can have listed them (each email lists only what its snapshot had), so week() puts them in this
+week's email, under late_actions, each line with its own date, and they make the week worth sending; it also
+keeps them in late_arriving, which the run's JSON records. Bills found this week are listed once, under new
 bills, with their recent actions.
 """
 from __future__ import annotations
@@ -28,8 +25,6 @@ from __future__ import annotations
 import datetime as dt
 import re
 from zoneinfo import ZoneInfo
-
-from . import amendments
 
 EASTERN = ZoneInfo("America/New_York")
 EXCLUDED_TYPES = ("related", "none", None)  # as build.py's "what's new"
@@ -121,24 +116,6 @@ def late_actions(core: dict, actions: dict, prev_core: dict, prev_actions: dict,
                          and _action_id(k, a) not in before)
 
 
-def _floor_ok(s: dict) -> bool:
-    return s.get("mention_kind") != "none"
-
-
-def week_floor(core: dict, start: dt.date) -> list[dict]:
-    lo, hi = week_bounds(start)
-    out = [s for s in core.get("speeches") or [] if _floor_ok(s) and _in(_date(s.get("date")), lo, hi)]
-    return sorted(out, key=lambda s: (s.get("date") or "", s.get("granule_id") or ""))
-
-
-def late_floor(core: dict, prev_core: dict, start: dt.date, lookback: int = LATE_LOOKBACK_DAYS) -> list[dict]:
-    lo, hi = start - dt.timedelta(days=lookback), start - dt.timedelta(days=1)
-    before = {s.get("granule_id") for s in prev_core.get("speeches") or []}
-    out = [s for s in core.get("speeches") or [] if _floor_ok(s) and _in(_date(s.get("date")), lo, hi)
-           and s.get("granule_id") not in before]
-    return sorted(out, key=lambda s: (s.get("date") or "", s.get("granule_id") or ""))
-
-
 def excluded_counts(core: dict, actions: dict, start: dt.date) -> dict:
     """What the exclusions dropped this week, for the run log."""
     lo, hi = week_bounds(start)
@@ -149,8 +126,6 @@ def excluded_counts(core: dict, actions: dict, start: dt.date) -> dict:
     return {
         "actions_on_related_or_none_bills": sum(1 for k, a in acts if k in by_key and by_key[k].get("match_type") in EXCLUDED_TYPES),
         "actions_on_bills_not_in_bill_list": sum(1 for k, a in acts if k not in by_key),
-        "floor_sections_about_neighbour_only": sum(1 for s in core.get("speeches") or []
-                                                   if not _floor_ok(s) and _in(_date(s.get("date")), lo, hi)),
         "new_bills_related_or_none": sum(1 for b in core.get("bills") or [] if b.get("match_type") in EXCLUDED_TYPES
                                          and _in(eastern_date(b.get("first_seen_at")), lo, hi)
                                          and eastern_date(b.get("first_seen_at")) != backfill),
@@ -168,30 +143,29 @@ def new_bill_items(core: dict, actions: dict, start: dt.date) -> list[dict]:
     return out
 
 
-def week(snap: dict, prev: dict | None, start: dt.date) -> dict:
+def week(snap: dict, prev: dict | None, start: dt.date, floor: list[dict] | None = None,
+         amendment_candidates: list[dict] | None = None) -> dict:
+    """floor: the week's Record sections to list (floor.py, checked); amendment_candidates: the week's amendment text
+    in the Record that matches the issue (run.py has amendments.py classify it)."""
     core, actions = snap["core"], snap["actions"]
     new = new_bill_items(core, actions, start)
     new_keys = {x["bill"]["key"] for x in new}
     out = {"new_bills": new,
            "actions": [x for x in week_actions(core, actions, start) if x["bill"]["key"] not in new_keys],
-           "floor": [s for s in week_floor(core, start) if not amendments.is_amendment_text(s)],
-           "late_actions": [], "late_floor": [],
+           "floor": list(floor or []), "late_actions": [],
            "excluded": excluded_counts(core, actions, start)}
-    # Items dated before the week that first appeared in this week's data. 2026-11-29: they go in the email (until
+    # Actions dated before the week that first appeared in this week's data. 2026-11-29: they go in the email (until
     # then they were recorded only, and an action dated Friday that reached the data after Monday's run was in no
-    # email at all). late_arriving keeps the full lists for the run's JSON.
-    out["late_arriving"] = {"actions": [], "floor": []}
+    # email at all). late_arriving keeps the full list for the run's JSON.
+    out["late_arriving"] = {"actions": []}
     if prev is not None:
         out["late_arriving"]["actions"] = [x for x in late_actions(core, actions, prev["core"], prev["actions"], start)
                                            if x["bill"]["key"] not in new_keys]
-        out["late_arriving"]["floor"] = late_floor(core, prev["core"], start)
     out["late_actions"] = out["late_arriving"]["actions"]
-    out["late_floor"] = [s for s in out["late_arriving"]["floor"] if not amendments.is_amendment_text(s)]
-    # Amendment text ("Text of amendments", "Text of Senate Amendment 6881"), dated in the week or arriving late, is
-    # not listed as such; run.py reads each one's text and lists only those that do something to the statute
-    # (amendments.py), which then make the week worth sending.
-    out["amendment_candidates"] = ([s for s in week_floor(core, start) if amendments.is_amendment_text(s)]
-                                   + [s for s in out["late_arriving"]["floor"] if amendments.is_amendment_text(s)])
+    # Amendment text ("Text of amendments", "Text of Senate Amendment 6881") is not listed as such; run.py reads each
+    # one's text and lists only those that do something to the statute (amendments.py), which then make the week
+    # worth sending.
+    out["amendment_candidates"] = list(amendment_candidates or [])
     out["amendments"] = []
-    out["quiet"] = not any(out[k] for k in ("new_bills", "actions", "floor", "late_actions", "late_floor"))
+    out["quiet"] = not any(out[k] for k in ("new_bills", "actions", "floor", "late_actions"))
     return out

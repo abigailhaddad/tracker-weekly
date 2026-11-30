@@ -32,7 +32,7 @@ STRINGS = {p.name: code_strings(p.read_text(encoding="utf-8")) for p in CODE}
 def test_issue_names_and_tags_come_from_the_yaml():
     assert run.ISSUES == {slug: (v["tag"], v["name"]) for slug, v in llm.CONFIG["issues"].items()}
     for v in llm.CONFIG["issues"].values():
-        assert set(v) == {"name", "tag"}
+        assert set(v) == {"name", "tag", "record_false_hits"}
         for word in (v["name"], v["tag"]):
             for p, ss in STRINGS.items():
                 assert not any(word in s for s in ss), f"{p} names the issue {word!r}; it belongs only in prompts.yaml"

@@ -84,7 +84,7 @@ def test_recheck_drops_a_meeting_canceled_before_send(fetchers, monkeypatch):
 
 def test_section_sits_after_the_lists_and_before_the_footer():
     s = {"core": {"bills": [{"key": "119-hr-1", "match_type": "amends", "title": "One Act", "bill_type": "hr", "number": 1,
-                             "first_seen_at": "2026-01-01T00:00:00+00:00"}], "speeches": []},
+                             "first_seen_at": "2026-01-01T00:00:00+00:00"}]},
          "actions": {"119-hr-1": [{"date": "2026-11-18", "text": "Passed/agreed to in House: On passage Passed by voice vote."}]}}
     mon = dt.date(2026, 11, 16)
     wk = sel.week(s, None, mon)

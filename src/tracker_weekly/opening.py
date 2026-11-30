@@ -4,7 +4,7 @@ The code gathers the week's items (the same ones the lists below it show) into a
 each bill's number, title, sponsor, cosponsor count, the tracker's label for how it touches the
 statute, the US Code sections and the passage the tracker stored from the bill text, and its actions (as
 Congress.gov wrote them and in plain words, actions.py); each Congressional Record section's title, chamber,
-speakers and stored passage. Claude writes one or two short sentences on the week's most consequential item.
+speakers and a passage of its text (GovInfo, floor.py). Claude writes one or two short sentences on the week's most consequential item.
 
 The paragraph is dropped, and the email goes without it, if any check fails:
 - every number in it appears in the facts; counts of bills, actions or Record sections match a
@@ -132,8 +132,7 @@ def counts(wk: dict) -> dict:
     n = lambda items: sum(len(x["actions"]) for x in items)  # noqa: E731
     return {"new_bills_found": len(wk["new_bills"]), "bills_with_actions_this_week": len(wk["actions"]),
             "actions_this_week": n(wk["actions"]), "record_sections_this_week": len(wk["floor"]),
-            "found_late_bills_with_actions": len(wk["late_actions"]), "found_late_actions": n(wk["late_actions"]),
-            "found_late_record_sections": len(wk["late_floor"])}
+            "found_late_bills_with_actions": len(wk["late_actions"]), "found_late_actions": n(wk["late_actions"])}
 
 
 def facts(name: str, start: dt.date, wk: dict, core: dict) -> dict:
@@ -147,8 +146,7 @@ def facts(name: str, start: dt.date, wk: dict, core: dict) -> dict:
            "actions_this_week": [bill_fact(x) for x in wk["actions"]],
            "congressional_record_this_week": [floor_fact(s, bills) for s in wk["floor"]],
            "found_this_week_but_dated_earlier": {
-               "actions": [bill_fact(x) for x in wk["late_actions"]],
-               "congressional_record": [floor_fact(s, bills) for s in wk["late_floor"]]}}
+               "actions": [bill_fact(x) for x in wk["late_actions"]]}}
     return out
 
 
@@ -237,7 +235,7 @@ def _bill_texts(f: dict) -> dict[str, str]:
             parts = [b.get("title", ""), b.get("passage_from_bill_text", ""), b.get("tracker_note", "")]
             parts += [a["text"] for a in b.get("actions", [])]
             out.setdefault(b["bill"], []).extend(parts)
-    for s in f["congressional_record_this_week"] + f["found_this_week_but_dated_earlier"]["congressional_record"]:
+    for s in f["congressional_record_this_week"]:
         for lbl in s.get("bills_mentioned", []):
             out.setdefault(lbl, []).extend([s.get("title", ""), s.get("passage_from_record", "")])
     return {k: " \n ".join(v) for k, v in out.items()}
