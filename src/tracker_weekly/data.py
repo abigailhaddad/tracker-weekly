@@ -1,8 +1,6 @@
-"""Reads the legislative issue tracker's published site JSON from HuggingFace.
+"""Reads the issue data published to the Hugging Face dataset abigailhaddad/legislative-issue-tracker.
 
-The tracker  publishes its site data to the public
-dataset abigailhaddad/legislative-issue-tracker once a day; the live site at
-the tracker's website reads the same files. Every daily publish is a dataset
+The data is published to that public dataset once a day. Every daily publish is a dataset
 commit, so a snapshot as of any past moment can be read by commit id. That is what lets a run
 see what the data looked like when the previous email went out (see select.late_*).
 """
