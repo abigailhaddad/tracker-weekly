@@ -3,8 +3,8 @@
     tracker-weekly --issue jones_act --week 2026-11-16 --mode dry-run --out out/
 
 --week is the Monday the week starts (default: the last full Monday-Sunday week). --as-of is the
-moment whose published data to use (default: now); pass the Tuesday after the week (21:00 UTC) to see
-what the scheduled run would have seen. A week with nothing in it is quiet: no email is written or sent.
+moment whose published data to use (default: now); pass the Wednesday after the week (12:00 UTC, 7:00 am EST) to
+see what the scheduled run would have seen. A week with nothing in it is quiet: no email is written or sent.
 
 --mode dry-run (default) writes the email to --out and touches nothing else; with
 --check-buttondown it also asks topic-mail to look up the topic's tag and any earlier send of
@@ -197,8 +197,8 @@ def main(argv=None) -> int:
                     help="label the draft an example (subject and edition), so it never counts as that week's edition")
     ap.add_argument("--no-llm", action="store_true", help="build without the written opening paragraph")
     ap.add_argument("--skip-if-sent", action="store_true",
-                    help="do nothing if this week's edition already has a post (it was sent): the Tuesday 23:30 UTC "
-                         "retry run, which sends only what the 21:00 run held back")
+                    help="do nothing if this week's edition already has a post (it was sent): the Wednesday 9:30 am "
+                         "Eastern retry run, which sends only what the 7:00 am run held back")
     a = ap.parse_args(argv)
     if a.preview_to and a.mode != "draft":
         ap.error("--preview-to needs --mode draft (a test copy of a draft, never a send)")

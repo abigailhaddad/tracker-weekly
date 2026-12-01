@@ -47,16 +47,18 @@ def test_every_issue_is_in_the_scheduled_default():
     assert build["env"]["ISSUES"] == f"${{{{ inputs.issues || '{default}' }}}}"   # what a scheduled run builds
 
 
-def test_scheduled_tuesday_2100_utc_like_the_congress_emails_with_a_2330_retry():
-    assert WF[True]["schedule"] == [{"cron": "0 21 * * 2"}, {"cron": "30 23 * * 2"}]
+def test_no_schedule_trigger_the_worker_dispatches_wednesday_with_a_retry():
+    # Wednesdays 7:00 am Eastern like the Congress emails, retry 9:30 am, both dispatched by the newsletter-cron Worker
+    assert list(WF[True]) == ["workflow_dispatch"]
     build = next(s for s in WF["jobs"]["week"]["steps"] if s.get("id") == "build")
-    # only the 23:30 run skips issues already sent; it sends what 21:00 held back (topic-mail never sends twice)
-    assert build["env"]["RETRY"] == "${{ (github.event.schedule == '30 23 * * 2' || inputs.retry) && '1' || '' }}"
+    # only the retry skips issues already sent; it sends what 7:00 held back (topic-mail never sends twice)
+    assert build["env"]["RETRY"] == "${{ inputs.retry && '1' || '' }}"
     assert "${RETRY:+--skip-if-sent}" in build["with"]["run"]
 
 
-def test_tuesday_runs_use_mondays_data_before_tuesdays_lands():
-    """At Tuesday 21:00 UTC the newest data may still be Monday's (lands 17-22 UTC): collected after the week ended."""
+def test_wednesday_runs_pass_freshness_with_tuesdays_or_mondays_data():
+    """At Wednesday 7:00 am Eastern the newest data is Tuesday's (lands 17-22 UTC), or Monday's if a day was missed:
+    either was collected after the week ended. (It ran Tuesday 21:00 UTC until 2026-12-01; that case still holds.)"""
     import datetime as dt
     from zoneinfo import ZoneInfo
     from tracker_weekly import data
@@ -64,13 +66,19 @@ def test_tuesday_runs_use_mondays_data_before_tuesdays_lands():
     monday_early = {"id": "m", "date": "2026-11-30T14:00:00Z"}
     week_end = dt.datetime(2026, 11, 30, tzinfo=ZoneInfo("America/New_York"))
     assert data.freshness("m", monday_early["date"], now, latest=monday_early, week_end=week_end)["ok"]
+    wednesday_7am = dt.datetime(2026, 12, 2, 7, 0, tzinfo=ZoneInfo("America/New_York"))
+    tuesday = {"id": "t", "date": "2026-12-01T19:40:00Z"}
+    for latest in (tuesday, monday_early):
+        assert data.freshness(latest["id"], latest["date"], wednesday_7am, latest=latest, week_end=week_end)["ok"]
+    from tracker_weekly import select
+    assert select.last_full_week(dt.date(2026, 12, 2)) == dt.date(2026, 11, 23)   # Wednesday: the previous Mon-Sun
 
 
 def test_a_scheduled_dispatch_acts_as_the_scheduled_run_and_retry():
-    # The newsletter-cron Worker (abigailhaddad/topic-mail cron-trigger/) starts both Tuesday runs with dispatches
-    # because GitHub's schedule fired hours late or not at all: 21:00 with scheduled: true, 23:30 with scheduled: true
-    # and retry: true. send-mode gives scheduled the scheduled run's arguments, notify treats it as a real run, and
-    # retry adds --skip-if-sent exactly as the 23:30 schedule does. The dispatch's issues default is every issue.
+    # The newsletter-cron Worker (abigailhaddad/topic-mail cron-trigger/) starts both Wednesday runs with dispatches
+    # because GitHub's schedule fired hours late or not at all: 7:00 am Eastern with scheduled: true, 9:30 am with
+    # scheduled: true and retry: true. send-mode gives scheduled the scheduled run's arguments, notify treats it as a real run, and
+    # retry adds --skip-if-sent as the old 23:30 UTC schedule did. The dispatch's issues default is every issue.
     inputs = WF[True]["workflow_dispatch"]["inputs"]
     assert inputs["scheduled"] == {
         "description": "Act as the scheduled run (used by the newsletter-cron Worker)", "type": "boolean", "default": False}
@@ -79,4 +87,4 @@ def test_a_scheduled_dispatch_acts_as_the_scheduled_run_and_retry():
     assert build["with"]["scheduled"] == "${{ inputs.scheduled }}"
     assert WF["jobs"]["notify"]["with"]["scheduled"] == "${{ inputs.scheduled == true }}"
     text = (ROOT / ".github" / "workflows" / "weekly.yml").read_text()
-    assert "event_name" not in text and text.count("github.event.schedule") == 1   # only RETRY, which takes inputs.retry
+    assert "event_name" not in text and "github.event.schedule" not in text

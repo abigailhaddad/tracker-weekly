@@ -9,20 +9,18 @@
 # A quiet week (nothing happened) writes only out/<week>_<issue>.json and sends nothing in any mode.
 name: Weekly tracker topics
 
-# Scheduled Tuesdays 21:00 UTC for the previous Monday–Sunday, the same time as the Congress emails
-# (abigailhaddad/congress-ai-weekly). Before a send (data.freshness), the email must be built from the tracker's
-# newest commit, and that commit must be from after the week ended (Monday 00:00 Eastern); otherwise the send is
-# held: saved as a draft, and the run fails. The tracker's data lands daily, 17–22 UTC, so at 21:00 the newest commit
-# is Monday's or Tuesday's. If Tuesday's lands while the run is building, that issue is held; the 23:30 UTC retry
-# rebuilds every issue not yet sent (--skip-if-sent: posts/ has the sent ones) and sends it, updating the held draft.
-# topic-mail never sends an edition twice. A scheduled run SENDS only when the repository variable SEND_ENABLED is
-# "true"; otherwise it saves drafts. Quiet weeks send nothing. The newsletter-cron Worker (abigailhaddad/topic-mail
-# cron-trigger/) starts both runs on time with dispatches: scheduled: true acts as the scheduled run, and retry: true
-# (with scheduled) as the 23:30 retry.
+# Wednesdays 7:00 am Eastern for the previous Monday–Sunday, the same time as the Congress emails
+# (abigailhaddad/congress-ai-weekly), with a 9:30 am Eastern retry (from 2026-12-02; it ran Tuesdays 21:00 and 23:30
+# UTC before). There is no schedule: trigger (GitHub started scheduled runs hours late or not at all): the
+# newsletter-cron Worker (abigailhaddad/topic-mail cron-trigger/) dispatches the 7:00 run with scheduled: true, which is
+# the scheduled run, and the 9:30 retry with scheduled: true and retry: true. Before a send (data.freshness), the email
+# must be built from the tracker's newest commit, and that commit must be from after the week ended (Monday 00:00
+# Eastern); otherwise the send is held: saved as a draft, and the run fails. The tracker's data lands daily, 17–22 UTC,
+# so on Wednesday morning the newest commit is Tuesday's. If an issue is held anyway, the retry rebuilds every issue
+# not yet sent (--skip-if-sent: posts/ has the sent ones) and sends it, updating the held draft. topic-mail never
+# sends an edition twice. The scheduled run SENDS only when the repository variable SEND_ENABLED is "true"; otherwise
+# it saves drafts. Quiet weeks send nothing.
 on:
-  schedule:
-    - cron: "0 21 * * 2"
-    - cron: "30 23 * * 2"   # retry: only issues the 21:00 run didn't send
   workflow_dispatch:
     inputs:
       issues:
@@ -45,7 +43,7 @@ on:
         type: boolean
         default: false
       retry:
-        description: "The 23:30 retry: rebuild and send only issues not sent yet (--skip-if-sent); the Worker sets it with scheduled"
+        description: "The 9:30 am Eastern retry: rebuild and send only issues not sent yet (--skip-if-sent); the Worker sets it with scheduled"
         type: boolean
         default: false
 
@@ -82,7 +80,7 @@ jobs:
         env:
           ISSUES: ${{ inputs.issues || 'jones_act,pra,privacy' }}
           WEEK: ${{ inputs.week }}
-          RETRY: ${{ (github.event.schedule == '30 23 * * 2' || inputs.retry) && '1' || '' }}
+          RETRY: ${{ inputs.retry && '1' || '' }}
         with:
           run: |
             held=""

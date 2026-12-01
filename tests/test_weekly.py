@@ -395,7 +395,7 @@ def test_a_titles_closing_period_does_not_run_into_the_sponsor():
 
 
 def test_retry_skips_an_issue_already_sent_and_builds_one_that_was_not(monkeypatch, tmp_path):
-    """--skip-if-sent (the Tuesday 23:30 retry): a sent edition has a post, so nothing is built or sent again."""
+    """--skip-if-sent (the Wednesday 9:30 am Eastern retry): a sent edition has a post, so nothing is built or sent again."""
     built = []
     monkeypatch.setattr(run, "build", lambda *a, **k: built.append(a[0]) or fake_e())
     monkeypatch.chdir(tmp_path)
