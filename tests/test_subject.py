@@ -40,7 +40,8 @@ def test_an_option_that_fails_a_check_is_turned_down(monkeypatch, data):
 def test_nothing_passes_falls_back_to_the_opening_without_its_date(monkeypatch, data):
     e, _ = build(monkeypatch, ["Ingleside dry docks exempt on Nov 10"])
     assert e["subject"] == "Jones Act: " + S.fallback(e["opening"]["text"])
-    assert "November" not in e["subject"] and e["subject"].endswith("…")
+    assert e["subject"] == "Jones Act: Rep. Michael Cloud introduced H.R. 10971"   # no date, no ellipsis, not "to provide"
+    assert "…" not in e["subject"]
 
 
 def test_no_opening_means_the_name_alone(monkeypatch, data):
