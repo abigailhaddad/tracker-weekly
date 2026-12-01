@@ -9,7 +9,7 @@ dependencies = [
     "pyyaml>=6",
     "requests>=2.31",
     "topic-mail @ git+https://github.com/abigailhaddad/topic-mail@403906c",
-    "congress-common @ git+https://github.com/abigailhaddad/congress-common@e51cbf273ada71c4127d2b6be13356b08f7c0920",
+    "congress-common @ git+https://github.com/abigailhaddad/congress-common@8d77556a4bbb4cec74a48d63cc6e981a050abe14",   # renamed-moved branch: re-bump after it is merged to main
 ]
 
 [project.optional-dependencies]

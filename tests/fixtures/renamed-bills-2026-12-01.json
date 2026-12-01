@@ -1,0 +1,699 @@
+{
+ "_source": "GovInfo BILLSTATUS bulk XML (Congress.gov's bill data), downloaded Dec 1, 2026, in the shape of api.congress.gov's /titles and /text answers",
+ "119-hr-2347": {
+  "display": "Bipartisan American Affordability and Jobs Act of 2026",
+  "titles": {
+   "titles": [
+    {
+     "title": "BAAJA",
+     "titleType": "Popular Titles",
+     "updateDate": "2026-11-24T15:17:08Z"
+    },
+    {
+     "title": "Bipartisan American Affordability and Jobs Act of 2026",
+     "titleType": "Display Title",
+     "updateDate": "2026-11-21T06:23:37Z"
+    },
+    {
+     "title": "Bipartisan American Affordability and Jobs Act of 2026",
+     "titleType": "Short Title(s) from Engrossed Amendment Senate bill text",
+     "billTextVersionCode": "EAS",
+     "updateDate": "2026-11-21T06:23:35Z"
+    },
+    {
+     "title": "Survivor Justice Tax Prevention Act",
+     "titleType": "Short Title(s) from PCS (Placed on Senate Calendar) bill text",
+     "billTextVersionCode": "PCS",
+     "updateDate": "2026-07-16T13:23:36Z"
+    },
+    {
+     "title": "To amend the Internal Revenue Code of 1986 to exclude from gross income any damages, other than punitive damages, received on account of any sexual acts or sexual contact.",
+     "titleType": "Official Title from EH (Engrossed in House) bill text",
+     "billTextVersionCode": "EH",
+     "updateDate": "2026-04-29T04:53:35Z"
+    },
+    {
+     "title": "Survivor Justice Tax Prevention Act",
+     "titleType": "Short Title(s) as Passed House",
+     "billTextVersionCode": "EH",
+     "updateDate": "2026-04-29T04:53:35Z"
+    },
+    {
+     "title": "Survivor Justice Tax Prevention Act",
+     "titleType": "Short Title(s) as Reported to House",
+     "billTextVersionCode": "RH",
+     "updateDate": "2026-04-10T06:08:23Z"
+    },
+    {
+     "title": "Survivor Justice Tax Prevention Act",
+     "titleType": "Short Title(s) as Introduced",
+     "billTextVersionCode": "IH",
+     "updateDate": "2025-04-04T05:08:19Z"
+    },
+    {
+     "title": "To amend the Internal Revenue Code of 1986 to exclude from gross income any damages, other than punitive damages, received on account of any sexual acts or sexual contact.",
+     "titleType": "Official Title as Introduced",
+     "billTextVersionCode": "IH",
+     "updateDate": "2025-04-04T05:03:43Z"
+    }
+   ]
+  },
+  "text": {
+   "textVersions": [
+    {
+     "type": "Engrossed Amendment Senate",
+     "date": "2026-11-19T05:00:00Z",
+     "formats": [
+      {
+       "url": "https://www.govinfo.gov/content/pkg/BILLS-119hr2347eas/xml/BILLS-119hr2347eas.xml"
+      }
+     ]
+    },
+    {
+     "type": "Placed on Calendar Senate",
+     "date": "2026-07-14T04:00:00Z",
+     "formats": [
+      {
+       "url": "https://www.govinfo.gov/content/pkg/BILLS-119hr2347pcs/xml/BILLS-119hr2347pcs.xml"
+      }
+     ]
+    },
+    {
+     "type": "Engrossed in House",
+     "date": "2026-04-27T04:00:00Z",
+     "formats": [
+      {
+       "url": "https://www.govinfo.gov/content/pkg/BILLS-119hr2347eh/xml/BILLS-119hr2347eh.xml"
+      }
+     ]
+    },
+    {
+     "type": "Reported in House",
+     "date": "2026-04-09T04:00:00Z",
+     "formats": [
+      {
+       "url": "https://www.govinfo.gov/content/pkg/BILLS-119hr2347rh/xml/BILLS-119hr2347rh.xml"
+      }
+     ]
+    },
+    {
+     "type": "Introduced in House",
+     "date": "2025-03-25T04:00:00Z",
+     "formats": [
+      {
+       "url": "https://www.govinfo.gov/content/pkg/BILLS-119hr2347ih/xml/BILLS-119hr2347ih.xml"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "119-s-1383": {
+  "display": "Veterans Accessibility Advisory Committee Act of 2025",
+  "titles": {
+   "titles": [
+    {
+     "title": "Veterans Accessibility Advisory Committee Act of 2025",
+     "titleType": "Display Title",
+     "updateDate": "2026-07-11T19:24:57Z"
+    },
+    {
+     "title": "SAVE America Act",
+     "titleType": "Short Title(s) from Engrossed Amendment House bill text",
+     "billTextVersionCode": "EAH",
+     "updateDate": "2026-03-10T13:58:22Z"
+    },
+    {
+     "title": "Safeguard American Voter Eligibility Act",
+     "titleType": "Short Title(s) from Engrossed Amendment House bill text",
+     "billTextVersionCode": "EAH",
+     "updateDate": "2026-02-13T04:43:24Z"
+    },
+    {
+     "title": "Veterans Accessibility Advisory Committee Act of 2025",
+     "titleType": "Short Title(s) as Passed Senate",
+     "billTextVersionCode": "ES",
+     "updateDate": "2025-12-19T12:23:19Z"
+    },
+    {
+     "title": "Veterans Accessibility Advisory Committee Act of 2025",
+     "titleType": "Short Title(s) as Reported to Senate",
+     "billTextVersionCode": "RS",
+     "updateDate": "2025-12-04T03:38:21Z"
+    },
+    {
+     "title": "Veterans Accessibility Advisory Committee Act of 2025",
+     "titleType": "Short Title(s) as Introduced",
+     "billTextVersionCode": "IS",
+     "updateDate": "2025-04-24T02:38:15Z"
+    },
+    {
+     "title": "A bill to establish the Veterans Advisory Committee on Equal Access, and for other purposes.",
+     "titleType": "Official Title as Introduced",
+     "billTextVersionCode": "IS",
+     "updateDate": "2025-04-24T02:33:19Z"
+    }
+   ]
+  },
+  "text": {
+   "textVersions": [
+    {
+     "type": "Engrossed Amendment House",
+     "date": "2026-02-11T05:00:00Z",
+     "formats": [
+      {
+       "url": "https://www.govinfo.gov/content/pkg/BILLS-119s1383eah/xml/BILLS-119s1383eah.xml"
+      }
+     ]
+    },
+    {
+     "type": "Engrossed in Senate",
+     "date": "2025-12-18T05:00:00Z",
+     "formats": [
+      {
+       "url": "https://www.govinfo.gov/content/pkg/BILLS-119s1383es/xml/BILLS-119s1383es.xml"
+      }
+     ]
+    },
+    {
+     "type": "Reported to Senate",
+     "date": "2025-12-02T05:00:00Z",
+     "formats": [
+      {
+       "url": "https://www.govinfo.gov/content/pkg/BILLS-119s1383rs/xml/BILLS-119s1383rs.xml"
+      }
+     ]
+    },
+    {
+     "type": "Introduced in Senate",
+     "date": "2025-04-09T04:00:00Z",
+     "formats": [
+      {
+       "url": "https://www.govinfo.gov/content/pkg/BILLS-119s1383is/xml/BILLS-119s1383is.xml"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "119-s-1318": {
+  "display": "Fallen Servicemembers Religious Heritage Restoration Act",
+  "titles": {
+   "titles": [
+    {
+     "title": "Fallen Servicemembers Religious Heritage Restoration Act",
+     "titleType": "Display Title",
+     "updateDate": "2026-09-19T23:27:02Z"
+    },
+    {
+     "title": "Foreign Intelligence Accountability Act",
+     "titleType": "Short Title(s) from Engrossed Amendment House bill text",
+     "billTextVersionCode": "EAH",
+     "updateDate": "2026-04-30T04:53:22Z"
+    },
+    {
+     "title": "Fallen Servicemembers Religious Heritage Restoration Act",
+     "titleType": "Short Title(s) as Passed Senate",
+     "billTextVersionCode": "ES",
+     "updateDate": "2025-11-21T05:23:23Z"
+    },
+    {
+     "title": "Fallen Servicemembers Religious Heritage Restoration Act",
+     "titleType": "Short Title(s) as Reported to Senate",
+     "billTextVersionCode": "RS",
+     "updateDate": "2025-10-24T02:23:13Z"
+    },
+    {
+     "title": "Fallen Servicemembers Religious Heritage Restoration Act",
+     "titleType": "Short Title(s) as Introduced",
+     "billTextVersionCode": "IS",
+     "updateDate": "2025-04-17T03:23:16Z"
+    },
+    {
+     "title": "A bill to direct the American Battle Monuments Commission to establish a program to identify American-Jewish servicemembers buried in United States military cemeteries overseas under markers that incorrectly represent their religion and heritage, and for other purposes.",
+     "titleType": "Official Title as Introduced",
+     "billTextVersionCode": "IS",
+     "updateDate": "2025-04-17T03:18:27Z"
+    }
+   ]
+  },
+  "text": {
+   "textVersions": [
+    {
+     "type": "Engrossed Amendment House",
+     "date": "2026-04-29T04:00:00Z",
+     "formats": [
+      {
+       "url": "https://www.govinfo.gov/content/pkg/BILLS-119s1318eah/xml/BILLS-119s1318eah.xml"
+      }
+     ]
+    },
+    {
+     "type": "Engrossed in Senate",
+     "date": "2025-11-20T05:00:00Z",
+     "formats": [
+      {
+       "url": "https://www.govinfo.gov/content/pkg/BILLS-119s1318es/xml/BILLS-119s1318es.xml"
+      }
+     ]
+    },
+    {
+     "type": "Reported to Senate",
+     "date": "2025-10-22T04:00:00Z",
+     "formats": [
+      {
+       "url": "https://www.govinfo.gov/content/pkg/BILLS-119s1318rs/xml/BILLS-119s1318rs.xml"
+      }
+     ]
+    },
+    {
+     "type": "Introduced in Senate",
+     "date": "2025-04-07T04:00:00Z",
+     "formats": [
+      {
+       "url": "https://www.govinfo.gov/content/pkg/BILLS-119s1318is/xml/BILLS-119s1318is.xml"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "119-hr-5334": {
+  "display": "Lindsey O. Graham Sanctioning Russia and Iran Act of 2026",
+  "titles": {
+   "titles": [
+    {
+     "title": "Lindsey O. Graham Sanctioning Russia and Iran Act of 2026",
+     "titleType": "Display Title",
+     "updateDate": "2026-09-19T23:23:24Z"
+    },
+    {
+     "title": "An act to impose sanctions and other measures with respect to the Russian Federation, as championed by the late Senator Lindsey O. Graham, and for other purposes.",
+     "titleType": "Official Titles as Amended by Senate",
+     "updateDate": "2026-08-08T15:26:46Z"
+    },
+    {
+     "title": "Lindsey O. Graham Sanctioning Russia and Iran Act of 2026",
+     "titleType": "Short Title(s) from Engrossed Amendment Senate bill text",
+     "billTextVersionCode": "EAS",
+     "updateDate": "2026-08-08T03:17:44Z"
+    },
+    {
+     "title": "Supporting Early-childhood Educators’ Deductions Act",
+     "titleType": "Short Title(s) from PCS (Placed on Senate Calendar) bill text",
+     "billTextVersionCode": "PCS",
+     "updateDate": "2026-07-16T13:23:36Z"
+    },
+    {
+     "title": "SEED Act",
+     "titleType": "Short Title(s) from PCS (Placed on Senate Calendar) bill text",
+     "billTextVersionCode": "PCS",
+     "updateDate": "2026-07-16T13:23:36Z"
+    },
+    {
+     "title": "To amend the Internal Revenue Code of 1986 to allow early childhood educators to take the educator expense deduction, and for other purposes.",
+     "titleType": "Official Title from EH (Engrossed in House) bill text",
+     "billTextVersionCode": "EH",
+     "updateDate": "2026-04-29T05:08:27Z"
+    },
+    {
+     "title": "SEED Act",
+     "titleType": "Short Title(s) as Passed House",
+     "billTextVersionCode": "EH",
+     "updateDate": "2026-04-29T05:08:27Z"
+    },
+    {
+     "title": "Supporting Early-childhood Educators’ Deductions Act",
+     "titleType": "Short Title(s) as Passed House",
+     "billTextVersionCode": "EH",
+     "updateDate": "2026-04-29T05:08:27Z"
+    },
+    {
+     "title": "Supporting Early-childhood Educators’ Deductions Act",
+     "titleType": "Short Title(s) as Reported to House",
+     "billTextVersionCode": "RH",
+     "updateDate": "2026-04-10T06:08:23Z"
+    },
+    {
+     "title": "SEED Act",
+     "titleType": "Short Title(s) as Reported to House",
+     "billTextVersionCode": "RH",
+     "updateDate": "2026-04-10T06:08:23Z"
+    },
+    {
+     "title": "Supporting Early-childhood Educators’ Deductions Act of 2025",
+     "titleType": "Short Title(s) as Introduced",
+     "billTextVersionCode": "IH",
+     "updateDate": "2025-09-24T06:38:14Z"
+    },
+    {
+     "title": "SEED Act of 2025",
+     "titleType": "Short Title(s) as Introduced",
+     "billTextVersionCode": "IH",
+     "updateDate": "2025-09-24T06:38:14Z"
+    },
+    {
+     "title": "To amend the Internal Revenue Code of 1986 to allow early childhood educators to take the educator expense deduction, and for other purposes.",
+     "titleType": "Official Title as Introduced",
+     "billTextVersionCode": "IH",
+     "updateDate": "2025-09-24T06:33:18Z"
+    }
+   ]
+  },
+  "text": {
+   "textVersions": [
+    {
+     "type": "Enrolled Bill",
+     "date": null,
+     "formats": [
+      {
+       "url": "https://www.govinfo.gov/content/pkg/BILLS-119hr5334enr/uslm/BILLS-119hr5334enr.xml"
+      },
+      {
+       "url": "https://www.govinfo.gov/content/pkg/BILLS-119hr5334enr/xml/BILLS-119hr5334enr.xml"
+      }
+     ]
+    },
+    {
+     "type": "Engrossed Amendment Senate",
+     "date": "2026-08-07T04:00:00Z",
+     "formats": [
+      {
+       "url": "https://www.govinfo.gov/content/pkg/BILLS-119hr5334eas/xml/BILLS-119hr5334eas.xml"
+      }
+     ]
+    },
+    {
+     "type": "Placed on Calendar Senate",
+     "date": "2026-07-14T04:00:00Z",
+     "formats": [
+      {
+       "url": "https://www.govinfo.gov/content/pkg/BILLS-119hr5334pcs/xml/BILLS-119hr5334pcs.xml"
+      }
+     ]
+    },
+    {
+     "type": "Engrossed in House",
+     "date": "2026-04-27T04:00:00Z",
+     "formats": [
+      {
+       "url": "https://www.govinfo.gov/content/pkg/BILLS-119hr5334eh/xml/BILLS-119hr5334eh.xml"
+      }
+     ]
+    },
+    {
+     "type": "Reported in House",
+     "date": "2026-04-09T04:00:00Z",
+     "formats": [
+      {
+       "url": "https://www.govinfo.gov/content/pkg/BILLS-119hr5334rh/xml/BILLS-119hr5334rh.xml"
+      }
+     ]
+    },
+    {
+     "type": "Introduced in House",
+     "date": "2025-09-11T04:00:00Z",
+     "formats": [
+      {
+       "url": "https://www.govinfo.gov/content/pkg/BILLS-119hr5334ih/xml/BILLS-119hr5334ih.xml"
+      }
+     ]
+    },
+    {
+     "type": "Public Law",
+     "date": "2026-09-19T03:59:59Z",
+     "formats": [
+      {
+       "url": "https://www.govinfo.gov/content/pkg/PLAW-119publ111/uslm/PLAW-119publ111.xml"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "119-hr-185": {
+  "display": "Responsible Legislating Act",
+  "titles": {
+   "titles": [
+    {
+     "title": "Responsible Legislating Act",
+     "titleType": "Display Title",
+     "updateDate": "2025-03-06T07:23:21Z"
+    },
+    {
+     "title": "Responsible Legislating Act",
+     "titleType": "Short Title(s) as Introduced",
+     "billTextVersionCode": "IH",
+     "updateDate": "2025-03-06T07:23:19Z"
+    },
+    {
+     "title": "To advance responsible policies.",
+     "titleType": "Official Title as Introduced",
+     "billTextVersionCode": "IH",
+     "updateDate": "2025-03-06T07:18:37Z"
+    }
+   ]
+  },
+  "text": {
+   "textVersions": [
+    {
+     "type": "Introduced in House",
+     "date": "2025-01-03T05:00:00Z",
+     "formats": [
+      {
+       "url": "https://www.govinfo.gov/content/pkg/BILLS-119hr185ih/xml/BILLS-119hr185ih.xml"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "119-hr-3838": {
+  "display": "Streamlining Procurement for Effective Execution and Delivery and National Defense Authorization Act for Fiscal Year 2026",
+  "titles": {
+   "titles": [
+    {
+     "title": "To authorize appropriations for fiscal year 2026 for military activities of the Department of Defense, for military construction, and for defense activities of the Department of Energy, to prescribe military personnel strengths for such fiscal year, and for other purposes.",
+     "titleType": "Official Title from EH (Engrossed in House) bill text",
+     "billTextVersionCode": "EH",
+     "updateDate": "2025-09-25T04:38:16Z"
+    },
+    {
+     "title": "Streamlining Procurement for Effective Execution and Delivery and National Defense Authorization Act for Fiscal Year 2026",
+     "titleType": "Short Title(s) as Passed House",
+     "billTextVersionCode": "EH",
+     "updateDate": "2025-09-25T04:38:16Z"
+    },
+    {
+     "title": "SAFE Research Act",
+     "titleType": "Short Title(s) as Passed House for portions of this bill",
+     "billTextVersionCode": "EH",
+     "updateDate": "2025-09-25T04:38:16Z"
+    },
+    {
+     "title": "Securing American Funding and Expertise from Adversarial Research Exploitation Act of 2025",
+     "titleType": "Short Title(s) as Passed House for portions of this bill",
+     "billTextVersionCode": "EH",
+     "updateDate": "2025-09-25T04:38:16Z"
+    },
+    {
+     "title": "Anti-CBDC Surveillance State Act",
+     "titleType": "Short Title(s) as Passed House for portions of this bill",
+     "billTextVersionCode": "EH",
+     "updateDate": "2025-09-25T04:38:16Z"
+    },
+    {
+     "title": "Coast Guard Authorization Act of 2025",
+     "titleType": "Short Title(s) as Passed House for portions of this bill",
+     "billTextVersionCode": "EH",
+     "updateDate": "2025-09-25T04:38:16Z"
+    },
+    {
+     "title": "Streamlining Procurement for Effective Execution and Delivery and National Defense Authorization Act for Fiscal Year 2026",
+     "titleType": "Display Title",
+     "updateDate": "2025-08-20T04:23:22Z"
+    },
+    {
+     "title": "Streamlining Procurement for Effective Execution and Delivery and National Defense Authorization Act for Fiscal Year 2026",
+     "titleType": "Short Title(s) as Reported to House",
+     "billTextVersionCode": "RH",
+     "updateDate": "2025-08-20T04:23:22Z"
+    },
+    {
+     "title": "SPEED Act",
+     "titleType": "Short Title(s) as Introduced",
+     "billTextVersionCode": "IH",
+     "updateDate": "2025-06-13T12:23:17Z"
+    },
+    {
+     "title": "Streamlining Procurement for Effective Execution and Delivery Act of 2025",
+     "titleType": "Short Title(s) as Introduced",
+     "billTextVersionCode": "IH",
+     "updateDate": "2025-06-13T12:23:17Z"
+    },
+    {
+     "title": "To authorize appropriations for fiscal year 2026 for military activities of the Department of Defense, for military construction, and for defense activities of the Department of Energy, to prescribe military personnel strengths for such fiscal year, and for other purposes.",
+     "titleType": "Official Title as Introduced",
+     "billTextVersionCode": "IH",
+     "updateDate": "2025-06-13T12:18:14Z"
+    }
+   ]
+  },
+  "text": {
+   "textVersions": [
+    {
+     "type": "Engrossed in House",
+     "date": "2025-09-10T04:00:00Z",
+     "formats": [
+      {
+       "url": "https://www.govinfo.gov/content/pkg/BILLS-119hr3838eh/xml/BILLS-119hr3838eh.xml"
+      }
+     ]
+    },
+    {
+     "type": "Reported in House",
+     "date": "2025-08-19T04:00:00Z",
+     "formats": [
+      {
+       "url": "https://www.govinfo.gov/content/pkg/BILLS-119hr3838rh/xml/BILLS-119hr3838rh.xml"
+      }
+     ]
+    },
+    {
+     "type": "Introduced in House",
+     "date": "2025-06-09T04:00:00Z",
+     "formats": [
+      {
+       "url": "https://www.govinfo.gov/content/pkg/BILLS-119hr3838ih/xml/BILLS-119hr3838ih.xml"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "119-hr-1": {
+  "display": "An act to provide for reconciliation pursuant to title II of H. Con. Res. 14.",
+  "titles": {
+   "titles": [
+    {
+     "title": "An act to provide for reconciliation pursuant to title II of H. Con. Res. 14.",
+     "titleType": "Display Title",
+     "updateDate": "2025-12-04T15:37:19Z"
+    },
+    {
+     "title": "An act to provide for reconciliation pursuant to title II of H. Con. Res. 14.",
+     "titleType": "Override Display Title",
+     "updateDate": "2025-12-04T15:37:13Z"
+    },
+    {
+     "title": "FEHB Protection Act of 2025",
+     "titleType": "Short Titles as Enacted for portions of this bill",
+     "updateDate": "2025-07-22T20:43:24Z"
+    },
+    {
+     "title": "An act to provide for reconciliation pursuant to title II of H. Con. Res. 14.",
+     "titleType": "Official Title as Enacted",
+     "updateDate": "2025-07-22T20:43:07Z"
+    },
+    {
+     "title": "FEHB Protection Act of 2025",
+     "titleType": "Short Titles for portions of this bill from ENR (Enrolled) bill text",
+     "billTextVersionCode": "ENR",
+     "updateDate": "2025-07-22T16:53:20Z"
+    },
+    {
+     "title": "One Big Beautiful Bill Act",
+     "titleType": "Popular Titles",
+     "updateDate": "2025-07-09T20:08:42Z"
+    },
+    {
+     "title": "FEHB Protection Act of 2025",
+     "titleType": "Short Title(s) from Engrossed Amendment Senate for portions of this bill",
+     "billTextVersionCode": "EAS",
+     "updateDate": "2025-07-02T04:08:18Z"
+    },
+    {
+     "title": "One Big Beautiful Bill Act",
+     "titleType": "Short Title(s) from PCS (Placed on Senate Calendar) bill text",
+     "billTextVersionCode": "PCS",
+     "updateDate": "2025-07-02T01:08:18Z"
+    },
+    {
+     "title": "One Big Beautiful Bill Act",
+     "titleType": "Short Title(s) as Passed House",
+     "billTextVersionCode": "EH",
+     "updateDate": "2025-06-14T04:38:16Z"
+    },
+    {
+     "title": "One Big Beautiful Bill Act",
+     "titleType": "Short Title(s) as Reported to House",
+     "billTextVersionCode": "RH",
+     "updateDate": "2025-05-21T10:53:18Z"
+    },
+    {
+     "title": "To provide for reconciliation pursuant to title II of H. Con. Res. 14.",
+     "titleType": "Official Title as Introduced",
+     "updateDate": "2025-05-21T08:06:44Z"
+    }
+   ]
+  },
+  "text": {
+   "textVersions": [
+    {
+     "type": "Enrolled Bill",
+     "date": null,
+     "formats": [
+      {
+       "url": "https://www.govinfo.gov/content/pkg/BILLS-119hr1enr/xml/BILLS-119hr1enr.xml"
+      }
+     ]
+    },
+    {
+     "type": "Engrossed Amendment Senate",
+     "date": "2025-07-01T04:00:00Z",
+     "formats": [
+      {
+       "url": "https://www.govinfo.gov/content/pkg/BILLS-119hr1eas/xml/BILLS-119hr1eas.xml"
+      }
+     ]
+    },
+    {
+     "type": "Placed on Calendar Senate",
+     "date": "2025-06-28T04:00:00Z",
+     "formats": [
+      {
+       "url": "https://www.govinfo.gov/content/pkg/BILLS-119hr1pcs/xml/BILLS-119hr1pcs.xml"
+      }
+     ]
+    },
+    {
+     "type": "Engrossed in House",
+     "date": "2025-05-22T04:00:00Z",
+     "formats": [
+      {
+       "url": "https://www.govinfo.gov/content/pkg/BILLS-119hr1eh/xml/BILLS-119hr1eh.xml"
+      }
+     ]
+    },
+    {
+     "type": "Reported in House",
+     "date": "2025-05-20T04:00:00Z",
+     "formats": [
+      {
+       "url": "https://www.govinfo.gov/content/pkg/BILLS-119hr1rh/xml/BILLS-119hr1rh.xml"
+      }
+     ]
+    },
+    {
+     "type": "Public Law",
+     "date": "2025-07-05T03:59:59Z",
+     "formats": [
+      {
+       "url": "https://www.govinfo.gov/content/pkg/PLAW-119publ21/uslm/PLAW-119publ21.xml"
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

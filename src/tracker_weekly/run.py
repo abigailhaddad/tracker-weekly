@@ -31,7 +31,7 @@ from congress_common import http as congress_http
 from congress_common import subject as subject_line
 from topic_mail import posts
 
-from . import amendments, coming, data, does, floor, llm, opening, render
+from . import amendments, coming, data, does, floor, llm, opening, renamed, render
 
 congress_http.UA = {"User-Agent": "tracker-weekly (github.com/abigailhaddad/tracker-weekly)"}
 from . import select as sel
@@ -190,7 +190,8 @@ def make_does(slug: str, name: str, wk: dict, use_llm: bool | None) -> dict | No
         use_llm = llm_available()
     if not use_llm:
         return None
-    bills = [x["bill"] for x in wk["new_bills"] + wk["actions"] + wk["late_actions"]]
+    bills = [x["bill"] for x in wk["new_bills"] + wk["actions"] + wk["late_actions"]
+             if not x["bill"].get("renamed")]            # renamed since its stored text (renamed.py): no sentence
     bills += [amendments.as_bill(e) for e in wk.get("amendments", [])]
     r = does.write(name, bills)
     for k, p in r["problems"].items():
@@ -278,7 +279,15 @@ def build(slug: str, start: dt.date, as_of: dt.datetime, cache: Path | None = No
             "excluded": wk["excluded"]}
     if wk["quiet"]:  # quiet weeks send nothing, and no other model is called
         meta["spend"] = spend_record(slug)
+        meta["renamed"] = {"checked": 0, "renamed": [], "retitled": [], "hold": []}
         return {"meta": meta, "subject": None, "body": None, "week": wk, "opening": None}
+    # a bill renamed since the text its passage is from is shown by its current title, not described (renamed.py)
+    meta["renamed"] = renamed.mark(wk, does.bill_text)
+    for r in meta["renamed"]["renamed"]:
+        print(f"{slug}: {r['bill']} renamed since its stored text ({r['stale_title']!r}): shown as {r['title']!r}, "
+              f"not described", file=sys.stderr)
+    for h in meta["renamed"]["hold"]:
+        print(f"{slug}: {h}", file=sys.stderr)
     if use_llm is not False and llm_available():
         opening.add_passages(wk, snap["core"], does.bill_text)   # each bill's passage cut to the statute's clauses
     op = make_opening(slug, name, start, wk, snap["core"], use_llm)
@@ -383,7 +392,7 @@ def main(argv=None) -> int:
         week_end = dt.datetime.combine(start + dt.timedelta(days=7), dt.time(), sel.EASTERN)
         f = data.freshness(e["meta"]["commit"], e["meta"]["commit_date"], week_end=week_end)
         print(json.dumps({"freshness": f}), file=sys.stderr)
-        problems = f["problems"] + record_hold
+        problems = f["problems"] + record_hold + e["meta"].get("renamed", {}).get("hold", [])
         if problems:
             print("NOT SENDING, saving a draft instead: " + "; ".join(problems), file=sys.stderr)
             a.mode = "draft"

@@ -262,7 +262,8 @@ def facts(name: str, start: dt.date, wk: dict, core: dict) -> dict:
            "week": {"from": human_date(start), "through": human_date(end)},
            "counts": counts(wk, start),
            "new_bills_introduced_this_week": [bill_fact(x) for x in wk["new_bills"]],
-           "actions_this_week": [bill_fact(x) for x in wk["actions"]],
+           # a bill renamed since its stored text (renamed.py) is not described: its passage is the earlier bill's
+           "actions_this_week": [bill_fact(x) for x in wk["actions"] if not x["bill"].get("renamed")],
            "congressional_record_this_week": [floor_fact(s, bills) for s in floor_in_week(wk, start)]}
     return out
 

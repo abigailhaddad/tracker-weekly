@@ -42,3 +42,12 @@ def no_live_subject_call(monkeypatch):
     def refuse(*a, **k):
         raise RuntimeError("no model call in tests")
     monkeypatch.setattr(subject, "ask", refuse)
+
+
+@pytest.fixture(autouse=True)
+def no_live_titles(monkeypatch):
+    """Tests never ask Congress.gov for a bill's titles or text versions (renamed.py): no titles listed, so no bill is
+    renamed or retitled unless a test supplies its own."""
+    from tracker_weekly import renamed
+    monkeypatch.setattr(renamed, "titles", lambda key: [])
+    monkeypatch.setattr(renamed, "versions", lambda key: {})
