@@ -7,7 +7,7 @@ ROOT = Path(__file__).resolve().parents[1]
 WF = yaml.safe_load((ROOT / ".github" / "workflows" / "weekly.yml").read_text())
 
 
-SHA = "7c65d3f1c9b25b140b2490a945640b1497d803ae"   # GitHub needs the full commit in uses:
+SHA = "403906cd2f21644cdf8ec2ed8371ce395027fd9c"   # GitHub needs the full commit in uses:
 
 
 def test_held_send_lets_the_loop_finish_commits_posts_then_fails():
@@ -51,7 +51,7 @@ def test_scheduled_tuesday_2100_utc_like_the_congress_emails_with_a_2330_retry()
     assert WF[True]["schedule"] == [{"cron": "0 21 * * 2"}, {"cron": "30 23 * * 2"}]
     build = next(s for s in WF["jobs"]["week"]["steps"] if s.get("id") == "build")
     # only the 23:30 run skips issues already sent; it sends what 21:00 held back (topic-mail never sends twice)
-    assert build["env"]["RETRY"] == "${{ github.event.schedule == '30 23 * * 2' && '1' || '' }}"
+    assert build["env"]["RETRY"] == "${{ (github.event.schedule == '30 23 * * 2' || inputs.retry) && '1' || '' }}"
     assert "${RETRY:+--skip-if-sent}" in build["with"]["run"]
 
 
@@ -64,3 +64,19 @@ def test_tuesday_runs_use_mondays_data_before_tuesdays_lands():
     monday_early = {"id": "m", "date": "2026-11-30T14:00:00Z"}
     week_end = dt.datetime(2026, 11, 30, tzinfo=ZoneInfo("America/New_York"))
     assert data.freshness("m", monday_early["date"], now, latest=monday_early, week_end=week_end)["ok"]
+
+
+def test_a_scheduled_dispatch_acts_as_the_scheduled_run_and_retry():
+    # The newsletter-cron Worker (abigailhaddad/topic-mail cron-trigger/) starts both Tuesday runs with dispatches
+    # because GitHub's schedule fired hours late or not at all: 21:00 with scheduled: true, 23:30 with scheduled: true
+    # and retry: true. send-mode gives scheduled the scheduled run's arguments, notify treats it as a real run, and
+    # retry adds --skip-if-sent exactly as the 23:30 schedule does. The dispatch's issues default is every issue.
+    inputs = WF[True]["workflow_dispatch"]["inputs"]
+    assert inputs["scheduled"] == {
+        "description": "Act as the scheduled run (used by the newsletter-cron Worker)", "type": "boolean", "default": False}
+    assert inputs["retry"]["type"] == "boolean" and inputs["retry"]["default"] is False
+    build = WF["jobs"]["week"]["steps"][[s.get("name") for s in WF["jobs"]["week"]["steps"]].index("Build the week")]
+    assert build["with"]["scheduled"] == "${{ inputs.scheduled }}"
+    assert WF["jobs"]["notify"]["with"]["scheduled"] == "${{ inputs.scheduled == true }}"
+    text = (ROOT / ".github" / "workflows" / "weekly.yml").read_text()
+    assert "event_name" not in text and text.count("github.event.schedule") == 1   # only RETRY, which takes inputs.retry

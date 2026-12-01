@@ -16,7 +16,9 @@ name: Weekly tracker topics
 # is Monday's or Tuesday's. If Tuesday's lands while the run is building, that issue is held; the 23:30 UTC retry
 # rebuilds every issue not yet sent (--skip-if-sent: posts/ has the sent ones) and sends it, updating the held draft.
 # topic-mail never sends an edition twice. A scheduled run SENDS only when the repository variable SEND_ENABLED is
-# "true"; otherwise it saves drafts. Quiet weeks send nothing.
+# "true"; otherwise it saves drafts. Quiet weeks send nothing. The newsletter-cron Worker (abigailhaddad/topic-mail
+# cron-trigger/) starts both runs on time with dispatches: scheduled: true acts as the scheduled run, and retry: true
+# (with scheduled) as the 23:30 retry.
 on:
   schedule:
     - cron: "0 21 * * 2"
@@ -36,6 +38,14 @@ on:
         default: dry-run
       example:
         description: "Example: save labelled drafts and email a test copy to the PREVIEW_TO secret only (overrides mode)"
+        type: boolean
+        default: false
+      scheduled:
+        description: "Act as the scheduled run (used by the newsletter-cron Worker)"
+        type: boolean
+        default: false
+      retry:
+        description: "The 23:30 retry: rebuild and send only issues not sent yet (--skip-if-sent); the Worker sets it with scheduled"
         type: boolean
         default: false
 
@@ -68,11 +78,11 @@ jobs:
         # still committed, and the last step fails the run. Any other non-zero exit (a crash; 2 is an argparse usage
         # error) stops the loop and fails here.
         id: build
-        uses: abigailhaddad/topic-mail/.github/actions/send-mode@7c65d3f1c9b25b140b2490a945640b1497d803ae
+        uses: abigailhaddad/topic-mail/.github/actions/send-mode@403906cd2f21644cdf8ec2ed8371ce395027fd9c
         env:
           ISSUES: ${{ inputs.issues || 'jones_act,pra,privacy' }}
           WEEK: ${{ inputs.week }}
-          RETRY: ${{ github.event.schedule == '30 23 * * 2' && '1' || '' }}
+          RETRY: ${{ (github.event.schedule == '30 23 * * 2' || inputs.retry) && '1' || '' }}
         with:
           run: |
             held=""
@@ -86,6 +96,7 @@ jobs:
           example: ${{ inputs.example }}
           mode: ${{ inputs.mode }}
           send-enabled: ${{ vars.SEND_ENABLED }}
+          scheduled: ${{ inputs.scheduled }}
           preview-to: ${{ secrets.PREVIEW_TO }}
           on-held: continue
       - name: Keep the emails and log
@@ -126,11 +137,12 @@ jobs:
     # Scheduled runs, and manual draft/send runs; never example or dry-run test dispatches.
     needs: week
     if: always()
-    uses: abigailhaddad/topic-mail/.github/workflows/notify.yml@7c65d3f1c9b25b140b2490a945640b1497d803ae
+    uses: abigailhaddad/topic-mail/.github/workflows/notify.yml@403906cd2f21644cdf8ec2ed8371ce395027fd9c
     permissions:
       issues: write
     with:
       result: ${{ needs.week.result }}
+      scheduled: ${{ inputs.scheduled == true }}
       title: Weekly tracker topics run failed
       example: ${{ inputs.example == true }}
       mode: ${{ inputs.mode || '' }}
