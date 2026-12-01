@@ -39,8 +39,9 @@ def test_issue_names_and_tags_come_from_the_yaml():
 
 
 def test_every_text_key_is_used():
-    # chambers: looked up by the tracker's chamber code
-    assert not checks.unused_text_keys(llm.CONFIG["text"], CODE, skip=("chambers",))
+    # chambers: looked up by the tracker's chamber code; by_label and short (subject_new_bill): by the bill's tracker
+    # label and the issue's slug
+    assert not checks.unused_text_keys(llm.CONFIG["text"], CODE, skip=("chambers", "by_label", "short"))
 
 
 def test_no_text_typed_into_code():
