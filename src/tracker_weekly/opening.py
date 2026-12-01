@@ -262,7 +262,8 @@ def facts(name: str, start: dt.date, wk: dict, core: dict) -> dict:
            "week": {"from": human_date(start), "through": human_date(end)},
            "counts": counts(wk, start),
            "new_bills_introduced_this_week": [bill_fact(x) for x in wk["new_bills"]],
-           "actions_this_week": [bill_fact(x) for x in wk["actions"]],
+           # a bill renamed since its stored text (renamed.py) is not described: its passage is the earlier bill's
+           "actions_this_week": [bill_fact(x) for x in wk["actions"] if not x["bill"].get("renamed")],
            "congressional_record_this_week": [floor_fact(s, bills) for s in floor_in_week(wk, start)]}
     return out
 
@@ -312,7 +313,11 @@ SENTENCE_START_OK = {"a", "an", "the", "this", "that", "these", "those", "it", "
                      "for", "with", "no", "also", "separately", "meanwhile", "during", "by", "after", "before",
                      "earlier", "later", "last", "each", "neither", "of", "under", "as", "and", "but", "new",
                      "his", "her", "their", "there", "they", "he", "she", "all", "none", "only", "same", "from",
-                     "if", "when", "while", "since", "until", "among", "other", "such", "most", "more"}
+                     "if", "when", "while", "since", "until", "among", "other", "such", "most", "more",
+                     # 2026-12-01: "Part of the bill would be exempt from the Paperwork Reduction Act." (H.R. 11157)
+                     # was dropped for "Part"; ordinary words that start a sentence are not names
+                     "part", "parts", "some", "several", "many", "any", "every", "under", "language",
+                     "provisions", "sections", "together", "however", "instead"}
 BILL_RE = re.compile(r"(?<![A-Za-z.])(H\.\s?R\.|H\.\s?Res\.|S\.\s?Res\.|H\.\s?J\.\s?Res\.|S\.\s?J\.\s?Res\.|"
                      r"H\.\s?Con\.\s?Res\.|S\.\s?Con\.\s?Res\.|S\.)\s?(\d+)")
 NUM_WORDS = {w: i for i, w in enumerate(["zero", "one", "two", "three", "four", "five", "six", "seven", "eight",
@@ -581,7 +586,10 @@ def write(name: str, start: dt.date, wk: dict, core: dict) -> dict:
     known = members(f)
     text = " ".join(o.paragraph.split())
     p = problems(text, f, o.sources, start) + member_problems(text, known)
-    if p and all(x.startswith(("too long", "jargon", "member without", "party written", "statute not named")) for x in p):   # only length: ask once for a shorter one, check it again
+    # fixable wording problems: ask once for a rewrite naming them, check it again (2026-12-01: "word not in the facts"
+    # added; the Nov 23 PRA opening was dropped over a sentence-initial "Part" and the email went without one)
+    if p and all(x.startswith(("too long", "jargon", "member without", "party written", "statute not named",
+                               "word not in the facts")) for x in p):
         try:
             o = _call(name, facts_text(f), redo=text, why=p)
             text = " ".join(o.paragraph.split())

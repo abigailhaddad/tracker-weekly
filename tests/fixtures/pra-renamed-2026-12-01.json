@@ -1,0 +1,599 @@
+{
+ "_source": "abigailhaddad/legislative-issue-tracker, site/pra.json and pra.actions.json at main, downloaded Dec 1, 2026",
+ "bills": {
+  "119-hr-3838": {
+   "key": "119-hr-3838",
+   "match_type": "exempts",
+   "source": "search",
+   "note": null,
+   "unavailable": false,
+   "sections": [],
+   "govinfo_url": "https://www.govinfo.gov/app/details/BILLS-119hr3838eh",
+   "first_seen_at": "2026-09-17T20:18:19+00:00",
+   "usc_links": [],
+   "congress": 119,
+   "bill_type": "hr",
+   "number": 3838,
+   "title": "Streamlining Procurement for Effective Execution and Delivery and National Defense Authorization Act for Fiscal Year 2026",
+   "introduced_date": "2025-06-09",
+   "sponsor_name": "Rep. Rogers, Mike D. [R-AL-3]",
+   "sponsor_party": "R",
+   "sponsor_state": "AL",
+   "sponsor_bioguide": "R000575",
+   "cosponsor_count": 1,
+   "latest_action_date": "2025-09-30",
+   "latest_action_text": "Received in the Senate.",
+   "policy_area": "Armed Forces and National Security",
+   "law": null,
+   "congress_url": "https://www.congress.gov/bill/119th-congress/house-bill/3838",
+   "metadata_source": "congress.gov",
+   "excerpt": "(2) Inapplicability of certain federal information policy requirements.--The surveys required under this subsection shall be carried out notwithstanding subchapter I of chapter 35 of title 44, United States Code. (c) Elements.-- (1) Analysis of reimbursement categories.-- (A) Analysis.--For each of the categories described in subparagraph (B), the",
+   "passages": 2,
+   "actor": null,
+   "target": null,
+   "caption": null
+  },
+  "119-s-1383": {
+   "key": "119-s-1383",
+   "match_type": "exempts",
+   "source": "search",
+   "note": null,
+   "unavailable": false,
+   "sections": [],
+   "govinfo_url": "https://www.govinfo.gov/app/details/BILLS-119s1383eah",
+   "first_seen_at": "2026-09-17T20:18:19+00:00",
+   "usc_links": [],
+   "congress": 119,
+   "bill_type": "s",
+   "number": 1383,
+   "title": "Veterans Accessibility Advisory Committee Act of 2025",
+   "introduced_date": "2025-04-09",
+   "sponsor_name": "Sen. Scott, Rick [R-FL]",
+   "sponsor_party": "R",
+   "sponsor_state": "FL",
+   "sponsor_bioguide": "S001217",
+   "cosponsor_count": 2,
+   "latest_action_date": "2026-03-26",
+   "latest_action_text": "Considered by Senate (Message from the House considered). (consideration: CR S1647)",
+   "policy_area": "Government Operations and Politics",
+   "law": null,
+   "congress_url": "https://www.congress.gov/bill/119th-congress/senate-bill/1383",
+   "metadata_source": null,
+   "excerpt": "of the requirements under the National Voter Registration Act of 1993 (52 U.S.C. 20501 et seq.), as amended by this section. (m) Inapplicability of Paperwork Reduction Act.--Subchapter I of chapter 35 of title 44 (commonly referred to as the ``Paperwork Reduction Act'') shall not apply with respect to the development or",
+   "passages": 1,
+   "actor": null,
+   "target": "the development or modification of voter registration materials under the National Voter Registration Act of 1993 (52 U.S.C. 20501 et seq.), as amended by this section, including the development or modification of any",
+   "caption": null
+  }
+ },
+ "actions": {
+  "119-s-1383": [
+   {
+    "date": "2026-03-24",
+    "text": "Considered by Senate (Message from the House considered). (consideration: CR S1561)",
+    "type": "Floor",
+    "committees": [],
+    "source": "Senate"
+   },
+   {
+    "date": "2026-03-24",
+    "text": "Motion to table the motion to suspend the operation of Rule XXV paragraph (n)(1) to permit the committee on Rules and Administration to consider the pending motion with respect to the House message to accompany S. 1383 agreed to in Senate by Yea-Nay Vote. 53 - 47. Record Vote Number: 67.",
+    "type": "Floor",
+    "committees": [],
+    "source": "Senate"
+   },
+   {
+    "date": "2026-03-24",
+    "text": "Motion by Senator Thune to refer to Senate Committee on Rules and Administration the House message to accompany S. 1383 with instructions to report back forthwith with the following amendment (SA 4772) made in Senate. (CR S1569-1570)",
+    "type": "Floor",
+    "committees": [
+     "Rules and Administration Committee"
+    ],
+    "source": "Senate"
+   },
+   {
+    "date": "2026-03-24",
+    "text": "Motion to table motion to refer to Senate Committee on Rules and Administration the House message to accompany S. 1383 with instructions to report back forthwith with the following amendment (SA 4422) agreed to in Senate by Yea-Nay Vote. 53 - 47. Record Vote Number: 68.",
+    "type": "Floor",
+    "committees": [],
+    "source": "Senate"
+   },
+   {
+    "date": "2026-03-25",
+    "text": "Considered by Senate (Message from the House considered). (consideration: CR S1589)",
+    "type": "Floor",
+    "committees": [],
+    "source": "Senate"
+   },
+   {
+    "date": "2026-03-26",
+    "text": "Considered by Senate (Message from the House considered). (consideration: CR S1647)",
+    "type": "Floor",
+    "committees": [],
+    "source": "Senate"
+   }
+  ],
+  "119-hr-3838": [
+   {
+    "date": "2025-09-09",
+    "text": "POSTPONED PROCEEDINGS - At the conclusion of debate on the Wilson (SC) amendment No. 11, the Chair put the question on agreeing to the amendment and by voice vote, announced the ayes had prevailed. Mr. Smith (WA) demanded a recorded vote, and the Chair postponed further proceedings until a time to be announced.",
+    "type": "Floor",
+    "committees": [],
+    "source": "House"
+   },
+   {
+    "date": "2025-09-09",
+    "text": "DEBATE - Pursuant to the provisions of H. Res. 682, the Committee of the Whole proceeded with 40 minutes of debate on the Rogers (AL) amendment en bloc No. 3.",
+    "type": "Floor",
+    "committees": [],
+    "source": "House"
+   },
+   {
+    "date": "2025-09-09",
+    "text": "DEBATE - Pursuant to the provisions of H. Res. 682, the Committee of the Whole proceeded with 40 minutes of debate on the Rogers (AL) amendment en bloc No. 2.",
+    "type": "Floor",
+    "committees": [],
+    "source": "House"
+   },
+   {
+    "date": "2025-09-09",
+    "text": "Committee of the Whole House on the state of the Union rises leaving H.R. 3838 as unfinished business.",
+    "type": "Floor",
+    "committees": [],
+    "source": "House"
+   },
+   {
+    "date": "2025-09-09",
+    "text": "Mr. Rogers (AL) moved that the committee rise.",
+    "type": "Floor",
+    "committees": [],
+    "source": "House"
+   },
+   {
+    "date": "2025-09-09",
+    "text": "On motion that the committee rise Agreed to by voice vote.",
+    "type": "Floor",
+    "committees": [],
+    "source": "House"
+   },
+   {
+    "date": "2025-09-09",
+    "text": "DEBATE - Pursuant to the provisions of H. Res. 682, the Committee of the Whole proceeded with 10 minutes of debate on the Wilson (SC) amendment No. 11.",
+    "type": "Floor",
+    "committees": [],
+    "source": "House"
+   },
+   {
+    "date": "2025-09-09",
+    "text": "DEBATE - Pursuant to the provisions of H. Res. 682, the Committee of the Whole proceeded with 40 minutes of debate on the Rogers (AL) amendment en bloc No. 4.",
+    "type": "Floor",
+    "committees": [],
+    "source": "House"
+   },
+   {
+    "date": "2025-09-09",
+    "text": "POSTPONED PROCEEDINGS - At the conclusion of debate on the Patronis amendment No. 9, the Chair put the question on agreeing to the amendment and by voice vote, announced the ayes had prevailed. Mr. Beyer demanded a recorded vote, and the Chair postponed further proceedings until a time to be announced.",
+    "type": "Floor",
+    "committees": [],
+    "source": "House"
+   },
+   {
+    "date": "2025-09-09",
+    "text": "DEBATE - Pursuant to the provisions of H. Res. 682, the Committee of the Whole proceeded with 10 minutes of debate on the Rogers (AL) amendment No. 10.",
+    "type": "Floor",
+    "committees": [],
+    "source": "House"
+   },
+   {
+    "date": "2025-09-09",
+    "text": "POSTPONED PROCEEDINGS - At the conclusion of debate on the Smith amendment No. 7, the Chair put the question on agreeing to the amendment and by voice vote, announced the ayes had prevailed. Mr. Courtney demanded a recorded vote, and the Chair postponed further proceedings until a time to be announced.",
+    "type": "Floor",
+    "committees": [],
+    "source": "House"
+   },
+   {
+    "date": "2025-09-09",
+    "text": "DEBATE - Pursuant to the provisions of H. Res. 682, the Committee of the Whole proceeded with 10 minutes of debate on the Patronis amendment No. 9.",
+    "type": "Floor",
+    "committees": [],
+    "source": "House"
+   },
+   {
+    "date": "2025-09-09",
+    "text": "Rules Committee Resolution H. Res. 682 Reported to House. Rule provides for consideration of H.R. 3838 and H.R. 3486. The resolution provides for consideration of H.R. 3838 under a structured rule and H.R. 3486 under a closed rule with one hour of general debate and one motion to recommit on each bill.",
+    "type": "Floor",
+    "committees": [],
+    "source": "House"
+   },
+   {
+    "date": "2025-09-09",
+    "text": "Considered under the provisions of rule H. Res. 682. (consideration: CR H3915-4158)",
+    "type": "Floor",
+    "committees": [],
+    "source": "House"
+   },
+   {
+    "date": "2025-09-09",
+    "text": "Rule provides for consideration of H.R. 3838 and H.R. 3486. The resolution provides for consideration of H.R. 3838 under a structured rule and H.R. 3486 under a closed rule with one hour of general debate and one motion to recommit on each bill.",
+    "type": "Floor",
+    "committees": [],
+    "source": "House"
+   },
+   {
+    "date": "2025-09-09",
+    "text": "The Speaker designated the Honorable Michelle Fischbach to act as Chairwoman of the Committee.",
+    "type": "Floor",
+    "committees": [],
+    "source": "House"
+   },
+   {
+    "date": "2025-09-09",
+    "text": "GENERAL DEBATE - The Committee of the Whole proceeded with one hour of general debate on H.R. 3838.",
+    "type": "Floor",
+    "committees": [],
+    "source": "House"
+   },
+   {
+    "date": "2025-09-09",
+    "text": "DEBATE - Pursuant to the provisions of H. Res. 682, the Committee of the Whole proceeded with 40 minutes of debate on the Rogers (AL) amendment en bloc No. 1.",
+    "type": "Floor",
+    "committees": [],
+    "source": "House"
+   },
+   {
+    "date": "2025-09-09",
+    "text": "DEBATE - Pursuant to the provisions of H. Res. 682, the Committee of the Whole proceeded with 10 minutes of debate on the Smith (NJ) amendment No. 7.",
+    "type": "Floor",
+    "committees": [],
+    "source": "House"
+   },
+   {
+    "date": "2025-09-09",
+    "text": "House resolved itself into the Committee of the Whole House on the state of the Union pursuant to H. Res. 682 and Rule XVIII.",
+    "type": "Floor",
+    "committees": [],
+    "source": "House"
+   },
+   {
+    "date": "2025-09-10",
+    "text": "DEBATE - Pursuant to the provisions of H. Res. 682, the Committee of the Whole proceeded with 10 minutes of debate on the McCormick amendment No. 25.",
+    "type": "Floor",
+    "committees": [],
+    "source": "House"
+   },
+   {
+    "date": "2025-09-10",
+    "text": "POSTPONED PROCEEDINGS - At the conclusion of debate on the Greene (GA) amendment No. 22, the Chair put the question on agreeing to the amendment and by voice vote, announced the ayes had prevailed. Mr. Smith (WA) demanded a recorded vote, and the Chair postponed further proceedings until a time to be announced.",
+    "type": "Floor",
+    "committees": [],
+    "source": "House"
+   },
+   {
+    "date": "2025-09-10",
+    "text": "DEBATE - Pursuant to the provisions of H. Res. 682, the Committee of the Whole proceeded with 10 minutes of debate on the Greene (GA) amendment No. 23.",
+    "type": "Floor",
+    "committees": [],
+    "source": "House"
+   },
+   {
+    "date": "2025-09-10",
+    "text": "POSTPONED PROCEEDINGS - At the conclusion of debate on the Greene (GA) amendment No. 23, the Chair put the question on agreeing to the amendment and by voice vote, announced the ayes had prevailed. Mr. Smith (WA) demanded a recorded vote, and the Chair postponed further proceedings until a time to be announced.",
+    "type": "Floor",
+    "committees": [],
+    "source": "House"
+   },
+   {
+    "date": "2025-09-10",
+    "text": "DEBATE - Pursuant to the provisions of H. Res. 682, the Committee of the Whole proceeded with 10 minutes of debate on the Greene (GA) amendment No. 24.",
+    "type": "Floor",
+    "committees": [],
+    "source": "House"
+   },
+   {
+    "date": "2025-09-10",
+    "text": "DEBATE - Pursuant to the provisions of H. Res. 682, the Committee of the Whole proceeded with 10 minutes of debate on the Greene (GA) amendment No. 22.",
+    "type": "Floor",
+    "committees": [],
+    "source": "House"
+   },
+   {
+    "date": "2025-09-10",
+    "text": "POSTPONED PROCEEDINGS - At the conclusion of debate on the Greene (GA) amendment No. 24, the Chair put the question on agreeing to the amendment and by voice vote, announced the noes had prevailed. Ms. Greene (GA) demanded a recorded vote, and the Chair postponed further proceedings until a time to be announced.",
+    "type": "Floor",
+    "committees": [],
+    "source": "House"
+   },
+   {
+    "date": "2025-09-10",
+    "text": "DEBATE - Pursuant to the provisions of H. Res. 682, the Committee of the Whole proceeded with 10 minutes of debate on the Rouzer amendment No. 33.",
+    "type": "Floor",
+    "committees": [],
+    "source": "House"
+   },
+   {
+    "date": "2025-09-10",
+    "text": "DEBATE - Pursuant to the provisions of H. Res. 682, the Committee of the Whole proceeded with 10 minutes of debate on the Biggs (AZ) amendment No. 29.",
+    "type": "Floor",
+    "committees": [],
+    "source": "House"
+   },
+   {
+    "date": "2025-09-10",
+    "text": "POSTPONED PROCEEDINGS - At the conclusion of debate on the Biggs (AZ) amendment No. 29, the Chair put the question on agreeing to the amendment and by voice vote, announced the ayes had prevailed. Ms. Elfreth demanded a recorded vote, and the Chair postponed further proceedings until a time to be announced.",
+    "type": "Floor",
+    "committees": [],
+    "source": "House"
+   },
+   {
+    "date": "2025-09-10",
+    "text": "DEBATE - Pursuant to the provisions of H. Res. 682, the Committee of the Whole proceeded with 10 minutes of debate on the Austin Scott amendment No. 21.",
+    "type": "Floor",
+    "committees": [],
+    "source": "House"
+   },
+   {
+    "date": "2025-09-10",
+    "text": "DEBATE - Pursuant to the provisions of H. Res. 682, the Committee of the Whole proceeded with 10 minutes of debate on the Meeks amendment No. 34.",
+    "type": "Floor",
+    "committees": [],
+    "source": "House"
+   },
+   {
+    "date": "2025-09-10",
+    "text": "POSTPONED PROCEEDINGS - At the conclusion of debate on the Meeks amendment No. 34, the Chair put the question on agreeing to the amendment and by voice vote, announced the ayes had prevailed. Mr. Mast demanded a recorded vote, and the Chair postponed further proceedings until a time to be announced.",
+    "type": "Floor",
+    "committees": [],
+    "source": "House"
+   },
+   {
+    "date": "2025-09-10",
+    "text": "DEBATE - Pursuant to the provisions of H. Res. 682, the Committee of the Whole proceeded with 10 minutes of debate on the Rose amendment No. 253.",
+    "type": "Floor",
+    "committees": [],
+    "source": "House"
+   },
+   {
+    "date": "2025-09-10",
+    "text": "POSTPONED PROCEEDINGS - At the conclusion of debate on the Rose amendment No. 253, the Chair put the question on agreeing to the amendment and by voice vote, announced the ayes had prevailed. Mr. Rose demanded a recorded vote, and the Chair postponed further proceedings until a time to be announced.",
+    "type": "Floor",
+    "committees": [],
+    "source": "House"
+   },
+   {
+    "date": "2025-09-10",
+    "text": "POSTPONED PROCEEDINGS - At the conclusion of debate on the McCormick amendment No. 25, the Chair put the question on agreeing to the amendment and by voice vote, announced the ayes had prevailed. Mr. Smith (WA) demanded a recorded vote, and the Chair postponed further proceedings until a time to be announced.",
+    "type": "Floor",
+    "committees": [],
+    "source": "House"
+   },
+   {
+    "date": "2025-09-10",
+    "text": "POSTPONED PROCEEDINGS - At the conclusion of debate on the Greene (GA) amendment No. 20, the Chair put the question on agreeing to the amendment and by voice vote, announced the ayes had prevailed. Ms. Brownley demanded a recorded vote, and the Chair postponed further proceedings until a time to be announced.",
+    "type": "Floor",
+    "committees": [],
+    "source": "House"
+   },
+   {
+    "date": "2025-09-10",
+    "text": "POSTPONED PROCEEDINGS - At the conclusion of debate on the Mace amendment No. 16, the Chair put the question on agreeing to the amendment and by voice vote, announced the ayes had prevailed. Mr. Takano demanded a recorded vote, and the Chair postponed further proceedings until a time to be announced.",
+    "type": "Floor",
+    "committees": [],
+    "source": "House"
+   },
+   {
+    "date": "2025-09-10",
+    "text": "POSTPONED PROCEEDINGS - At the conclusion of debate on the Mills amendment No. 18, the Chair put the question on agreeing to the amendment and by voice vote, announced the ayes had prevailed. Mr. Takano demanded a recorded vote, and the Chair postponed further proceedings until a time to be announced.",
+    "type": "Floor",
+    "committees": [],
+    "source": "House"
+   },
+   {
+    "date": "2025-09-10",
+    "text": "DEBATE - Pursuant to the provisions of H. Res. 682, the Committee of the Whole proceeded with 40 minutes of debate on the Rogers (AL) amendment en bloc No. 5.",
+    "type": "Floor",
+    "committees": [],
+    "source": "House"
+   },
+   {
+    "date": "2025-09-10",
+    "text": "Considered as unfinished business. (consideration: CR H4176-4213)",
+    "type": "Floor",
+    "committees": [],
+    "source": "House"
+   },
+   {
+    "date": "2025-09-10",
+    "text": "DEBATE - Pursuant to the provisions of H. Res. 682, the Committee of the Whole proceeded with 10 minutes of debate on the Norman amendment No. 13.",
+    "type": "Floor",
+    "committees": [],
+    "source": "House"
+   },
+   {
+    "date": "2025-09-10",
+    "text": "POSTPONED PROCEEDINGS - At the conclusion of debate on the Norman amendment No. 13, the Chair put the question on agreeing to the amendment and by voice vote, announced the ayes had prevailed. Mr. Smith (WA) demanded a recorded vote, and the Chair postponed further proceedings until a time to be announced.",
+    "type": "Floor",
+    "committees": [],
+    "source": "House"
+   },
+   {
+    "date": "2025-09-10",
+    "text": "DEBATE - Pursuant to the provisions of H. Res. 682, the Committee of the Whole proceeded with 10 minutes of debate on the Mace amendment No. 14.",
+    "type": "Floor",
+    "committees": [],
+    "source": "House"
+   },
+   {
+    "date": "2025-09-10",
+    "text": "POSTPONED PROCEEDINGS - At the conclusion of debate on the Mace amendment No. 14, the Chair put the question on agreeing to the amendment and by voice vote, announced the ayes had prevailed. Mr. Smith (WA) demanded a recorded vote, and the Chair postponed further proceedings until a time to be announced.",
+    "type": "Floor",
+    "committees": [],
+    "source": "House"
+   },
+   {
+    "date": "2025-09-10",
+    "text": "DEBATE - Pursuant to the provisions of H. Res. 682, the Committee of the Whole proceeded with 10 minutes of debate on the Mace amendment No. 15.",
+    "type": "Floor",
+    "committees": [],
+    "source": "House"
+   },
+   {
+    "date": "2025-09-10",
+    "text": "POSTPONED PROCEEDINGS - At the conclusion of debate on the Mace amendment No. 15, the Chair put the question on agreeing to the amendment and by voice vote, announced the ayes had prevailed. Ms. Stansbury demanded a recorded vote, and the Chair postponed further proceedings until a time to be announced.",
+    "type": "Floor",
+    "committees": [],
+    "source": "House"
+   },
+   {
+    "date": "2025-09-10",
+    "text": "DEBATE - Pursuant to the provisions of H. Res. 682, the Committee of the Whole proceeded with 10 minutes of debate on the Mace amendment No. 16.",
+    "type": "Floor",
+    "committees": [],
+    "source": "House"
+   },
+   {
+    "date": "2025-09-10",
+    "text": "DEBATE - Pursuant to the provisions of H. Res. 682, the Committee of the Whole proceeded with 10 minutes of debate on the Mace amendment No. 17.",
+    "type": "Floor",
+    "committees": [],
+    "source": "House"
+   },
+   {
+    "date": "2025-09-10",
+    "text": "POSTPONED PROCEEDINGS - At the conclusion of debate on the Mace amendment No. 17, the Chair put the question on agreeing to the amendment and by voice vote, announced the ayes had prevailed. Ms. Jacobs demanded a recorded vote, and the Chair postponed further proceedings until a time to be announced.",
+    "type": "Floor",
+    "committees": [],
+    "source": "House"
+   },
+   {
+    "date": "2025-09-10",
+    "text": "DEBATE - Pursuant to the provisions of H. Res. 682, the Committee of the Whole proceeded with 10 minutes of debate on the Mills amendment No. 18.",
+    "type": "Floor",
+    "committees": [],
+    "source": "House"
+   },
+   {
+    "date": "2025-09-10",
+    "text": "DEBATE - Pursuant to the provisions of H. Res. 682, the Committee of the Whole proceeded with 10 minutes of debate on the Greene (GA) amendment No. 20.",
+    "type": "Floor",
+    "committees": [],
+    "source": "House"
+   },
+   {
+    "date": "2025-09-10",
+    "text": "Considered as unfinished business. (consideration: CR H4213-4214)",
+    "type": "Floor",
+    "committees": [],
+    "source": "House"
+   },
+   {
+    "date": "2025-09-10",
+    "text": "On passage Passed by recorded vote: 231 - 196 (Roll no. 262).",
+    "type": "Floor",
+    "committees": [],
+    "source": "House"
+   },
+   {
+    "date": "2025-09-10",
+    "text": "On motion that the committee rise Agreed to by voice vote.",
+    "type": "Floor",
+    "committees": [],
+    "source": "House"
+   },
+   {
+    "date": "2025-09-10",
+    "text": "Mr. Rogers (AL) moved that the committee rise.",
+    "type": "Floor",
+    "committees": [],
+    "source": "House"
+   },
+   {
+    "date": "2025-09-10",
+    "text": "The previous question was ordered pursuant to the rule.",
+    "type": "Floor",
+    "committees": [],
+    "source": "House"
+   },
+   {
+    "date": "2025-09-10",
+    "text": "Motion to reconsider laid on the table Agreed to without objection.",
+    "type": "Floor",
+    "committees": [],
+    "source": "House"
+   },
+   {
+    "date": "2025-09-10",
+    "text": "The Clerk was authorized to correct section numbers, punctuation, and cross references, and to make other necessary technical and conforming corrections in the engrossment of H.R. 3838.",
+    "type": "Floor",
+    "committees": [],
+    "source": "House"
+   },
+   {
+    "date": "2025-09-10",
+    "text": "The previous question on the motion to recommit was ordered pursuant to clause 2(b) of rule XIX.",
+    "type": "Floor",
+    "committees": [],
+    "source": "House"
+   },
+   {
+    "date": "2025-09-10",
+    "text": "Ms. Houlahan moved to recommit to the Committee on Armed Services. (CR H4211)",
+    "type": "Floor",
+    "committees": [
+     "Armed Services Committee"
+    ],
+    "source": "House"
+   },
+   {
+    "date": "2025-09-10",
+    "text": "On motion to recommit Failed by the Yeas and Nays: 208 - 219 (Roll no. 261).",
+    "type": "Floor",
+    "committees": [
+     "Armed Services Committee"
+    ],
+    "source": "House"
+   },
+   {
+    "date": "2025-09-10",
+    "text": "The House adopted the amendments en gros as agreed to by the Committee of the Whole House on the state of the Union.",
+    "type": "Floor",
+    "committees": [],
+    "source": "House"
+   },
+   {
+    "date": "2025-09-10",
+    "text": "The House rose from the Committee of the Whole House on the state of the Union to report H.R. 3838.",
+    "type": "Floor",
+    "committees": [],
+    "source": "House"
+   },
+   {
+    "date": "2025-09-10",
+    "text": "The House resolved into Committee of the Whole House on the state of the Union for further consideration.",
+    "type": "Floor",
+    "committees": [],
+    "source": "House"
+   },
+   {
+    "date": "2025-09-10",
+    "text": "Considered as unfinished business. (consideration: CR H4125-4128)",
+    "type": "Floor",
+    "committees": [],
+    "source": "House"
+   },
+   {
+    "date": "2025-09-10",
+    "text": "Committee of the Whole House on the state of the Union rises leaving H.R. 3838 as unfinished business.",
+    "type": "Floor",
+    "committees": [],
+    "source": "House"
+   },
+   {
+    "date": "2025-09-10",
+    "text": "Passed/agreed to in House: On passage Passed by recorded vote: 231 - 196 (Roll no. 262).",
+    "type": "Floor",
+    "committees": [],
+    "source": "LoC"
+   }
+  ]
+ }
+}

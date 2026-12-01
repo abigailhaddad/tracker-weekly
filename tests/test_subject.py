@@ -2,6 +2,8 @@
 paragraph), never a date; the name alone when there is no opening. congress_common.subject writes and checks it."""
 import re
 
+import pytest
+
 from congress_common import subject as S
 
 from tracker_weekly import llm, run
@@ -9,8 +11,12 @@ from tracker_weekly import llm, run
 from test_opening import AS_OF, GOOD_DOES, GOOD_JONES, GOOD_JONES_SRC, MON, data, fake_parse  # noqa: F401
 
 
-def build(monkeypatch, options):
+def build(monkeypatch, options, new_bill=False):
+    """The Jones Act week, its opening led by a new bill. new_bill False: as if it weren't (run.new_bill_subject off),
+    so the model's options are what is tested."""
     seen = []
+    if not new_bill:
+        monkeypatch.setattr(run, "new_bill_subject", lambda *a: None)
     monkeypatch.setattr(llm, "_parse", fake_parse({"paragraph": GOOD_JONES, "sources": GOOD_JONES_SRC},
                                                   does_result=GOOD_DOES))
     monkeypatch.setattr(run, "llm_available", lambda: True)
@@ -84,3 +90,89 @@ def test_a_house_bill_is_never_called_a_senate_bill():
     assert not run.wrong_chamber("House bill would create database", "The House passed H.R. 7934 on November 18.")
     assert run.wrong_chamber("House bill on censorship", "The Senate Commerce Committee approved S. 69, the COLLUDE Act.")
     assert not run.wrong_chamber("Senate bill on censorship", "The Senate Commerce Committee approved S. 69, the COLLUDE Act.")
+
+
+# ---- a bill introduced this week leads: fixed words, no model call (2026-12-01) ----
+import json  # noqa: E402
+from pathlib import Path  # noqa: E402
+
+REAL = json.loads((Path(__file__).parent / "fixtures" / "subject_2026-11-23_pra.json").read_text())
+
+
+@pytest.mark.parametrize("top", REAL["pra_2026_11_23"]["openings"])
+def test_pra_nov_23_new_bill_gets_fixed_words(top):
+    """Nov 23 PRA: Haiku's options ran over 60 characters or said "law"; the subjects were "Rep. Josh Gottheimer
+    introduced H.R. 11157" (fallback) and "Bill would exempt part from paperwork rules"."""
+    subject, rec = run.make_subject("Paperwork Reduction Act", "pra", top, REAL["pra_2026_11_23"]["facts"],
+                                    use_model=True)
+    assert subject == "Paperwork Reduction Act: Gottheimer introduces RSI Safety Act, with a PRA exemption"
+    assert rec["how"] == "new bill in the opening: fixed wording, no model call" and rec["usd"] == 0.0
+    assert not S.check(rec["written"], top) and len(rec["written"]) <= S.MAX_CHARS
+
+
+def test_new_bill_subject_makes_no_model_call(monkeypatch, data):
+    monkeypatch.setattr(S, "ask", lambda *a, **k: (_ for _ in ()).throw(AssertionError("no call for a new bill")))
+    e, _ = build(monkeypatch, [], new_bill=True)
+    # the fixture's opening doesn't give the bill's title, so the number stands in; "Rep. Michael Cloud ..." is too long
+    assert e["subject"] == "Jones Act: Rep. Cloud introduces H.R. 10971, with a Jones Act exemption"
+    assert e["meta"]["subject"]["how"].startswith("new bill in the opening")
+
+
+def test_jones_nov_9_real_opening():
+    top = REAL["jones_act_2026_11_09_opening"]
+    facts = {"new_bills_introduced_this_week": [{"bill": "H.R. 10971", "title": "Gulf Maritime Restoration Act",
+                                                 "how_it_touches_the_statute": "exempts",
+                                                 "sponsor": {"name": "Rep. Michael Cloud"}}], "actions_this_week": []}
+    assert run.new_bill_subject("jones_act", top, facts)[0] == "Rep. Cloud introduces H.R. 10971, with a Jones Act exemption"
+
+
+def facts_for(label, title="RSI Safety Act of 2026", sponsor="Rep. Josh Gottheimer", bill="H.R. 11157", actions=()):
+    return {"new_bills_introduced_this_week": [{"bill": bill, "title": title, "how_it_touches_the_statute": label,
+                                                "sponsor": {"name": sponsor}}],
+            "actions_this_week": list(actions)}
+
+
+TOP = ("Rep. Josh Gottheimer (D-NJ) introduced H.R. 11157, the RSI Safety Act of 2026, on November 24. It would exempt "
+       "one part of the bill from the Paperwork Reduction Act.")
+
+
+@pytest.mark.parametrize("label,want", [
+    ("exempts", "Gottheimer introduces RSI Safety Act, with a PRA exemption"),
+    ("amends", "Rep. Gottheimer introduces RSI Safety Act to amend the PRA"),
+    ("references", "Gottheimer introduces RSI Safety Act, which cites the PRA"),
+    (None, "Rep. Josh Gottheimer introduces RSI Safety Act of 2026"),
+])
+def test_each_label(label, want):
+    assert run.new_bill_subject("pra", TOP, facts_for(label))[0] == want
+
+
+def test_suffix_and_short_names():
+    assert run._members({"sponsor": {"name": "Rep. Frank Pallone Jr."}}) == [
+        "Rep. Frank Pallone Jr.", "Rep. Pallone", "Pallone"]
+    assert run._members({"sponsor": None}) == []
+
+
+def test_not_a_new_bill_lead_goes_to_the_model():
+    passed = ("The House passed H.R. 7934, the Settlement Agreement Information Database Act of 2026, by voice vote on "
+              "November 18. It would set up a database of information on agency settlement agreements.")
+    f = {"new_bills_introduced_this_week": [], "actions_this_week": [{"bill": "H.R. 7934", "title": "x"}]}
+    assert run.new_bill_subject("pra", passed, f) is None
+    # a new bill named only after an action bill: the action bill leads
+    f2 = facts_for("exempts", actions=[{"bill": "H.R. 7934", "title": "x"}])
+    assert run.new_bill_subject("pra", passed + " Rep. Josh Gottheimer introduced H.R. 11157.", f2) is None
+    # H.R. 1115 is not H.R. 11157
+    assert run.lead_new_bill(TOP, facts_for("exempts", bill="H.R. 1115")) is None
+
+
+def test_nothing_fits_falls_back_to_the_model_path(monkeypatch):
+    long = facts_for("exempts", title="A Very Long Title That Will Never Fit Inside The Subject Act of 2026",
+                     sponsor="Rep. Alexandria Ocasio-Cortez", bill="H.R. 11157")
+    top = ("Rep. Alexandria Ocasio-Cortez (D-NY) introduced H.R. 11157, the A Very Long Title That Will Never Fit Inside "
+           "The Subject Act of 2026, on November 24. It would exempt part of the bill from the Paperwork Reduction Act.")
+    r = run.new_bill_subject("pra", top, long)
+    assert r[0] == "Ocasio-Cortez introduces H.R. 11157, with a PRA exemption"
+    # a sponsor the opening doesn't name fails the check on every form: the model path is used
+    monkeypatch.setattr(S, "ask", lambda name, t, max_chars=S.MAX_CHARS: (["Bill would exempt part from PRA"], 0.001))
+    subject, rec = run.make_subject("Paperwork Reduction Act", "pra", TOP, facts_for("exempts", sponsor="Rep. Jane Roe"),
+                                    use_model=True)
+    assert subject == "Paperwork Reduction Act: Bill would exempt part from PRA" and rec["new_bill_turned_down"]

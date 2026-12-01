@@ -31,7 +31,7 @@ from congress_common import http as congress_http
 from congress_common import subject as subject_line
 from topic_mail import posts
 
-from . import amendments, coming, data, does, floor, llm, opening, render
+from . import amendments, coming, data, does, floor, llm, opening, renamed, render
 
 congress_http.UA = {"User-Agent": "tracker-weekly (github.com/abigailhaddad/tracker-weekly)"}
 from . import select as sel
@@ -78,6 +78,92 @@ def ask_subject(name: str, top: str, max_chars: int) -> tuple[list[str], float]:
     return [o for o in opts if not TITLE_WITHOUT_NAME.search(o) and not wrong_chamber(o, top)], usd
 
 
+NEW_BILL = TEXT["subject_new_bill"]
+_SUFFIX = {"Jr.", "Sr.", "II", "III", "IV"}
+_YEAR = re.compile(r"\s+of\s+\d{4}$")
+
+
+def lead_new_bill(top: str | None, facts: dict | None) -> dict | None:
+    """The bill the opening leads with, when it is a bill introduced this week: of the bills in the opening's facts,
+    the one whose number comes first in the opening, if it is one of the week's new bills and the opening's first
+    sentence names it and says "introduced". Else None."""
+    if not top or not facts:
+        return None
+    new = facts.get("new_bills_introduced_this_week") or []
+    bills = new + (facts.get("actions_this_week") or [])
+    first = subject_line.first_sentence(subject_line.norm(top))
+    at = {}
+    for b in bills:
+        m = re.search(rf"(?<![\w.]){re.escape(b['bill'])}(?!\d)", top)
+        if m:
+            at.setdefault(b["bill"], (m.start(), b))
+    if not at:
+        return None
+    label, (_, b) = min(at.items(), key=lambda kv: kv[1][0])
+    if not any(x is b for x in new) or label not in first or not re.search(r"\bintroduced\b", first):
+        return None
+    return b
+
+
+def _members(b: dict) -> list[str]:
+    """'Rep. Josh Gottheimer' -> ['Rep. Josh Gottheimer', 'Rep. Gottheimer', 'Gottheimer']; [] without a sponsor."""
+    name = " ".join(str((b.get("sponsor") or {}).get("name") or "").split())
+    words = name.split()
+    if len(words) < 2:
+        return []
+    last = words[-2] if words[-1] in _SUFFIX and len(words) > 2 else words[-1]
+    return list(dict.fromkeys([name, f"{words[0]} {last}", last]))
+
+
+def new_bill_subject(slug: str, top: str | None, facts: dict | None) -> tuple[str | None, list[dict]] | None:
+    """The subject's written part for an opening that leads with a bill introduced this week (text.subject_new_bill),
+    with no model call: (the first form that fits congress_common.subject.MAX_CHARS and passes its check against the
+    opening, or None; the forms that fit but failed, with why). Forms in order, then the bill's name (title, title
+    without its year, number), then the sponsor (full, title and surname, surname). None when the opening leads with
+    something else."""
+    b = lead_new_bill(top, facts)
+    if b is None:
+        return None
+    title = " ".join(str(b.get("title") or "").split())
+    names = list(dict.fromkeys(x for x in (title, _YEAR.sub("", title), b["bill"]) if x))
+    label = b.get("how_it_touches_the_statute")
+    forms = ([NEW_BILL["by_label"][label]] if label in NEW_BILL["by_label"] else []) + [NEW_BILL["plain"]]
+    short = NEW_BILL["short"].get(slug) or ISSUES[slug][1]
+    turned_down = []
+    for form in forms:
+        for bill in names:
+            for member in _members(b):
+                o = form.format(member=member, bill=bill, short=short)
+                if len(o) > subject_line.MAX_CHARS:
+                    continue
+                problems = subject_line.check(o, top)
+                # check() skips a subject's first word (sentence case), and the sponsor comes first here
+                if not re.search(rf"(?<![\w-]){re.escape(member.split()[-1])}(?![\w-])", top):
+                    problems.append(f"sponsor {member!r} not in the top item")
+                if TITLE_WITHOUT_NAME.search(o) or wrong_chamber(o, top):
+                    problems.append("member title without a name, or the wrong chamber")
+                if not problems:
+                    return o, turned_down
+                turned_down.append({"value": o, "reason": "; ".join(problems)})
+    return None, turned_down
+
+
+def make_subject(name: str, slug: str, top: str | None, facts: dict | None, use_model: bool) -> tuple[str, dict]:
+    """(the subject, how it was written). An opening that leads with a bill introduced this week: fixed words
+    (new_bill_subject), no model call. Otherwise, or when none of those passes: congress_common.subject.write (one cheap
+    call, checked; its fallback is the opening's own words)."""
+    nb = new_bill_subject(slug, top, facts)
+    if nb is not None and nb[0]:
+        written, turned_down = nb
+        rec = {"top": subject_line.norm(top), "how": "new bill in the opening: fixed wording, no model call",
+               "options": [written], "turned_down": turned_down, "usd": 0.0, "written": written}
+        return subject_line.compose(name, written), rec
+    subject, rec = subject_line.write(name, top, use_model=use_model, ask_fn=ask_subject)
+    if nb is not None:
+        rec["new_bill_turned_down"] = nb[1]
+    return subject, rec
+
+
 def llm_available() -> bool:
     return bool(os.environ.get("ANTHROPIC_API_KEY", "").strip())
 
@@ -104,7 +190,8 @@ def make_does(slug: str, name: str, wk: dict, use_llm: bool | None) -> dict | No
         use_llm = llm_available()
     if not use_llm:
         return None
-    bills = [x["bill"] for x in wk["new_bills"] + wk["actions"] + wk["late_actions"]]
+    bills = [x["bill"] for x in wk["new_bills"] + wk["actions"] + wk["late_actions"]
+             if not x["bill"].get("renamed")]            # renamed since its stored text (renamed.py): no sentence
     bills += [amendments.as_bill(e) for e in wk.get("amendments", [])]
     r = does.write(name, bills)
     for k, p in r["problems"].items():
@@ -192,7 +279,15 @@ def build(slug: str, start: dt.date, as_of: dt.datetime, cache: Path | None = No
             "excluded": wk["excluded"]}
     if wk["quiet"]:  # quiet weeks send nothing, and no other model is called
         meta["spend"] = spend_record(slug)
+        meta["renamed"] = {"checked": 0, "renamed": [], "retitled": [], "hold": []}
         return {"meta": meta, "subject": None, "body": None, "week": wk, "opening": None}
+    # a bill renamed since the text its passage is from is shown by its current title, not described (renamed.py)
+    meta["renamed"] = renamed.mark(wk, does.bill_text)
+    for r in meta["renamed"]["renamed"]:
+        print(f"{slug}: {r['bill']} renamed since its stored text ({r['stale_title']!r}): shown as {r['title']!r}, "
+              f"not described", file=sys.stderr)
+    for h in meta["renamed"]["hold"]:
+        print(f"{slug}: {h}", file=sys.stderr)
     if use_llm is not False and llm_available():
         opening.add_passages(wk, snap["core"], does.bill_text)   # each bill's passage cut to the statute's clauses
     op = make_opening(slug, name, start, wk, snap["core"], use_llm)
@@ -203,12 +298,13 @@ def build(slug: str, start: dt.date, as_of: dt.datetime, cache: Path | None = No
     pats = coming.patterns(snap["core"])
     opening_text = op["text"] if op["status"] == "kept" else None
     # the subject (2026-12-01, no date): the readable name and a short, checked version of the top item (the opening),
-    # or the name alone when there is no opening; one cheap call (congress_common.subject)
+    # or the name alone when there is no opening; fixed words for a new bill, else one cheap call (make_subject)
     subject_model = bool(use_llm) and llm_available()
     if subject_model and opening_text and llm.LEDGER.cap - llm.LEDGER.usd < SUBJECT_RESERVE_USD:
         raise llm.CapReached(f"Claude spend ${llm.LEDGER.usd:.3f} leaves less than ${SUBJECT_RESERVE_USD:.2f} of the "
                              f"run's limit ${llm.LEDGER.cap:.2f} for the subject line")
-    subject, meta["subject"] = subject_line.write(name, opening_text, use_model=subject_model, ask_fn=ask_subject)
+    subject, meta["subject"] = make_subject(name, slug, opening_text, op.get("facts") if opening_text else None,
+                                            use_model=subject_model)
     if meta["subject"].get("usd"):
         llm.LEDGER.add(meta["subject"]["usd"], "subject line")   # congress_common's price (subject.yaml)
     meta["spend"] = spend_record(slug)
@@ -296,7 +392,7 @@ def main(argv=None) -> int:
         week_end = dt.datetime.combine(start + dt.timedelta(days=7), dt.time(), sel.EASTERN)
         f = data.freshness(e["meta"]["commit"], e["meta"]["commit_date"], week_end=week_end)
         print(json.dumps({"freshness": f}), file=sys.stderr)
-        problems = f["problems"] + record_hold
+        problems = f["problems"] + record_hold + e["meta"].get("renamed", {}).get("hold", [])
         if problems:
             print("NOT SENDING, saving a draft instead: " + "; ".join(problems), file=sys.stderr)
             a.mode = "draft"

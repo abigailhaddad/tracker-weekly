@@ -93,6 +93,7 @@ def test_no_room_left_for_the_subject_raises_before_the_subject_call(fake, data,
 
 def test_under_the_limit_the_spend_is_recorded(fake, data, monkeypatch):
     fake(tokens_in=1_000, tokens_out=500)    # $0.014 a call
+    monkeypatch.setattr(run, "new_bill_subject", lambda *a: None)   # the model writes the subject (test_subject.py)
     monkeypatch.setattr(S, "ask", lambda name, top, max_chars=S.MAX_CHARS: (["Bill would exempt Texas dry docks from Jones Act"], 0.002))
     e = run.build("jones_act", MON, AS_OF, use_llm=True)
     assert e["subject"] == "Jones Act: Bill would exempt Texas dry docks from Jones Act"
@@ -133,5 +134,14 @@ def test_subject_line_price_is_pinned():
     # the subject line's Haiku 5.5 call is priced by congress_common (subject.yaml), and run.py adds that to the ledger:
     # $0.10 / $0.50 per million tokens up to 100K prompt tokens (claude-api pricing table, 2026-11-03). Until
     # congress-common acc8011 it was priced at the long-prompt $0.50 / $2.50.
-    from congress_common import subject as S
     assert S.CONFIG["model"] == "claude-haiku-5-5" and list(S.CONFIG["price_per_mtok"]) == [0.10, 0.50]
+
+
+def test_a_new_bill_subject_costs_nothing(fake, data, monkeypatch):
+    """The fixture's opening leads with a bill introduced that week: fixed words, no subject call (2026-12-01)."""
+    fake(tokens_in=1_000, tokens_out=500)    # $0.014 a call
+    monkeypatch.setattr(S, "ask", lambda *a, **k: pytest.fail("no subject call for a new bill"))
+    e = run.build("jones_act", MON, AS_OF, use_llm=True)
+    assert e["subject"] == "Jones Act: Rep. Cloud introduces H.R. 10971, with a Jones Act exemption"
+    sp = e["meta"]["spend"]
+    assert sp["calls"] == 2 and sp["usd"] == pytest.approx(2 * 0.014)

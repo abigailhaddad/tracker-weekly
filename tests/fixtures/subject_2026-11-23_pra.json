@@ -1,0 +1,63 @@
+{
+ "source": "Actions runs 46691780799 and 46691677725 (tracker-weekly, 2026-12-01), out/2026-11-23_pra.opening.json: the two kept openings and the facts sent with the first; and run 46314022226's Jones Act opening of 2026-11-09",
+ "pra_2026_11_23": {
+  "openings": [
+   "Rep. Josh Gottheimer (D-NJ) introduced H.R. 11157, the RSI Safety Act of 2026, on November 24. It would exempt one part of the bill from the Paperwork Reduction Act.",
+   "Rep. Josh Gottheimer (D-NJ) introduced H.R. 11157, the RSI Safety Act of 2026, on November 24, and it went to the House Committee on Science, Space, and Technology. It would exempt one of its provisions from the Paperwork Reduction Act."
+  ],
+  "facts": {
+   "statute": "Paperwork Reduction Act",
+   "week": {
+    "from": "2026-11-23 (Monday, November 23, 2026)",
+    "through": "2026-11-29 (Sunday, November 29, 2026)"
+   },
+   "counts": {
+    "new_bills_introduced_this_week": 1,
+    "bills_with_actions_this_week": 0,
+    "actions_this_week": 0,
+    "record_sections_this_week": 0
+   },
+   "new_bills_introduced_this_week": [
+    {
+     "bill": "H.R. 11157",
+     "congress": "119th Congress",
+     "title": "RSI Safety Act of 2026",
+     "how_it_touches_the_statute": "exempts",
+     "what_that_means": "exempts something from the statute's requirements",
+     "sponsor": {
+      "as_listed": "Rep. Gottheimer, Josh [D-NJ-5]",
+      "name": "Rep. Josh Gottheimer",
+      "party": "Democrat",
+      "state": "New Jersey"
+     },
+     "cosponsors": 1,
+     "introduced": "2026-11-24 (Tuesday, November 24, 2026)",
+     "passage_from_bill_text": "(h) Exemption from the Paperwork Reduction Act Chapter 35 of title 44, United States Code, shall not apply with respect to this section.",
+     "actions": [
+      {
+       "date": "2026-11-24 (Tuesday, November 24, 2026)",
+       "text": "Introduced in House"
+      },
+      {
+       "date": "2026-11-24 (Tuesday, November 24, 2026)",
+       "text": "Referred to the House Committee on Science, Space, and Technology.",
+       "committees": [
+        "Science, Space, and Technology Committee"
+       ]
+      }
+     ],
+     "what_happened_in_plain_words": [
+      "2026-11-24 (Tuesday, November 24, 2026): Introduced and sent to House Science"
+     ]
+    }
+   ],
+   "actions_this_week": [],
+   "congressional_record_this_week": []
+  },
+  "subjects_sent_by_model_path": {
+   "46691780799": "Paperwork Reduction Act: Bill would exempt part from paperwork rules",
+   "46691677725": "Paperwork Reduction Act: Rep. Josh Gottheimer introduced H.R. 11157"
+  }
+ },
+ "jones_act_2026_11_09_opening": "Rep. Michael Cloud (R-TX) introduced H.R. 10971, the Gulf Maritime Restoration Act, on November 10. It would exempt certain floating dry docks in Ingleside, Texas, from the Jones Act."
+}

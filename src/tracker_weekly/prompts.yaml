@@ -162,7 +162,25 @@ issues:
 # spaces inside quotes matter. Plain-English actions and Coming up are shared with congress-ai-weekly and live in
 # congress-common (src/congress_common/text.yaml); the footer line is topic-mail's (topic_mail.footer).
 text:
-  # the subject line (2026-12-01, no date) is written by congress-common (src/congress_common/subject.py and subject.yaml)
+  # the subject line (2026-12-01, no date) is written by congress-common (src/congress_common/subject.py and subject.yaml),
+  # except when the opening leads with a bill introduced this week: then its written part is subject_new_bill.
+  # subject_new_bill (run.new_bill_subject): fixed words from that bill's facts, no model call, checked like any subject
+  # (congress_common.subject.check against the opening); the first that fits its max_chars. by_label: by how the bill
+  # touches the statute (the tracker's label: exempts, amends, references), then plain. {bill} is tried as the bill's
+  # title, its title without the year, then its number (a title the opening doesn't give fails the check); {member}
+  # as "Rep. Josh Gottheimer", "Rep. Gottheimer", "Gottheimer"; {short}: the issue's short name (short, by tracker
+  # slug; the issue's name when not listed). Why: the Nov 23 PRA edition's three Haiku options ran over 60 characters
+  # or said "law", so the subject fell back to "Rep. Josh Gottheimer introduced H.R. 11157", and a rerun gave "Bill
+  # would exempt part from paperwork rules".
+  subject_new_bill:
+    by_label:
+      exempts: "{member} introduces {bill}, with a {short} exemption"
+      amends: "{member} introduces {bill} to amend the {short}"
+      references: "{member} introduces {bill}, which cites the {short}"
+    plain: "{member} introduces {bill}"
+    short:
+      pra: PRA
+      privacy: Privacy Act
   example_prefix: "[Example] "            # example drafts and test copies
   top_item: Top item                       # heading over the lead
   new_bills: New bills

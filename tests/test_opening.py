@@ -339,3 +339,25 @@ def test_add_passages_reads_the_full_text_only_when_the_lead_in_is_missing():
     assert calls == ["119-hr-11055"] and b["passage"].startswith("(F) Provisions")
     assert opening.bill_fact({"bill": b, "actions": []})["passage_from_bill_text"].startswith("(F) Provisions")
     assert does.source(b, lambda bill: "")["passage_from_bill_text"].startswith("(F) Provisions")
+
+
+def test_a_word_not_in_the_facts_gets_one_rewrite(monkeypatch):
+    # Nov 23, 2026 PRA preview: the opening was dropped over one word, and the email went without one
+    from tracker_weekly import opening
+    import datetime as dt
+    calls = []
+    bad, good = "Gottheimer met Smith.", "The bill was introduced."
+    def fake(name, ftext, redo=None, why=None):
+        calls.append(why)
+        return opening.Opening(paragraph=good if redo else bad, sources=[])
+    monkeypatch.setattr(opening, "_call", fake)
+    monkeypatch.setattr(opening, "facts", lambda *a: {})
+    monkeypatch.setattr(opening, "facts_text", lambda f: "")
+    monkeypatch.setattr(opening, "problems", lambda t, *a: ["word not in the facts: 'Smith'"] if t == bad else [])
+    r = opening.write("PRA", dt.date(2026, 11, 23), ONE_ITEM, {})
+    assert r["status"] == "kept" and r["text"] == good and calls[1] == ["word not in the facts: 'Smith'"]
+
+
+def test_part_can_start_a_sentence():
+    from tracker_weekly import opening
+    assert "part" in opening.SENTENCE_START_OK and "several" in opening.SENTENCE_START_OK
