@@ -73,6 +73,9 @@ def test_good_openings_pass():
     # Nov 16 Privacy Act dry run: "It would let the department use Social Security numbers ..." (which department?)
     ("The House passed H.R. 7934 by voice vote on November 18. It would let the department keep records.",
      "unnamed reference 'the department'"),
+    # Nov 16 Privacy Act, as of Dec 1: "Written agreements for details involving the agency, a private sector entity ..."
+    ("The House passed H.R. 7934 by voice vote on November 18. It would let the agency keep records.",
+     "unnamed reference 'the agency'"),
 ])
 def test_bad_openings_are_dropped(text, why):
     p = opening.problems(text, PRA, srcs(GOOD_PRA_SRC), dt.date(2026, 11, 16))

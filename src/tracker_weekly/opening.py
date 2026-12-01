@@ -331,7 +331,7 @@ ADVICE = re.compile(r"\b(you|your|readers?|subscribers?|should|worth (?:watching
                     r"stay tuned|watch for|look out)\b", re.I)
 
 
-UNNAMED_LOWER = re.compile(r"\bthe (department|secretary|commission|bureau|administrator|director)\b(?! of\b)")
+UNNAMED_LOWER = re.compile(r"\bthe (department|agency|secretary|commission|bureau|administrator|director)\b(?! of\b)")
 MAX_SENTENCES = 2   # the lead: one or two short sentences on the week's most consequential item
 MAX_WORDS = 45
 JARGON = re.compile(r"\b(?:section \d|title \d+|subchapter|subsection|u\.?\s?s\.?\s?c\b|united states code"
