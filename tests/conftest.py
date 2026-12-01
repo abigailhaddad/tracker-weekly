@@ -31,3 +31,14 @@ def no_live_record(monkeypatch, request):
     real = floor.collect
     monkeypatch.setattr(floor, "collect", lambda core, start, as_of, **k: real(
         core, start, as_of, list_issues=lambda a, b: [], read_day=lambda d: []) | {"sections": list(core.get("record_sections") or [])})
+
+
+@pytest.fixture(autouse=True)
+def no_live_subject_call(monkeypatch):
+    """Tests never call the model for the subject line (congress_common.subject.ask): the subject falls back to the
+    opening's text unless a test supplies its own."""
+    from congress_common import subject
+
+    def refuse(*a, **k):
+        raise RuntimeError("no model call in tests")
+    monkeypatch.setattr(subject, "ask", refuse)

@@ -49,12 +49,6 @@ def bill_label(b: dict, year: int | None = None) -> str:
     return str(b.get("key"))
 
 
-def week_label(start: dt.date) -> str:
-    end = start + dt.timedelta(days=6)
-    return (f"{start:%B} {start.day}–{end.day}, {end.year}" if start.month == end.month
-            else f"{start:%B} {start.day} – {end:%B} {end.day}, {end.year}")
-
-
 _LISTED = re.compile(r"^(Rep|Sen|Del|Res\.\s*Comm)\.?\s+([^,\[]+?),\s*([^\[]+?)\s*\[([A-Z]{1,2})-([A-Z]{2})(?:-\d+)?\]")
 
 
@@ -221,7 +215,7 @@ def body(slug: str, name: str, start: dt.date, wk: dict, generated_at: str, east
     names = [str(x["bill"].get("title") or "") for x in items] + [name]
     what = T["what_else_happened"] if lead_names_a_bill(opening, wk, y) else T["what_happened"]
     lead, wk = lead_and_rest(slug, opening, wk, y)
-    out = [f"## {T['top_item']}", "", lead, ""] if lead else []   # the subject already gives the week
+    out = [f"## {T['top_item']}", "", lead, ""] if lead else []
     if wk["new_bills"]:
         out += [f"## {T['new_bills']}", ""]
         for item in wk["new_bills"]:

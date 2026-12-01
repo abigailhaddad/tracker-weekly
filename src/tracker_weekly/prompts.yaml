@@ -112,7 +112,7 @@ record_check_reasons:     # the reasons a Record section is kept or not (floor.p
   - passing mention of a bill
   - a different law
 
-# Tracker slug: name, what the email calls the issue ("{name}" below: the subject, the all-bills line, the prompts),
+# Tracker slug: name, what the email calls the issue ("{name}" below: the start of the subject, the all-bills line, the prompts),
 # and tag, its Buttondown tag (one tag per topic; a sent edition's post has the tag as its front-matter topic, and
 # the Federal Data Stories site's build checks it against that site's list of tags). record_false_hits: other laws
 # the issue's words also name, for the Record check (prompts.record_check).
@@ -141,7 +141,7 @@ issues:
 # spaces inside quotes matter. Plain-English actions and Coming up are shared with congress-ai-weekly and live in
 # congress-common (src/congress_common/text.yaml); the footer line is topic-mail's (topic_mail.footer).
 text:
-  subject: "{name}: week of {week}"
+  # the subject line (2026-12-01, no date) is written by congress-common (src/congress_common/subject.py and subject.yaml)
   example_prefix: "[Example] "            # example drafts and test copies
   top_item: Top item                       # heading over the lead
   new_bills: New bills

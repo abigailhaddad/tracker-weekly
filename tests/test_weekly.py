@@ -335,7 +335,7 @@ WRITE_POST = run.posts.write_post
 def fake_e():
     meta = {"quiet": False, "topic": "Jones Act", "commit": "abc", "commit_date": "2026-11-20T00:00:00Z",
             "counts": {}, "record": {"hold": []}}
-    return {"meta": meta, "subject": "Jones Act: week of Nov 16", "body": "Body.", "opening": None,
+    return {"meta": meta, "subject": "Jones Act: Senate panel approves S. 69", "body": "Body.", "opening": None,
             "coming": {"changes": []}, "rebuild": lambda: "Body."}
 
 
@@ -378,7 +378,7 @@ def test_a_real_send_saves_the_post_with_the_tag(held_env, monkeypatch, tmp_path
     assert sent == ["Jones Act"]                       # sent to the tag
     text = (tmp_path / "posts" / "jones-act" / "2026-11-16.md").read_text(encoding="utf-8")
     assert 'topic: "Jones Act"' in text and "bills:" not in text
-    assert 'subject: "Jones Act: week of Nov 16"' in text
+    assert 'subject: "Jones Act: Senate panel approves S. 69"' in text
 
 
 def test_a_titles_closing_period_does_not_run_into_the_sponsor():

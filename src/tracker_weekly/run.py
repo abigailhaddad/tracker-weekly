@@ -27,6 +27,7 @@ import sys
 from pathlib import Path
 
 from congress_common import http as congress_http
+from congress_common import subject as subject_line
 from topic_mail import posts
 
 from . import amendments, coming, data, does, floor, llm, opening, render
@@ -163,10 +164,12 @@ def build(slug: str, start: dt.date, as_of: dt.datetime, cache: Path | None = No
     meta["opening"] = {k: op.get(k) for k in ("status", "problems")}
     dz = make_does(slug, name, wk, use_llm)
     meta["what_it_does"] = dz
-    subject = TEXT["subject"].format(name=name, week=render.week_label(start))
     cu = coming.collect(snap["core"])
     pats = coming.patterns(snap["core"])
     opening_text = op["text"] if op["status"] == "kept" else None
+    # the subject (2026-12-01, no date): the readable name and a short, checked version of the top item (the opening),
+    # or the name alone when there is no opening; one cheap call (congress_common.subject)
+    subject, meta["subject"] = subject_line.write(name, opening_text, use_model=bool(use_llm) and llm_available())
     def write_body() -> str:   # again after the re-check right before a draft or send
         meta["coming_up"] = coming.record(cu, wk)
         return render.body(slug, name, start, wk, snap["generated_at"], sel.eastern_date,

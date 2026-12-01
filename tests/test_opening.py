@@ -179,7 +179,7 @@ def test_failing_text_is_dropped_and_the_email_still_renders(monkeypatch, data, 
 def test_llm_failure_means_no_opening_but_the_email_renders(monkeypatch, data, capsys):
     monkeypatch.setattr(llm, "_parse", fake_parse(exc=RuntimeError("no usable answer (stop_reason=refusal)")))
     e = run.build("jones_act", MON, AS_OF, use_llm=True)
-    assert e["opening"]["status"] == "error" and e["subject"] == "Jones Act: week of November 9–15, 2026"
+    assert e["opening"]["status"] == "error" and e["subject"] == "Jones Act"   # no top item: the name alone
     assert (not e["body"].startswith("## Top item") and "legislative-issue-tracker" not in e["body"])
     assert "refusal" in capsys.readouterr().err
 
