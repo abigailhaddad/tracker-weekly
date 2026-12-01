@@ -49,15 +49,38 @@ def bill_label(b: dict, year: int | None = None) -> str:
     return str(b.get("key"))
 
 
-_LISTED = re.compile(r"^(Rep|Sen|Del|Res\.\s*Comm)\.?\s+([^,\[]+?),\s*([^\[]+?)\s*\[([A-Z]{1,2})-([A-Z]{2})(?:-\d+)?\]")
+# Congress.gov lists a member as "Rep. Cloud, Michael [R-TX-27]": surname, given names, then a suffix after a second
+# comma ("Rep. Pallone, Frank, Jr. [D-NJ-6]"), and a district that may be "At Large" ("Rep. Hageman, Harriet M.
+# [R-WY-At Large]"; "Rescom. Hernández, Pablo [D-PR-At Large]").
+_LISTED = re.compile(r"^(Rep|Sen|Del|Rescom|Res\.\s*Comm)\.?\s+([^,\[]+?),\s*([^\[]+?)\s*\[([A-Z]{1,2})-([A-Z]{2})(?:-[^\]]*)?\]")
+TITLES = {"Rep": "Rep.", "Sen": "Sen.", "Del": "Del.", "Rescom": "Resident Commissioner"}
+SUFFIX = re.compile(r"^(?:Jr|Sr)\.?$|^(?:II|III|IV|V)$")
+
+
+def parse_member(listed: str | None) -> dict | None:
+    """{"title", "name" (given names, surname, suffix: "Frank Pallone Jr."), "surname", "party", "state"} from
+    Congress.gov's listing, or None when it isn't in that form."""
+    m = _LISTED.match(" ".join(str(listed or "").split()))
+    if not m:
+        return None
+    surname = m.group(2).strip()
+    parts = [p.strip() for p in m.group(3).split(",") if p.strip()]
+    suffix = [p for p in parts[1:] if SUFFIX.match(p)]
+    given = " ".join([parts[0]] + [p for p in parts[1:] if not SUFFIX.match(p)]) if parts else ""
+    if suffix:
+        suffix = [s if s.endswith(".") or not s.startswith(("Jr", "Sr")) else s + "." for s in suffix]
+    name = " ".join(x for x in [given, surname] + suffix if x)
+    title = TITLES.get(m.group(1), "Resident Commissioner")
+    return {"title": title, "name": name, "surname": surname, "party": m.group(4), "state": m.group(5)}
 
 
 def member(listed: str | None) -> str:
-    """Congress.gov's "Rep. Cloud, Michael [R-TX-27]" as "Rep. Michael Cloud (R-TX)"."""
-    m = _LISTED.match(str(listed or "").strip())
-    if not m:
+    """Congress.gov's "Rep. Cloud, Michael [R-TX-27]" as "Rep. Michael Cloud (R-TX)"; "Rep. Pallone, Frank, Jr.
+    [D-NJ-6]" as "Rep. Frank Pallone Jr. (D-NJ)"."""
+    p = parse_member(listed)
+    if not p:
         return str(listed or "")
-    return f"{m.group(1)}. {m.group(3).strip()} {m.group(2).strip()} ({m.group(4)}-{m.group(5)})"
+    return f"{p['title']} {p['name']} ({p['party']}-{p['state']})"
 
 
 def short_week(start: dt.date) -> str:
@@ -180,7 +203,7 @@ def lead_and_rest(slug: str, opening: str | None, wk: dict, year: int) -> tuple[
     if not opening:
         return None, wk
     text = esc(opening)
-    items = wk["new_bills"] + wk["actions"] + wk["late_actions"]
+    items = wk["new_bills"] + wk["actions"]     # the lead is about the week's own items (opening.facts)
     pat = lambda b: re.compile(rf"(?<![\w.]){re.escape(bill_label(b, year))}(?![\w])")  # noqa: E731
     cited = {x["bill"]["key"]: x["bill"] for x in items if pat(x["bill"]).search(text)}
     if len(cited) != 1:
@@ -188,7 +211,7 @@ def lead_and_rest(slug: str, opening: str | None, wk: dict, year: int) -> tuple[
     key, b = next(iter(cited.items()))
     text = pat(b).sub(lambda m: f"[{m.group(0)}]({url(bill_link(slug, b))})", text, count=1)
     rest = dict(wk)
-    for k in ("new_bills", "actions", "late_actions"):
+    for k in ("new_bills", "actions"):   # the bill's late lines (dated before the week) stay in their own section
         rest[k] = [x for x in wk[k] if x["bill"]["key"] != key]
     rest["floor"] = [s for s in wk["floor"] if set(s.get("bills") or []) != {key}]
     return text, rest
@@ -198,7 +221,7 @@ def lead_names_a_bill(opening: str | None, wk: dict, year: int) -> bool:
     """Whether the lead names any of the week's bills (then the list below is "what else happened")."""
     if not opening:
         return False
-    items = wk["new_bills"] + wk["actions"] + wk["late_actions"]
+    items = wk["new_bills"] + wk["actions"]
     return any(re.search(rf"(?<![\w.]){re.escape(bill_label(x['bill'], year))}(?![\w])", opening) for x in items)
 
 
@@ -214,6 +237,7 @@ def body(slug: str, name: str, start: dt.date, wk: dict, generated_at: str, east
     items = wk["new_bills"] + wk["actions"] + wk["late_actions"]
     names = [str(x["bill"].get("title") or "") for x in items] + [name]
     what = T["what_else_happened"] if lead_names_a_bill(opening, wk, y) else T["what_happened"]
+    above = {x["bill"]["key"] for x in wk["new_bills"] + wk["actions"]}   # the lead's bill included
     lead, wk = lead_and_rest(slug, opening, wk, y)
     out = [f"## {T['top_item']}", "", lead, ""] if lead else []
     if wk["new_bills"]:
@@ -240,9 +264,8 @@ def body(slug: str, name: str, start: dt.date, wk: dict, generated_at: str, east
             out += amendment_block(e, y, does)
         out.append("")
     if wk["late_actions"] or floor_late or amend_late:
-        # dated before the week, first in the data this week (select.late_actions): no earlier email had them
+        # dated before the week, added to the data since the last email (select.late_actions); never the lead
         out += [f"## {T['late_heading']}", "", T["late_note"].format(days=LATE_LOOKBACK_DAYS), ""]
-        above = {x["bill"]["key"] for x in wk["new_bills"] + wk["actions"]}
         for item in wk["late_actions"]:   # a bill already listed above keeps its "what it does" sentence there only
             out += bill_block(slug, item, y, None if item["bill"]["key"] in above else does)
         out += [floor_line(slug, s, y, names) for s in floor_late]

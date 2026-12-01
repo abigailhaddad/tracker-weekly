@@ -23,6 +23,7 @@ import argparse
 import datetime as dt
 import json
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -45,6 +46,17 @@ def parse_as_of(s: str | None) -> dt.datetime:
         return dt.datetime.now(dt.timezone.utc)
     t = dt.datetime.fromisoformat(s.replace("Z", "+00:00"))
     return t if t.tzinfo else t.replace(tzinfo=dt.timezone.utc)
+
+
+# A member's title with no name after it: the Nov 23 PRA dry run's subject "Rep. introduces RSI Safety Act, would exempt
+# part from PRA" (subject.check passes it: "Rep." is the first word). Such an option is never used.
+TITLE_WITHOUT_NAME = re.compile(r"\b(?:Rep|Reps|Sen|Sens|Del)\.?(?=\s+[a-z]|\s*[,;:]|\s*$)")
+
+
+def ask_subject(name: str, top: str, max_chars: int) -> tuple[list[str], float]:
+    """congress_common.subject.ask, without options that give a member's title and no name."""
+    opts, usd = subject_line.ask(name, top, max_chars=max_chars)
+    return [o for o in opts if not TITLE_WITHOUT_NAME.search(o)], usd
 
 
 def llm_available() -> bool:
@@ -169,7 +181,8 @@ def build(slug: str, start: dt.date, as_of: dt.datetime, cache: Path | None = No
     opening_text = op["text"] if op["status"] == "kept" else None
     # the subject (2026-12-01, no date): the readable name and a short, checked version of the top item (the opening),
     # or the name alone when there is no opening; one cheap call (congress_common.subject)
-    subject, meta["subject"] = subject_line.write(name, opening_text, use_model=bool(use_llm) and llm_available())
+    subject, meta["subject"] = subject_line.write(name, opening_text, use_model=bool(use_llm) and llm_available(),
+                                                  ask_fn=ask_subject)
     def write_body() -> str:   # again after the re-check right before a draft or send
         meta["coming_up"] = coming.record(cu, wk)
         return render.body(slug, name, start, wk, snap["generated_at"], sel.eastern_date,

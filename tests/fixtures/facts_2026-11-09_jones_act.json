@@ -5,15 +5,12 @@
   "through": "2026-11-15 (Sunday, November 15, 2026)"
  },
  "counts": {
-  "new_bills_found": 1,
+  "new_bills_introduced_this_week": 1,
   "bills_with_actions_this_week": 0,
   "actions_this_week": 0,
-  "record_sections_this_week": 0,
-  "found_late_bills_with_actions": 0,
-  "found_late_actions": 0,
-  "found_late_record_sections": 0
+  "record_sections_this_week": 0
  },
- "new_bills_found_this_week": [
+ "new_bills_introduced_this_week": [
   {
    "bill": "H.R. 10971",
    "congress": "119th Congress",
@@ -45,9 +42,5 @@
   }
  ],
  "actions_this_week": [],
- "congressional_record_this_week": [],
- "found_this_week_but_dated_earlier": {
-  "actions": [],
-  "congressional_record": []
- }
+ "congressional_record_this_week": []
 }

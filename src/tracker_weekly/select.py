@@ -1,24 +1,31 @@
 """What happened on one issue in one Monday-Sunday week. Plain code, no model.
 
-Two kinds of item come from the tracker's data, each dated by when it happened, not when the tracker noticed it:
+Everything is dated by when it happened (Congress.gov's dates), never by when the tracker noticed it, and only bills
+of the Congress sitting that week are listed: the tracker's data also holds bills from every earlier Congress back to
+the 1970s, and a bill from an earlier Congress is never news, however it reaches the data.
 
-- new bills: bills the tracker first found during the week (first_seen_at, US Eastern date);
-- actions: every recorded action on a tracked bill dated in the week.
+- new bills: bills of the sitting Congress introduced during the week (introduced_date);
+- actions: every recorded action dated in the week on a tracked bill of the sitting Congress;
+- late actions: see below.
 
-The tracker's own rule for "what's new" (pipeline/build.py) is followed: bills labelled
-`related` (about a neighbouring statute) or `none` (no passage matched) are left out, and so
-are bills found on the issue's first backfill day.
+The tracker's own exclusions (pipeline/build.py) are followed: bills labelled `related` (about a neighbouring
+statute) or `none` (no passage matched) are left out.
+
+When the tracker first found a bill (first_seen_at) decides nothing. 2026-11-30: three PRA bills from the 110th-112th
+Congresses (H.R. 4040, H.R. 2552, S. 1720) dropped out of the Nov 24 data and came back Nov 25 with first_seen_at
+reset to Nov 25, and S. 69 (introduced Jan 2025) was first found Nov 24; the email listed all four as new bills and
+led with S. 69's Nov 18 committee approval as that week's news.
 
 The Congressional Record is not taken from the tracker's data: floor.py reads it from GovInfo and checks each
 matching section, and week() is given the sections to list (floor) and the amendment text to classify.
 
-Congress.gov posts some actions days after they happen, so an action dated Friday may first appear in
-the data after that week's email. late_actions finds those: actions dated in the LATE_LOOKBACK_DAYS before
-the week that are in this run's snapshot but were not in the snapshot the previous email was built from. No
-earlier email can have listed them (each email lists only what its snapshot had), so week() puts them in this
-week's email, under late_actions, each line with its own date, and they make the week worth sending; it also
-keeps them in late_arriving, which the run's JSON records. Bills found this week are listed once, under new
-bills, with their recent actions.
+Congress.gov posts some actions days after they happen, and the tracker finds some bills days or weeks after they are
+introduced, so an action dated before the week may first appear in the data this week. late_actions finds those:
+actions dated in the LATE_LOOKBACK_DAYS before the week that are in this run's snapshot but were not in the snapshot
+the previous email was built from (a bill the tracker found this week counts, with its introduction). week() puts
+them under late_actions, which the email lists in its own section, "Found this week, dated earlier", each line with
+its date; they are never the week's news (the opening, opening.py, is written from the week's own items only) and
+never new bills. Emails stand alone, so a late item can be one an earlier email (or an example edition) also had.
 """
 from __future__ import annotations
 
@@ -29,7 +36,6 @@ from zoneinfo import ZoneInfo
 EASTERN = ZoneInfo("America/New_York")
 EXCLUDED_TYPES = ("related", "none", None)  # as build.py's "what's new"
 LATE_LOOKBACK_DAYS = 14  # two weeks before the week; older is backfill, not news (her call, 2026-11-27)
-NEW_BILL_ACTION_DAYS = 28  # a newly found bill lists its actions from the week and the 4 weeks before
 
 
 def week_bounds(start: dt.date) -> tuple[dt.date, dt.date]:
@@ -62,23 +68,47 @@ def _in(d: dt.date | None, lo: dt.date, hi: dt.date) -> bool:
 
 
 def tracked_bills(core: dict) -> dict[str, dict]:
-    """key -> bill row, for bills the email may mention."""
+    """key -> bill row, for bills of any Congress the tracker follows (Coming up and floor.py match on these)."""
     return {b["key"]: b for b in core.get("bills") or [] if b.get("match_type") not in EXCLUDED_TYPES}
 
 
-def new_bills(core: dict, start: dt.date) -> list[dict]:
+def congress_on(d: dt.date) -> int:
+    """The Congress sitting on day d: the 119th from Jan 3, 2025 through Jan 2, 2027."""
+    c = (d.year - 1789) // 2 + 1
+    return c - 1 if d.year % 2 == 1 and (d.month, d.day) < (1, 3) else c
+
+
+def bill_congress(b: dict) -> int | None:
+    c = b.get("congress") or str(b.get("key") or "").split("-")[0]
+    try:
+        return int(c)
+    except (TypeError, ValueError):
+        return None
+
+
+def sitting(start: dt.date) -> set[int]:
+    """The Congress(es) sitting during the week (two only for the week of Jan 3 in an odd year)."""
     lo, hi = week_bounds(start)
-    rows = core.get("bills") or []
-    seen = [eastern_date(b.get("first_seen_at")) for b in rows if b.get("first_seen_at")]
-    backfill = min(seen) if seen else None
-    out = [b for b in tracked_bills(core).values()
-           if _in(eastern_date(b.get("first_seen_at")), lo, hi) and eastern_date(b.get("first_seen_at")) != backfill]
-    return sorted(out, key=lambda b: (b.get("first_seen_at") or "", b["key"]))
+    return {congress_on(lo), congress_on(hi)}
 
 
-def _bill_actions(core: dict, actions: dict, keep) -> list[dict]:
-    """[{bill, actions: [...]}] for tracked bills with at least one action passing keep(bill_key, action)."""
-    bills = tracked_bills(core)
+def current_bills(core: dict, start: dt.date) -> dict[str, dict]:
+    """key -> bill row, for tracked bills of the Congress sitting that week: the only bills an email lists."""
+    now = sitting(start)
+    return {k: b for k, b in tracked_bills(core).items() if bill_congress(b) in now}
+
+
+def new_bills(core: dict, start: dt.date) -> list[dict]:
+    """Tracked bills of the sitting Congress introduced during the week. A bill with no introduced_date is never new."""
+    lo, hi = week_bounds(start)
+    out = [b for b in current_bills(core, start).values() if _in(_date(b.get("introduced_date")), lo, hi)]
+    return sorted(out, key=lambda b: (str(b.get("introduced_date")), b["key"]))
+
+
+def _bill_actions(core: dict, actions: dict, start: dt.date, keep) -> list[dict]:
+    """[{bill, actions: [...]}] for tracked bills of the week's Congress with at least one action passing
+    keep(bill_key, action)."""
+    bills = current_bills(core, start)
     out = []
     for key, acts in actions.items():
         if key not in bills:
@@ -91,7 +121,7 @@ def _bill_actions(core: dict, actions: dict, keep) -> list[dict]:
 
 def week_actions(core: dict, actions: dict, start: dt.date) -> list[dict]:
     lo, hi = week_bounds(start)
-    return _bill_actions(core, actions, lambda k, a: _in(_date(a.get("date")), lo, hi))
+    return _bill_actions(core, actions, start, lambda k, a: _in(_date(a.get("date")), lo, hi))
 
 
 # Congress.gov adds a Record page citation to an action after the fact, e.g. "Considered under
@@ -106,13 +136,13 @@ def _action_id(key: str, a: dict) -> tuple:
 
 def late_actions(core: dict, actions: dict, prev_core: dict, prev_actions: dict, start: dt.date,
                  lookback: int = LATE_LOOKBACK_DAYS) -> list[dict]:
-    """Actions dated in the `lookback` days before the week that the previous snapshot lacked.
-    Bills the previous snapshot did not have at all are skipped: their history is new to the
-    tracker, and the bill itself is listed under new bills."""
+    """Actions dated in the `lookback` days before the week that the previous snapshot lacked, on bills of the
+    week's Congress, including bills the previous snapshot did not have at all (found this week, introduced
+    earlier: H.R. 11100, introduced Nov 19, first in the data Nov 25). prev_core is not needed: an action is
+    judged by whether the previous snapshot's actions had it."""
     lo, hi = start - dt.timedelta(days=lookback), start - dt.timedelta(days=1)
-    prev_keys = {b["key"] for b in prev_core.get("bills") or []}
     before = {_action_id(k, a) for k, acts in prev_actions.items() for a in acts}
-    return _bill_actions(core, actions, lambda k, a: k in prev_keys and _in(_date(a.get("date")), lo, hi)
+    return _bill_actions(core, actions, start, lambda k, a: _in(_date(a.get("date")), lo, hi)
                          and _action_id(k, a) not in before)
 
 
@@ -120,22 +150,29 @@ def excluded_counts(core: dict, actions: dict, start: dt.date) -> dict:
     """What the exclusions dropped this week, for the run log."""
     lo, hi = week_bounds(start)
     by_key = {b["key"]: b for b in core.get("bills") or []}
-    seen = [eastern_date(b.get("first_seen_at")) for b in by_key.values() if b.get("first_seen_at")]
-    backfill = min(seen) if seen else None
+    now = sitting(start)
     acts = [(k, a) for k, v in actions.items() for a in v if _in(_date(a.get("date")), lo, hi)]
+    tracked = tracked_bills(core)
     return {
         "actions_on_related_or_none_bills": sum(1 for k, a in acts if k in by_key and by_key[k].get("match_type") in EXCLUDED_TYPES),
         "actions_on_bills_not_in_bill_list": sum(1 for k, a in acts if k not in by_key),
+        "actions_on_earlier_congress_bills": sum(1 for k, a in acts if k in tracked and bill_congress(tracked[k]) not in now),
         "new_bills_related_or_none": sum(1 for b in core.get("bills") or [] if b.get("match_type") in EXCLUDED_TYPES
-                                         and _in(eastern_date(b.get("first_seen_at")), lo, hi)
-                                         and eastern_date(b.get("first_seen_at")) != backfill),
+                                         and bill_congress(b) in now and _in(_date(b.get("introduced_date")), lo, hi)),
+        # first found this week but not new: an earlier Congress (never listed), or introduced before the week (its
+        # actions dated in the week or the LATE_LOOKBACK_DAYS before it are listed, with their dates)
+        "found_this_week_earlier_congress": sorted(k for k, b in tracked.items() if bill_congress(b) not in now
+                                                   and _in(eastern_date(b.get("first_seen_at")), lo, hi)),
+        "found_this_week_introduced_earlier": sorted(k for k, b in tracked.items() if bill_congress(b) in now
+                                                     and _in(eastern_date(b.get("first_seen_at")), lo, hi)
+                                                     and not _in(_date(b.get("introduced_date")), lo, hi)),
     }
 
 
 def new_bill_items(core: dict, actions: dict, start: dt.date) -> list[dict]:
-    """[{bill, actions}] for bills found this week; actions dated from NEW_BILL_ACTION_DAYS
-    before the week through its end (may be empty: an old bill found late)."""
-    lo, hi = start - dt.timedelta(days=NEW_BILL_ACTION_DAYS), week_bounds(start)[1]
+    """[{bill, actions}] for bills introduced this week, with their actions dated in the week (may be empty: the
+    data can have the bill before its actions)."""
+    lo, hi = week_bounds(start)
     out = []
     for b in new_bills(core, start):
         acts = [a for a in actions.get(b["key"]) or [] if _in(_date(a.get("date")), lo, hi)]

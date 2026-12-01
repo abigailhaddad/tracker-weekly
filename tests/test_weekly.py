@@ -55,12 +55,16 @@ def test_actions_on_the_edges_are_in_and_just_outside_are_out():
     assert [a["date"] for a in wk["actions"][0]["actions"]] == ["2026-11-16", "2026-11-22"]
 
 
-def test_first_seen_uses_us_eastern_date():
-    # 2026-11-23 03:00 UTC is still Sunday 2026-11-22 in Washington; 2026-11-17 04:30 UTC is Monday evening... of the 16th.
-    late_sunday = bill("119-hr-3", first_seen="2026-11-23T03:00:00+00:00")
-    early_monday_utc = bill("119-hr-4", first_seen="2026-11-16T03:00:00+00:00")  # Sunday 15th, Eastern
-    wk = sel.week(snap([late_sunday, early_monday_utc]), None, MON)
-    assert [x["bill"]["key"] for x in wk["new_bills"]] == ["119-hr-3"]
+def test_new_bills_are_the_ones_introduced_in_the_week_on_its_edges():
+    """New = introduced during the week (Congress.gov's introduced date), Monday and Sunday included; when the
+    tracker found the bill decides nothing."""
+    bills = [bill("119-hr-3", introduced_date="2026-11-15", first_seen="2026-11-17T15:00:00+00:00"),
+             bill("119-hr-4", introduced_date="2026-11-16", first_seen="2026-11-24T15:00:00+00:00"),
+             bill("119-hr-5", introduced_date="2026-11-22"),
+             bill("119-hr-6", introduced_date="2026-11-23", first_seen="2026-11-18T15:00:00+00:00"),
+             bill("119-hr-7", introduced_date=None, first_seen="2026-11-18T15:00:00+00:00")]
+    wk = sel.week(snap(bills), None, MON)
+    assert [x["bill"]["key"] for x in wk["new_bills"]] == ["119-hr-4", "119-hr-5"]
 
 
 def test_cli_rejects_a_week_that_has_not_ended(tmp_path):
@@ -90,11 +94,13 @@ def test_one_action_makes_a_week_not_quiet():
 
 
 def test_only_excluded_items_is_still_quiet():
-    s = snap([bill("119-hr-2", "related", first_seen="2026-11-17T15:00:00+00:00")], {"119-hr-2": [act("2026-11-18")]})
+    s = snap([bill("119-hr-2", "related", first_seen="2026-11-17T15:00:00+00:00", introduced_date="2026-11-17")],
+             {"119-hr-2": [act("2026-11-18")]})
     wk = sel.week(s, None, MON)
     assert wk["quiet"] is True
     assert wk["excluded"] == {"actions_on_related_or_none_bills": 1, "actions_on_bills_not_in_bill_list": 0,
-                              "new_bills_related_or_none": 1}
+                              "actions_on_earlier_congress_bills": 0, "new_bills_related_or_none": 1,
+                              "found_this_week_earlier_congress": [], "found_this_week_introduced_earlier": []}
 
 
 # --- related / none exclusion ----------------------------------------------------------------
@@ -102,7 +108,7 @@ def test_only_excluded_items_is_still_quiet():
 @pytest.mark.parametrize("match_type,shown", [("amends", True), ("exempts", True), ("references", True),
                                               ("related", False), ("none", False), (None, False)])
 def test_related_and_none_bills_are_left_out_everywhere(match_type, shown):
-    b = bill("119-hr-2", match_type, first_seen="2026-11-17T15:00:00+00:00")
+    b = bill("119-hr-2", match_type, first_seen="2026-11-17T15:00:00+00:00", introduced_date="2026-11-17")
     old = bill("119-hr-5", match_type)
     s = snap([b, old], {"119-hr-2": [act("2026-11-18")], "119-hr-5": [act("2026-11-18"), act("2026-11-05", "Late.")]})
     prev = snap([b, old], {"119-hr-5": [act("2026-11-18")]})
@@ -113,13 +119,13 @@ def test_related_and_none_bills_are_left_out_everywhere(match_type, shown):
 
 
 def test_backfill_day_bills_are_not_new():
-    s = snap([bill("119-hr-2", first_seen="2026-09-22T20:00:00+00:00")])
+    s = snap([bill("119-hr-2", first_seen="2026-09-22T20:00:00+00:00", introduced_date="2025-03-01")])
     assert sel.new_bills(s["core"], dt.date(2026, 9, 21)) == []
 
 
-def test_new_bill_is_listed_once_with_its_recent_actions():
-    b = bill("119-hr-2", first_seen="2026-11-17T15:00:00+00:00")
-    s = snap([b], {"119-hr-2": [act("2026-01-01", "Old."), act("2026-11-01", "Introduced."), act("2026-11-18", "Referred.")]})
+def test_new_bill_is_listed_once_with_its_actions_in_the_week():
+    b = bill("119-hr-2", first_seen="2026-11-17T15:00:00+00:00", introduced_date="2026-11-17")
+    s = snap([b], {"119-hr-2": [act("2026-11-17", "Introduced."), act("2026-11-18", "Referred.")]})
     wk = sel.week(s, snap([]), MON)
     assert [a["text"] for a in wk["new_bills"][0]["actions"]] == ["Introduced.", "Referred."]
     assert wk["actions"] == [] and wk["late_actions"] == []
@@ -144,7 +150,7 @@ def test_late_action_goes_in_the_next_email_with_its_date():
     assert rec["actions"][0]["key"] == "119-hr-2" and rec["actions"][0]["actions"][0]["date"] == "2026-11-13"
     body = render.body("pra", "Paperwork Reduction Act", MON, wk, "g", sel.eastern_date)
     late = body.split("## Found this week, dated earlier", 1)[1]
-    assert "Dated in the 14 days before this week and not in an earlier email" in late
+    assert "Dated in the 14 days before this week and added to the tracker's data this week" in late
     assert "Late Act" in late and "- Nov 13: " in late and "Nov 12" not in body   # only the line that arrived late
     assert "## What happened this week" not in body
 

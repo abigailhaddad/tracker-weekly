@@ -63,3 +63,14 @@ def test_edition_is_the_week_not_the_subject():
     src = (run.__file__ and open(run.__file__).read())
     assert 'edition = f"{start}-example" if a.example else str(start)' in src
     assert 'posts.write_post(Path("."), e["meta"]["topic"], a.issue.replace("_", "-"), str(start), e["subject"]' in src
+
+
+def test_a_title_without_a_name_is_never_used(monkeypatch, data):
+    """Nov 23 PRA dry run: "Rep. introduces RSI Safety Act, would exempt part from PRA" was chosen."""
+    e, _ = build(monkeypatch, ["Rep. introduces Gulf Maritime Restoration Act on dry docks",
+                               "Cloud bill on Ingleside dry docks"])
+    assert e["subject"] == "Jones Act: Cloud bill on Ingleside dry docks"
+    for bad in ["Rep. introduces X", "Bill from Sen., would exempt", "Del. bill", "Rep."]:
+        assert run.TITLE_WITHOUT_NAME.search(bad), bad
+    for ok in ["Rep. Fong introduces BRIDGE AI Act", "Sen. Schmitt bill", "Gottheimer bill would exempt part"]:
+        assert not run.TITLE_WITHOUT_NAME.search(ok), ok

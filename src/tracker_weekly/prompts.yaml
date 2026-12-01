@@ -38,9 +38,9 @@ prompts:
       with the Privacy Act", the memorandum must require Privacy Act compliance. how_it_touches_the_statute tells you
       whether it amends, exempts from, or only cites the statute; never say a bill amends or exempts when it is
       "references".
-    - Items under found_this_week_but_dated_earlier happened before this week; lead with one only if it matters
-      more than this week's items, and give its date. Many Record sections are amendment texts printed in the
-      Record; don't describe those as debate or speeches.
+    - Write only about what happened this week. A bill's introduction date may be earlier; say when it was
+      introduced only as background. Many Record sections are amendment texts printed in the Record; don't
+      describe those as debate or speeches.
     - Don't mention the tracker, its labels, the input, or what the input lacks. Don't count things.
     - No adjectives of judgment (significant, major, notable, key, landmark, sweeping), no advice to the reader,
       no exclamation marks, no Markdown. Name only a member who is a bill's sponsor or a Record speaker in the
@@ -149,7 +149,7 @@ text:
   what_else_happened: What else happened this week   # when the lead names one of the week's bills
   on_the_floor: On the floor (Congressional Record)
   late_heading: Found this week, dated earlier            # dated before the week, first in the data this week
-  late_note: "Dated in the {days} days before this week and not in an earlier email: Congress posted it late, or the tracker found it late."
+  late_note: "Dated in the {days} days before this week and added to the tracker's data this week: Congress posted it late, or the tracker found the bill late."
   sponsor: ", from {member}"
   earlier_congress: " ({congress} Congress)"           # a bill from an earlier Congress: "(103rd Congress)"
   speaking: "speaking: {speakers}"

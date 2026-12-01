@@ -205,6 +205,9 @@ def test_opening_text_is_escaped(monkeypatch, data):
     assert "<b>" not in body and "\\[link\\]" in body
 
 
+ONE_ITEM = {"new_bills": [{"bill": {"key": "119-hr-1"}, "actions": []}], "actions": [], "late_actions": [], "floor": []}
+
+
 def test_too_long_is_rewritten_once_then_checked(monkeypatch):
     from tracker_weekly import opening
     calls = []
@@ -219,7 +222,7 @@ def test_too_long_is_rewritten_once_then_checked(monkeypatch):
     monkeypatch.setattr(opening, "facts", lambda *a: {})
     monkeypatch.setattr(opening, "facts_text", lambda f: "")
     monkeypatch.setattr(opening, "problems", lambda t, f, s, st: ["too long (8 sentences, 24 words)"] if t != good_text else [])
-    r = opening.write("Jones Act", dt.date(2026, 11, 9), {}, {})
+    r = opening.write("Jones Act", dt.date(2026, 11, 9), ONE_ITEM, {})
     assert r["status"] == "kept" and r["text"] == good_text and len(calls) == 2 and calls[1]
 
 
@@ -232,7 +235,7 @@ def test_an_opening_without_the_statute_gets_one_rewrite(monkeypatch):
     monkeypatch.setattr(opening, "facts_text", lambda f: "")
     monkeypatch.setattr(opening, "problems", lambda t, f, s, st: [] if t == good else
                         ["statute not named: say how the bill touches the Paperwork Reduction Act"])
-    r = opening.write("Paperwork Reduction Act", dt.date(2026, 11, 16), {}, {})
+    r = opening.write("Paperwork Reduction Act", dt.date(2026, 11, 16), ONE_ITEM, {})
     assert r["status"] == "kept" and r["text"] == good and calls[1][0].startswith("statute not named")
 
 
@@ -274,7 +277,7 @@ def test_member_without_label_triggers_one_rewrite(monkeypatch):
     monkeypatch.setattr(opening, "facts", lambda *a: {})
     monkeypatch.setattr(opening, "facts_text", lambda f: "")
     monkeypatch.setattr(opening, "problems", lambda *a: [])
-    r = opening.write("PRA", dt.date(2026, 11, 16), {}, {})
+    r = opening.write("PRA", dt.date(2026, 11, 16), ONE_ITEM, {})
     assert r["status"] == "kept" and r["text"] == "The bill was reported." and calls[1]
 
 

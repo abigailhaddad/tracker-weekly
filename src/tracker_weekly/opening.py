@@ -190,9 +190,8 @@ def sponsor(b: dict) -> dict | None:
     if not name:
         return None
     out = {"as_listed": name}
-    m = re.match(r"(Rep|Sen|Del|Resident Commissioner)\.?\s+([^,\[]+),\s*([^\[]+?)\s*\[", name)
-    if m:
-        out["name"] = f"{m.group(1)}. {m.group(3).strip()} {m.group(2).strip()}"
+    if p := render.parse_member(name):            # "Rep. Pallone, Frank, Jr. [D-NJ-6]" -> "Rep. Frank Pallone Jr."
+        out["name"] = f"{p['title']} {p['name']}"
     if b.get("sponsor_party") in PARTIES:
         out["party"] = PARTIES[b["sponsor_party"]]
     if b.get("sponsor_state") in STATES:
@@ -233,25 +232,37 @@ def floor_fact(s: dict, bills: dict) -> dict:
     return {k: v for k, v in f.items() if v not in (None, [], "")}
 
 
-def counts(wk: dict) -> dict:
+def floor_in_week(wk: dict, start: dt.date) -> list[dict]:
+    """The week's Record sections dated in the week (one dated earlier goes with the late items, render.body)."""
+    lo, hi = sel.week_bounds(start)
+    return [s for s in wk["floor"] if sel._in(sel._date(s.get("date")), lo, hi)]
+
+
+def has_week_items(wk: dict, start: dt.date) -> bool:
+    """Whether anything is dated in the week itself. Without that there is no lead: an email of only late items
+    (dated before the week) has no top item."""
+    return bool(wk["new_bills"] or wk["actions"] or floor_in_week(wk, start))
+
+
+def counts(wk: dict, start: dt.date) -> dict:
     n = lambda items: sum(len(x["actions"]) for x in items)  # noqa: E731
-    return {"new_bills_found": len(wk["new_bills"]), "bills_with_actions_this_week": len(wk["actions"]),
-            "actions_this_week": n(wk["actions"]), "record_sections_this_week": len(wk["floor"]),
-            "found_late_bills_with_actions": len(wk["late_actions"]), "found_late_actions": n(wk["late_actions"])}
+    return {"new_bills_introduced_this_week": len(wk["new_bills"]), "bills_with_actions_this_week": len(wk["actions"]),
+            "actions_this_week": n(wk["actions"]), "record_sections_this_week": len(floor_in_week(wk, start))}
 
 
 def facts(name: str, start: dt.date, wk: dict, core: dict) -> dict:
-    """Everything the opening may draw on, as one JSON-able dict. Built from the same `wk` the lists use."""
+    """Everything the opening may draw on, as one JSON-able dict: the week's own items only. Items dated before the
+    week (late_actions, a Record section or amendment dated earlier) are never in it, so are never the lead
+    (2026-11-30: the Nov 23 PRA email led with S. 69's Nov 18 committee approval, the Privacy Act email with
+    H.R. 11055's Nov 18 introduction)."""
     end = start + dt.timedelta(days=6)
     bills = {b["key"]: b for b in core.get("bills") or []}
     out = {"statute": name,
            "week": {"from": human_date(start), "through": human_date(end)},
-           "counts": counts(wk),
-           "new_bills_found_this_week": [bill_fact(x) for x in wk["new_bills"]],
+           "counts": counts(wk, start),
+           "new_bills_introduced_this_week": [bill_fact(x) for x in wk["new_bills"]],
            "actions_this_week": [bill_fact(x) for x in wk["actions"]],
-           "congressional_record_this_week": [floor_fact(s, bills) for s in wk["floor"]],
-           "found_this_week_but_dated_earlier": {
-               "actions": [bill_fact(x) for x in wk["late_actions"]]}}
+           "congressional_record_this_week": [floor_fact(s, bills) for s in floor_in_week(wk, start)]}
     return out
 
 
@@ -334,7 +345,7 @@ def _norm_bill(t: str, n: str) -> str:
 def _bill_texts(f: dict) -> dict[str, str]:
     """bill label -> all text the opening may quote for it (title, passage, note, actions)."""
     out: dict[str, list[str]] = {}
-    groups = (f["new_bills_found_this_week"], f["actions_this_week"], f["found_this_week_but_dated_earlier"]["actions"])
+    groups = (f["new_bills_introduced_this_week"], f["actions_this_week"])
     for g in groups:
         for b in g:
             parts = [b.get("title", ""), b.get("passage_from_bill_text", ""), b.get("tracker_note", "")]
@@ -348,18 +359,18 @@ def _bill_texts(f: dict) -> dict[str, str]:
 
 def _allowed_counts(f: dict) -> set[int]:
     vals = {1} | {v for v in f["counts"].values() if isinstance(v, int)}
-    for g in (f["new_bills_found_this_week"], f["actions_this_week"], f["found_this_week_but_dated_earlier"]["actions"]):
+    for g in (f["new_bills_introduced_this_week"], f["actions_this_week"]):
         for b in g:
             if isinstance(b.get("cosponsors"), int):
                 vals.add(b["cosponsors"])
             vals.add(len(b.get("actions", [])))
-    for k in ("new_bills_found_this_week", "actions_this_week"):  # bills by label within a group
+    for k in ("new_bills_introduced_this_week", "actions_this_week"):  # bills by label within a group
         labels = [b.get("how_it_touches_the_statute") for b in f[k]]
         vals |= {labels.count(x) for x in set(labels)}
     recs = f["congressional_record_this_week"]
     vals |= {sum(1 for s in recs if s.get("chamber") == c) for c in ("House", "Senate")}
     vals |= {sum(1 for s in recs if s.get("kind") == k) for k in {s.get("kind") for s in recs}}
-    vals.add(len(f["new_bills_found_this_week"]) + len(f["actions_this_week"]))
+    vals.add(len(f["new_bills_introduced_this_week"]) + len(f["actions_this_week"]))
     return vals
 
 
@@ -483,7 +494,6 @@ def problems(text: str, f: dict, sources: list[Source] | None = None, week_start
 
 # ── members: who they are, added by code ──────────────────────────────────
 
-_AS_LISTED = re.compile(r"^(?:Rep|Sen|Del|Res\.\s*Comm)\.?\s+([^,\[]+?),\s*([^\[]+?)\s*\[([A-Z]{1,2})-([A-Z]{2})(?:-\d+)?\]")
 _SPEAKER = re.compile(r"^(?:(?:Rep|Sen|Mr|Ms|Mrs)\.\s+)?([^,(]+?)(?:,\s*([^(]+?))?\s*\(([A-Z]{1,2})-([A-Z]{2})\)$")
 _TITLED = re.compile(r"\b(?:Rep|Sen|Del|Mr|Ms|Mrs)\.\s+((?:[A-Z][\w.'’-]*\s+){0,3}[A-Z][\w'’-]+)"
                      r"|\b(?:Senator|Representative|Delegate|Congressman|Congresswoman)\s+((?:[A-Z][\w.'’-]*\s+){0,3}[A-Z][\w'’-]+)")
@@ -499,8 +509,8 @@ def members(f) -> dict[str, str]:
     def walk(o):
         if isinstance(o, dict):
             sp = o.get("sponsor")
-            if isinstance(sp, dict) and (m := _AS_LISTED.match(str(sp.get("as_listed") or ""))):
-                out[m.group(1).strip().split()[-1]] = f"{m.group(3)}-{m.group(4)}"
+            if isinstance(sp, dict) and (p := render.parse_member(sp.get("as_listed"))):
+                out[p["surname"].split()[-1]] = f"{p['party']}-{p['state']}"
             for v in o.values():
                 walk(v)
         elif isinstance(o, list):
@@ -552,6 +562,8 @@ def label_members(t: str, known: dict[str, str]) -> str:
 def write(name: str, start: dt.date, wk: dict, core: dict) -> dict:
     """{"status": kept|dropped|error, "text", "problems", "facts"}. Never raises: a failure means no opening."""
     f = facts(name, start, wk, core)
+    if not has_week_items(wk, start):
+        return {"status": "skipped", "text": None, "problems": ["nothing dated in the week: no lead"], "facts": f}
     try:
         o = _call(name, facts_text(f))
     except Exception as exc:  # noqa: BLE001 - any failure means the email goes without an opening
