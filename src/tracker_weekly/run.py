@@ -53,10 +53,24 @@ def parse_as_of(s: str | None) -> dt.datetime:
 TITLE_WITHOUT_NAME = re.compile(r"\b(?:Rep|Reps|Sen|Sens|Del)\.?(?=\s+[a-z]|\s*[,;:]|\s*$)")
 
 
+# The bill's chamber, from its number in the top item: the Nov 16 Privacy Act dry run's subject called H.R. 8469 a
+# "Senate bill" (the Senate had moved to take it up).
+_HOUSE_BILL = re.compile(r"\bH\.\s?(?:R|Res|J\.\s?Res|Con\.\s?Res)\.\s?\d")
+_SENATE_BILL = re.compile(r"(?<![\w.])S\.\s?(?:(?:Res|J\.\s?Res|Con\.\s?Res)\.\s?)?\d")
+
+
+def wrong_chamber(option: str, top: str) -> bool:
+    """An option that calls the top item's bill a Senate bill when every bill it names is a House bill, or the other
+    way round."""
+    house, senate = bool(_HOUSE_BILL.search(top)), bool(_SENATE_BILL.search(top))
+    return ((house and not senate and bool(re.search(r"\bSenate (?:bill|measure|resolution)", option, re.I)))
+            or (senate and not house and bool(re.search(r"\bHouse (?:bill|measure|resolution)", option, re.I))))
+
+
 def ask_subject(name: str, top: str, max_chars: int) -> tuple[list[str], float]:
-    """congress_common.subject.ask, without options that give a member's title and no name."""
+    """congress_common.subject.ask, without options that give a member's title and no name, or the wrong chamber."""
     opts, usd = subject_line.ask(name, top, max_chars=max_chars)
-    return [o for o in opts if not TITLE_WITHOUT_NAME.search(o)], usd
+    return [o for o in opts if not TITLE_WITHOUT_NAME.search(o) and not wrong_chamber(o, top)], usd
 
 
 def llm_available() -> bool:

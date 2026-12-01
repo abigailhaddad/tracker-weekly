@@ -331,6 +331,7 @@ ADVICE = re.compile(r"\b(you|your|readers?|subscribers?|should|worth (?:watching
                     r"stay tuned|watch for|look out)\b", re.I)
 
 
+UNNAMED_LOWER = re.compile(r"\bthe (department|secretary|commission|bureau|administrator|director)\b(?! of\b)")
 MAX_SENTENCES = 2   # the lead: one or two short sentences on the week's most consequential item
 MAX_WORDS = 45
 JARGON = re.compile(r"\b(?:section \d|title \d+|subchapter|subsection|u\.?\s?s\.?\s?c\b|united states code"
@@ -408,6 +409,11 @@ def problems(text: str, f: dict, sources: list[Source] | None = None, week_start
         out.append(f"jargon: {m.group(0)!r}")
     if m := UNNAMED.search(t):
         out.append(f"jargon: unnamed reference {m.group(0)!r}")
+    # the same in lower case, when the paragraph never names it: "It would let the department use Social Security
+    # numbers" (Nov 16 Privacy Act dry run; the bill is the military construction and VA spending bill)
+    for m in UNNAMED_LOWER.finditer(t):
+        if not re.search(rf"\b{m.group(1).capitalize()}\b", t):
+            out.append(f"jargon: unnamed reference {m.group(0)!r}")
     short = re.sub(r" of \d{4}$", "", str(f.get("statute") or ""))
     if short and not re.search(re.escape(short), t, re.I):
         # the Nov 16 PRA example led with H.R. 7934's database and never said what it has to do with the Paperwork

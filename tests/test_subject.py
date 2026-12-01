@@ -74,3 +74,13 @@ def test_a_title_without_a_name_is_never_used(monkeypatch, data):
         assert run.TITLE_WITHOUT_NAME.search(bad), bad
     for ok in ["Rep. Fong introduces BRIDGE AI Act", "Sen. Schmitt bill", "Gottheimer bill would exempt part"]:
         assert not run.TITLE_WITHOUT_NAME.search(ok), ok
+
+
+def test_a_house_bill_is_never_called_a_senate_bill():
+    top = ("The Senate moved on November 20 to take up H.R. 8469, the military construction and veterans spending bill. "
+           "It would let the department use Social Security numbers only when necessary.")
+    assert run.wrong_chamber("Senate bill would limit use of Social Security numbers", top)
+    assert not run.wrong_chamber("Senate moves to take up veterans spending bill", top)
+    assert not run.wrong_chamber("House bill would create database", "The House passed H.R. 7934 on November 18.")
+    assert run.wrong_chamber("House bill on censorship", "The Senate Commerce Committee approved S. 69, the COLLUDE Act.")
+    assert not run.wrong_chamber("Senate bill on censorship", "The Senate Commerce Committee approved S. 69, the COLLUDE Act.")

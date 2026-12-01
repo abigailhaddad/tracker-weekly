@@ -70,6 +70,9 @@ def test_good_openings_pass():
     ("H.R. 7934 went to the Committee on Oversight and Accountability.", "committee not in the facts"),
     ("The House passed H.R. 7934, which would amend the Paperwork Reduction Act, by voice vote.", "verb not supported"),
     ("The House passed three bills by voice vote, including H.R. 7934.", "count not computed"),
+    # Nov 16 Privacy Act dry run: "It would let the department use Social Security numbers ..." (which department?)
+    ("The House passed H.R. 7934 by voice vote on November 18. It would let the department keep records.",
+     "unnamed reference 'the department'"),
 ])
 def test_bad_openings_are_dropped(text, why):
     p = opening.problems(text, PRA, srcs(GOOD_PRA_SRC), dt.date(2026, 11, 16))
