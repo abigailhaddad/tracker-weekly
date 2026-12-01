@@ -157,6 +157,7 @@ text:
   late_heading: Found this week, dated earlier            # dated before the week, first in the data this week
   late_note: "Dated in the {days} days before this week and added to the tracker's data this week: Congress posted it late, or the tracker found the bill late."
   sponsor: ", from {member}"
+  more_actions: "{n} more {actions} not listed"          # under a bill when congress_common.actions.MAX_LINES cut its actions
   earlier_congress: " ({congress} Congress)"           # a bill from an earlier Congress: "(103rd Congress)"
   speaking: "speaking: {speakers}"
   printed_text: text printed in the Record, not a member's remarks

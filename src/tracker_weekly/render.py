@@ -117,8 +117,23 @@ def bill_block(slug: str, item: dict, year: int, does: dict | None = None) -> li
     if does and does.get(b["key"]):
         out[0] += "  "
         out.append(f"  {esc(does[b['key']])}")
-    out += [f"  - {short_date(d, year)}: {esc(x)}" for d, x in acts.lines(item["actions"], b.get("bill_type") or "")]
+    shown = acts.lines(item["actions"], b.get("bill_type") or "")
+    out += [f"  - {short_date(d, year)}: {esc(x)}" for d, x in shown]
+    more = actions_cut(item["actions"], b.get("bill_type") or "", len(shown))
+    if more:
+        out.append(f"  - {esc(T['more_actions'].format(n=more, actions='action' if more == 1 else 'actions'))}")
     return out
+
+
+def actions_cut(actions: list[dict], bill_type: str, shown: int) -> int:
+    """How many plain action lines acts.lines would give without its MAX_LINES limit, beyond the ones shown (0 when
+    all fit). Same rules, limit lifted: the count can't drift from what lines() picks."""
+    keep = acts.MAX_LINES
+    try:
+        acts.MAX_LINES = 10**6
+        return max(0, len(acts.lines(actions, bill_type)) - shown)
+    finally:
+        acts.MAX_LINES = keep
 
 
 # Words kept capitalised when an ALL-CAPS Record title is put in sentence case.
