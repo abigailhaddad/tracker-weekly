@@ -127,3 +127,11 @@ def test_prices_and_limit():
     assert llm.CAP_USD == 3.0
     # the biggest single call's worst case fits well inside the limit, so a normal run is never refused up front
     assert llm.estimate("x" * 200_000, "", 8_000) < llm.CAP_USD / 3
+
+
+def test_subject_line_price_is_pinned():
+    # the subject line's Haiku 5.5 call is priced by congress_common (subject.yaml), and run.py adds that to the ledger:
+    # $0.10 / $0.50 per million tokens up to 100K prompt tokens (claude-api pricing table, 2026-11-03). Until
+    # congress-common acc8011 it was priced at the long-prompt $0.50 / $2.50.
+    from congress_common import subject as S
+    assert S.CONFIG["model"] == "claude-haiku-5-5" and list(S.CONFIG["price_per_mtok"]) == [0.10, 0.50]
