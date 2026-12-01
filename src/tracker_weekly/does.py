@@ -153,7 +153,7 @@ def _ask(statute: str, srcs: list[dict], redo: dict[str, tuple[str, list[str]]] 
 
 def write(statute: str, bills: list[dict], fetch=bill_text) -> dict:
     """{"lines": {bill key: sentence}, "problems": {bill key: [...]}}. Bills without text get NO_TEXT; bills
-    whose sentence fails twice are left out of "lines". Never raises."""
+    whose sentence fails twice are left out of "lines". Only the spending limit (llm.CapReached) raises."""
     lines, probs = {}, {}
     srcs = {}
     for b in bills:
@@ -168,6 +168,8 @@ def write(statute: str, bills: list[dict], fetch=bill_text) -> dict:
     for attempt in range(2):
         try:
             got = _ask(statute, list(todo.values()), redo)
+        except llm.CapReached:   # the spending limit stops the run (run.main)
+            raise
         except Exception as exc:  # noqa: BLE001 - a failure means those bills go without a sentence
             for k in todo:
                 probs[k] = [f"{type(exc).__name__}: {exc}"]

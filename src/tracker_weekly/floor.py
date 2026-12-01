@@ -192,7 +192,7 @@ def check_input(s: dict, core: dict) -> dict:
 
 def check(slug: str, name: str, core: dict, sections: list[dict], ask=None) -> dict:
     """Sets s["check"] = {"status": kept|dropped|unchecked, "reason", "quote", "quote_found"} on each section.
-    Returns {"problems": [...]}. Never raises."""
+    Returns {"problems": [...]}. Only the spending limit (llm.CapReached) raises."""
     import json
     if not sections:
         return {"problems": []}
@@ -203,6 +203,8 @@ def check(slug: str, name: str, core: dict, sections: list[dict], ask=None) -> d
     problems = []
     try:
         got = {v.id: v for v in ask(system, user).sections}
+    except llm.CapReached:   # the spending limit stops the run (run.main): never a send with unchecked sections
+        raise
     except Exception as exc:  # noqa: BLE001 - recorded; the sections are not listed and a send is held
         got = {}
         problems.append(f"Record check failed: {type(exc).__name__}: {exc}")

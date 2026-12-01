@@ -74,7 +74,8 @@ jobs:
         # exit 3 = that issue's send was held (stale data; saved as a draft instead): the loop goes on to the next
         # issue and exits 3 at the end; on-held continue records held=true and passes so posts/ from any real send are
         # still committed, and the last step fails the run. Any other non-zero exit (a crash; 2 is an argparse usage
-        # error) stops the loop and fails here.
+        # error; 4 the Claude spending limit was reached, run.CAP_EXIT: nothing drafted or sent for that issue) stops
+        # the loop and fails here, and the notify job opens an issue.
         id: build
         uses: abigailhaddad/topic-mail/.github/actions/send-mode@403906cd2f21644cdf8ec2ed8371ce395027fd9c
         env:

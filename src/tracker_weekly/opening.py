@@ -567,12 +567,15 @@ def label_members(t: str, known: dict[str, str]) -> str:
 
 
 def write(name: str, start: dt.date, wk: dict, core: dict) -> dict:
-    """{"status": kept|dropped|error, "text", "problems", "facts"}. Never raises: a failure means no opening."""
+    """{"status": kept|dropped|error, "text", "problems", "facts"}. A failure means no opening; only the spending
+    limit (llm.CapReached) raises."""
     f = facts(name, start, wk, core)
     if not has_week_items(wk, start):
         return {"status": "skipped", "text": None, "problems": ["nothing dated in the week: no lead"], "facts": f}
     try:
         o = _call(name, facts_text(f))
+    except llm.CapReached:   # the spending limit stops the run (run.main); never an email without its opening
+        raise
     except Exception as exc:  # noqa: BLE001 - any failure means the email goes without an opening
         return {"status": "error", "text": None, "problems": [f"{type(exc).__name__}: {exc}"], "facts": f}
     known = members(f)
@@ -583,6 +586,8 @@ def write(name: str, start: dt.date, wk: dict, core: dict) -> dict:
             o = _call(name, facts_text(f), redo=text, why=p)
             text = " ".join(o.paragraph.split())
             p = problems(text, f, o.sources, start) + member_problems(text, known)
+        except llm.CapReached:
+            raise
         except Exception as exc:  # noqa: BLE001
             p = p + [f"shorter rewrite failed: {type(exc).__name__}: {exc}"]
     if not p:

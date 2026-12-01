@@ -39,6 +39,11 @@ from . import select as sel
 # tracker slug: (Buttondown topic tag, name used in the email), from prompts.yaml (issues)
 ISSUES = {slug: (v["tag"], v["name"]) for slug, v in llm.CONFIG["issues"].items()}
 TEXT = llm.CONFIG["text"]
+# the subject's one call (congress_common.subject: 400 Haiku output tokens) costs well under a cent; with less than this
+# much of the run's spending limit left, the run has reached its limit (llm.CapReached)
+SUBJECT_RESERVE_USD = 0.01
+# exit code when the spending limit is reached: not 3 (a held send, which saves a draft), so the step and the run fail
+CAP_EXIT = 4
 
 
 def parse_as_of(s: str | None) -> dt.datetime:
@@ -146,8 +151,11 @@ def read_record(slug: str, name: str, core: dict, start: dt.date, as_of: dt.date
 
 
 def build(slug: str, start: dt.date, as_of: dt.datetime, cache: Path | None = None,
-          use_llm: bool | None = None) -> dict:
+          use_llm: bool | None = None, cap: float | None = None) -> dict:
+    """The week's email for one issue. Raises llm.CapReached when the run's Claude spending limit is reached (main
+    then stops before anything is drafted or sent)."""
     topic, name = ISSUES[slug]
+    llm.LEDGER = llm.Ledger(llm.CAP_USD if cap is None else cap)   # this run's spending, from zero
     snap = data.snapshot(slug, as_of, cache)
     try:
         prev = data.snapshot(slug, as_of - dt.timedelta(days=7), cache)
@@ -183,6 +191,7 @@ def build(slug: str, start: dt.date, as_of: dt.datetime, cache: Path | None = No
                                        "are in the email", **am},
             "excluded": wk["excluded"]}
     if wk["quiet"]:  # quiet weeks send nothing, and no other model is called
+        meta["spend"] = spend_record(slug)
         return {"meta": meta, "subject": None, "body": None, "week": wk, "opening": None}
     if use_llm is not False and llm_available():
         opening.add_passages(wk, snap["core"], does.bill_text)   # each bill's passage cut to the statute's clauses
@@ -195,8 +204,14 @@ def build(slug: str, start: dt.date, as_of: dt.datetime, cache: Path | None = No
     opening_text = op["text"] if op["status"] == "kept" else None
     # the subject (2026-12-01, no date): the readable name and a short, checked version of the top item (the opening),
     # or the name alone when there is no opening; one cheap call (congress_common.subject)
-    subject, meta["subject"] = subject_line.write(name, opening_text, use_model=bool(use_llm) and llm_available(),
-                                                  ask_fn=ask_subject)
+    subject_model = bool(use_llm) and llm_available()
+    if subject_model and opening_text and llm.LEDGER.cap - llm.LEDGER.usd < SUBJECT_RESERVE_USD:
+        raise llm.CapReached(f"Claude spend ${llm.LEDGER.usd:.3f} leaves less than ${SUBJECT_RESERVE_USD:.2f} of the "
+                             f"run's limit ${llm.LEDGER.cap:.2f} for the subject line")
+    subject, meta["subject"] = subject_line.write(name, opening_text, use_model=subject_model, ask_fn=ask_subject)
+    if meta["subject"].get("usd"):
+        llm.LEDGER.add(meta["subject"]["usd"], "subject line")   # congress_common's price (subject.yaml)
+    meta["spend"] = spend_record(slug)
     def write_body() -> str:   # again after the re-check right before a draft or send
         meta["coming_up"] = coming.record(cu, wk)
         return render.body(slug, name, start, wk, snap["generated_at"], sel.eastern_date,
@@ -208,6 +223,13 @@ def build(slug: str, start: dt.date, as_of: dt.datetime, cache: Path | None = No
     print(f"{slug}: Coming up: {len(cu['items'])} relevant, {len(coming.shown(cu, wk))} in the email", file=sys.stderr)
     return {"meta": meta, "subject": subject, "body": body, "week": wk, "opening": op, "coming": cu,
             "rebuild": write_body}
+
+
+def spend_record(slug: str) -> dict:
+    """The run's Claude spend for out/<week>_<issue>.json, also printed to the log (the evidence for the limit)."""
+    d = llm.LEDGER.as_dict()
+    print(f"{slug}: Claude spend ${d['usd']:.4f} in {d['calls']} calls (limit ${d['cap_usd']:.2f})", file=sys.stderr)
+    return d
 
 
 def main(argv=None) -> int:
@@ -226,6 +248,8 @@ def main(argv=None) -> int:
     ap.add_argument("--example", action="store_true",
                     help="label the draft an example (subject and edition), so it never counts as that week's edition")
     ap.add_argument("--no-llm", action="store_true", help="build without the written opening paragraph")
+    ap.add_argument("--cap", type=float, help="this run's Claude spending limit in USD (default: cap_usd_per_run in "
+                                              "prompts.yaml)")
     ap.add_argument("--skip-if-sent", action="store_true",
                     help="do nothing if this week's edition already has a post (it was sent): the Wednesday 9:30 am "
                          "Eastern retry run, which sends only what the 7:00 am run held back")
@@ -244,7 +268,14 @@ def main(argv=None) -> int:
     if a.skip_if_sent and posts.has_post(Path("."), a.issue.replace("_", "-"), str(start)):
         print(json.dumps({"issue": a.issue, "week": str(start), "skipped": "already sent (posts/ has it)"}))
         return 0
-    e = build(a.issue, start, as_of, a.cache, use_llm=False if a.no_llm else None)
+    try:
+        e = build(a.issue, start, as_of, a.cache, use_llm=False if a.no_llm else None, cap=a.cap)
+    except llm.CapReached as exc:
+        # nothing written, drafted, sent or posted; the run fails and the notify job opens an issue
+        print(f"::error::SPEND CAP REACHED, nothing sent: {a.issue}: {exc}. The limit is set well above real spend "
+              f"(cap_usd_per_run in src/tracker_weekly/prompts.yaml), so find out why the run cost that much before "
+              f"rerunning (--cap raises it for one run).", file=sys.stderr)
+        return CAP_EXIT
     a.out.mkdir(parents=True, exist_ok=True)
     stem = a.out / f"{start}_{a.issue}"
     stem.with_suffix(".json").write_text(json.dumps(e["meta"], indent=2))

@@ -6,6 +6,21 @@
 # record_check: which Congressional Record sections that match the issue are listed (floor.py); {name} is the issue's
 # name, {false_hits} its record_false_hits (issues, below), {reasons} the list record_check_reasons.
 model: claude-opus-5-5
+# USD per million tokens (input, output), Anthropic list price (Opus 5.5: $4 / $20); llm.py prices every call with it
+price_per_mtok:
+  claude-opus-5-5: [4.0, 20.0]
+# cap_usd_per_run: the most Claude may cost in one run (one issue: opening, what-it-does sentences, Record check, and
+#   the subject line), USD. Before each call llm.py refuses if the call's worst case (prompt + max_tokens of output)
+#   could pass it, and after each call it adds up the real cost; either way the run stops before anything is drafted
+#   or sent, exits 4 and fails (llm.CapReached; Abigail, Dec 1, 2026). Set 2026-12-01. Evidence: no run before this
+#   one recorded what its calls cost (the Actions logs and out/*.json have no usage; from now on out/*.json "spend"
+#   and the log's "<issue>: Claude spend" line do), so the limit rests on the most the busiest observed run's calls
+#   could have cost. Busiest: run 46176671587 (pra, week of Nov 16): opening prompt 13,647 characters, the largest
+#   of the 40 issue builds in the 34 Actions runs, Nov 27 - Dec 1, 2026; 3 bills; up to 4 bills and 1 Record section
+#   in any run. Its ceiling, every call at max_tokens and 3 characters a token: two opening calls (8,000 output
+#   tokens each) $0.36, two what-it-does calls (4,000) about $0.20, one Record check (8,000) about $0.17, the subject
+#   (Haiku) $0.002: about $0.75. 3.0 is 4x that ceiling, so it is hit only when something is wrong.
+cap_usd_per_run: 3.0
 prompts:
   opening: |-
     You write the lead of a weekly email for people who follow one federal statute (the Jones Act, the
