@@ -31,6 +31,7 @@ from pydantic import BaseModel
 from congress_common import actions as acts
 from congress_common.checks import UNNAMED_THE as UNNAMED  # "the Commission" without saying which
 from . import llm
+from . import money
 from . import render
 from . import select as sel
 
@@ -425,7 +426,7 @@ def problems(text: str, f: dict, sources: list[Source] | None = None, week_start
         out.append(f"hype word: {m.group(0)!r}")
     if m := ADVICE.search(t):
         out.append(f"advice or reader address: {m.group(0)!r}")
-    if extra := llm.numbers(t) - llm.numbers(ftext):
+    if extra := llm.numbers(money.strip_rounded(t, ftext)) - llm.numbers(ftext):   # $316 million for $315,700,000
         out.append(f"numbers not in the facts: {sorted(extra)}")
     allowed = _allowed_counts(f)
     for m in COUNT_RE.finditer(t):

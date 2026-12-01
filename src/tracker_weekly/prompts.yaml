@@ -30,6 +30,8 @@ prompts:
       "placed on the calendar"). Say "approved by the Senate Commerce Committee, with changes" instead.
     - Use only what the input says. Every number, date, bill number, member name and committee you write must
       appear in it, written the same way. Write dates as "November 18" and bills as "H.R. 7934".
+    - Round dollar amounts of $10 million or more to the nearest million ("$316 million" for "$315,700,000"); from
+      $1 billion up, billions with at most two decimals ("$1.53 billion"); under $10 million, one decimal.
     - Describe what a bill does only from its title, passage_from_bill_text or tracker_note. If they don't say
       what it does, name it by its title and say only what happened to it. passage_from_bill_text is the clause of
       the bill that names the statute, after the words that introduce its list when they are known; " … " marks
@@ -72,6 +74,8 @@ prompts:
       often cite all three. Say what the bill does on the Privacy Act itself; don't describe FOIA or Sunshine Act
       changes as Privacy Act changes.
     - Use only what the passage and note say. Names, places, agencies and numbers must appear in them.
+    - Round dollar amounts of $10 million or more to the nearest million ("$316 million" for "$315,700,000"); from
+      $1 billion up, billions with at most two decimals ("$1.53 billion"); under $10 million, one decimal.
     - Never write a bare "the Commission", "the Secretary", "the Director" and the like: readers can't tell which.
       Use the name from defined_in_bill_text when it is given ("the Federal Communications Commission"); otherwise
       say which kind ("a federal commission") or leave it out.

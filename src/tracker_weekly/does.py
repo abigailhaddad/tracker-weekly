@@ -21,6 +21,7 @@ import re
 from pydantic import BaseModel
 
 from . import llm
+from . import money
 from . import opening
 
 MAX_WORDS = 25
@@ -103,7 +104,7 @@ def problems(text: str, src: dict, quote: str, statute: str) -> list[str]:
         out.append("not one sentence")
     if len(t.split()) > MAX_WORDS:
         out.append(f"too long ({len(t.split())} words)")
-    if extra := llm.numbers(t) - llm.numbers(body):
+    if extra := llm.numbers(money.strip_rounded(t, body)) - llm.numbers(body):   # $316 million for $315,700,000
         out.append(f"numbers not in the bill's text: {sorted(extra)}")
     words = set(re.findall(r"[A-Za-z][A-Za-z'’.]*", body)) | set(re.findall(r"[A-Za-z][A-Za-z'’]*", body))
     allowed = OK_CAPS | set(statute.split()) | opening.ALLOWED_CAPS
