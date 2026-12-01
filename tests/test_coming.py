@@ -30,7 +30,7 @@ def fetchers(monkeypatch):
           raw_meeting(5, "2026-12-02T15:00:00Z", "Markup of H.R. 12", bills=[("HR", 12)], status="Postponed")]
     monkeypatch.setattr(congress, "meetings", lambda c, since, until: ms)
     monkeypatch.setattr(upcoming, "floor_entries", lambda now, c, errors: [
-        {"key": "119-hr-12", "floor_text": "H.R. 12 - Farm Forms Act", "week": "2026-11-30"},
+        {"key": "119-hr-12", "floor_text": "Farm Forms Act", "week": "2026-11-30"},   # the schedule's floor-text: the title alone
         {"key": "119-hr-99", "floor_text": "H.R. 99 - Post Office naming", "week": "2026-11-30"},
         {"key": "119-hr-98", "floor_text": "H.R. 98 - amends chapter 35 of title 44", "week": "2026-12-07",
          "senate_changes": True}])
@@ -107,3 +107,18 @@ def test_everything_considered_is_recorded(fetchers):
     rec = coming.record(cu, {"new_bills": [], "actions": [], "late_actions": []})
     assert len(rec["considered"]) == 4 + 3                    # meetings in the window and Scheduled, then floor bills
     assert rec["considered"][0] == "2026-12-02 meeting-house-1: Markup of H.R. 7934"
+
+
+@pytest.mark.real_collect
+def test_a_floor_bill_shows_the_schedules_title_when_the_trackers_is_stale(fetchers, monkeypatch):
+    # Congress.gov's display title can lag (H.R. 5334 stayed "SEED Act" Aug 7 - Sep 19, 2026 though its text changed).
+    # Made-up schedule: the tracker still has the old title; the House schedule names the bill by its new one.
+    monkeypatch.setattr(upcoming, "floor_entries", lambda now, c, errors: [
+        {"key": "119-hr-12", "floor_text": "Farm and Ranch Forms Act of 2026, as amended",
+         "floor_title": "Farm and Ranch Forms Act of 2026", "week": "2026-11-30"}])
+    x = next(x for x in coming.collect(CORE, NOW)["items"] if x["id"] == "floor-119-hr-12")
+    assert x["title"] == "Farm and Ranch Forms Act of 2026"
+    monkeypatch.setattr(upcoming, "floor_entries", lambda now, c, errors: [
+        {"key": "119-hr-12", "floor_text": "Farm Forms Act of 2026, as amended", "week": "2026-11-30"}])
+    x = next(x for x in coming.collect(CORE, NOW)["items"] if x["id"] == "floor-119-hr-12")
+    assert x["title"] == "Farm Forms Act"       # same title (title_key ignores the year): the tracker's kept

@@ -68,7 +68,12 @@ def collect(core: dict, now: dt.datetime | None = None) -> dict:
         if b is None and not matches(f["floor_text"], pats):
             continue
         items.append({"id": f"floor-{f['key']}", "kind": "bill", "bill_key": f["key"], "label": congress.bill_label(f["key"]),
-                      "title": (b or {}).get("title") or f["floor_text"], "url": congress.bill_url(f["key"]),
+                      # the schedule's own title when it differs from the tracker's (Congress.gov's display title can
+                      # lag: H.R. 5334 stayed "SEED Act" Aug 7 - Sep 19, 2026); upcoming.floor_line_title. The line
+                      # has no description, so a bill renamed on the floor shows its floor title too.
+                      "title": upcoming.floor_line_title((b or {}).get("title"),
+                                                         f.get("floor_title") or congress.floor_title(f["floor_text"]))
+                               or f["floor_text"], "url": congress.bill_url(f["key"]),
                       "floor_week": f["week"], "upcoming": True, "senate_changes": f.get("senate_changes", False),
                       "why": "a bill the tracker follows" if b else "matches the issue's text patterns"})
     return {"items": items, "as_of": now.isoformat(timespec="seconds"), "meetings_checked": meetings_checked,
