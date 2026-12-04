@@ -77,7 +77,7 @@ jobs:
         # error; 4 the Claude spending limit was reached, run.CAP_EXIT: nothing drafted or sent for that issue) stops
         # the loop and fails here, and the notify job opens an issue.
         id: build
-        uses: abigailhaddad/topic-mail/.github/actions/send-mode@403906cd2f21644cdf8ec2ed8371ce395027fd9c
+        uses: abigailhaddad/topic-mail/.github/actions/send-mode@368f74fb37ae2ca07fbb350b0a20e444f02659fb
         env:
           ISSUES: ${{ inputs.issues || 'jones_act,pra,privacy' }}
           WEEK: ${{ inputs.week }}
@@ -136,7 +136,7 @@ jobs:
     # Scheduled runs, and manual draft/send runs; never example or dry-run test dispatches.
     needs: week
     if: always()
-    uses: abigailhaddad/topic-mail/.github/workflows/notify.yml@403906cd2f21644cdf8ec2ed8371ce395027fd9c
+    uses: abigailhaddad/topic-mail/.github/workflows/notify.yml@368f74fb37ae2ca07fbb350b0a20e444f02659fb
     permissions:
       issues: write
     with:
