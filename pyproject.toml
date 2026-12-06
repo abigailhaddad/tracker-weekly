@@ -8,8 +8,8 @@ dependencies = [
     "pydantic>=2.7",
     "pyyaml>=6",
     "requests>=2.31",
-    "topic-mail @ git+https://github.com/abigailhaddad/topic-mail@d4556fd10caed3981a26777a7c57f3b7b53f206c",
-    "congress-common @ git+https://github.com/abigailhaddad/congress-common@7a4bcb723fb9212bbce829b99fe123195902162f",
+    "topic-mail @ git+https://github.com/abigailhaddad/topic-mail@8d24c394a3452ce4b65a9f5e5da492d1d0c4ae3e",
+    "congress-common @ git+https://github.com/abigailhaddad/congress-common@633e6148a8215acdb604ae3313442a63ebedaf6c",
 ]
 
 [project.optional-dependencies]

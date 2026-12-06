@@ -176,3 +176,12 @@ def test_one_unreadable_item_goes_out_but_a_source_down_holds(env, monkeypatch, 
 
     monkeypatch.setattr(run, "build", build_failing("opening"))                         # an API failure still holds
     assert run.main(env["args"] + ["--mode", "send"]) == 3
+
+
+def test_client_is_built_through_topic_mail_anthropic_client(monkeypatch):
+    """The model client is topic_mail.anthropic_client (long retry schedule), not anthropic.Anthropic."""
+    import topic_mail
+    made = []
+    monkeypatch.setattr(topic_mail, "anthropic_client", lambda **kw: made.append(kw) or "client")
+    monkeypatch.setattr(llm, "_client", None)
+    assert llm.client() == "client" and llm.client() == "client" and made == [{}]

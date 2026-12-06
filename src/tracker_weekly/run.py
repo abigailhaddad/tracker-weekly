@@ -39,6 +39,7 @@ from pathlib import Path
 
 from congress_common import http as congress_http
 from congress_common import subject as subject_line
+import topic_mail
 from topic_mail import HELD_EXIT, HeldSend, LLMCheck, posts
 
 from . import amendments, coming, data, does, floor, llm, opening, renamed, render
@@ -355,7 +356,7 @@ def build(slug: str, start: dt.date, as_of: dt.datetime, cache: Path | None = No
 
 def spend_record(slug: str) -> dict:
     """The run's Claude spend for out/<week>_<issue>.json, also printed to the log (the evidence for the limit)."""
-    d = llm.LEDGER.as_dict()
+    d = {**llm.LEDGER.as_dict(), "retry_waited_s": round(topic_mail.retry_waited(), 1)}   # seconds waiting to retry model calls
     print(f"{slug}: Claude spend ${d['usd']:.4f} in {d['calls']} calls (limit ${d['cap_usd']:.2f})", file=sys.stderr)
     return d
 
