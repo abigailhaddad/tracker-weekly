@@ -10,6 +10,9 @@
 # Mode dry-run (default) writes the email to out/ and uploads it as a run artifact; nothing goes to Buttondown.
 # A quiet week (nothing happened) writes only out/<week>_<issue>.json and sends nothing in any mode.
 name: Weekly tracker topics
+# '[scheduled]' marks the run that counts as the scheduled one (the newsletter-cron Worker's dispatch, scheduled: true): the Worker's watchdog and topic-mail's missed-runs check count only marked runs, so a
+# manual test run doesn't hide a missed scheduled run.
+run-name: ${{ inputs.scheduled && format('{0} [scheduled]', github.workflow) || github.workflow }}
 
 # Wednesdays 7:00 am Eastern for the previous Monday–Sunday, the same time as the Congress emails
 # (abigailhaddad/congress-ai-weekly), with a 9:30 am Eastern retry (from 2026-12-02; it ran Tuesdays 21:00 and 23:30
