@@ -53,10 +53,6 @@ concurrency:
   group: ${{ github.workflow }}
   cancel-in-progress: false   # the 7:00 run, the 9:30 retry and a manual dispatch queue instead of overlapping
 
-concurrency:
-  group: ${{ github.workflow }}
-  cancel-in-progress: false   # the 7:00 run, the 9:30 retry and a manual dispatch queue instead of overlapping
-
 permissions:
   contents: write   # commits posts/ after a real send, for the Federal Data Stories site
 
