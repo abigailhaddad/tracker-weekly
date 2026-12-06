@@ -68,7 +68,7 @@ def test_edition_is_the_week_not_the_subject():
     # run.main sends edition str(start) and writes posts/<issue>/<week>.md: neither reads the subject
     src = (run.__file__ and open(run.__file__).read())
     assert 'edition = f"{start}-example" if a.example else str(start)' in src
-    assert 'posts.write_post(Path("."), e["meta"]["topic"], a.issue.replace("_", "-"), str(start), e["subject"]' in src
+    assert 'posts.write_post(Path("."), e["meta"]["topic"], a.issue.replace("_", "-"), str(start), sent_subject,' in src
 
 
 def test_a_title_without_a_name_is_never_used(monkeypatch, data):

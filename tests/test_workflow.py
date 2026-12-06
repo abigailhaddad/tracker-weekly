@@ -1,4 +1,5 @@
 """The weekly workflow: a held send still commits posts/, then fails the run."""
+import re
 from pathlib import Path
 
 import yaml
@@ -7,7 +8,7 @@ ROOT = Path(__file__).resolve().parents[1]
 WF = yaml.safe_load((ROOT / ".github" / "workflows" / "weekly.yml").read_text())
 
 
-SHA = "8d24c394a3452ce4b65a9f5e5da492d1d0c4ae3e"   # GitHub needs the full commit in uses:
+SHA = "15335284bae4b61bf3212f8d4fb349de39259eed"   # GitHub needs the full commit in uses:
 
 
 def test_held_send_lets_the_loop_finish_commits_posts_then_fails():
@@ -89,3 +90,13 @@ def test_a_scheduled_dispatch_acts_as_the_scheduled_run_and_retry():
     assert WF["jobs"]["notify"]["with"]["scheduled"] == "${{ inputs.scheduled == true }}"
     text = (ROOT / ".github" / "workflows" / "weekly.yml").read_text()
     assert "event_name" not in text and "github.event.schedule" not in text
+
+
+def test_concurrent_runs_queue_instead_of_overlapping():
+    assert WF["concurrency"] == {"group": "${{ github.workflow }}", "cancel-in-progress": False}
+
+
+def test_every_topic_mail_pin_is_the_same_commit():
+    text = (ROOT / ".github" / "workflows" / "weekly.yml").read_text() + (ROOT / "pyproject.toml").read_text()
+    pins = set(re.findall(r"topic-mail[^@\s]*@([0-9a-f]{40})", text))
+    assert pins == {SHA}, pins
