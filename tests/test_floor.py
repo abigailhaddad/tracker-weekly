@@ -164,4 +164,4 @@ def test_a_record_gap_holds_the_send(monkeypatch, tmp_path, capsys):
     assert "issue 176" in capsys.readouterr().err
     e["meta"]["quiet"] = True                                   # looks quiet, but the Record isn't all there
     assert run.main(args + ["--mode", "send"]) == 3 and sent == ["draft"]
-    assert run.main(args + ["--mode", "dry-run"]) == 0
+    assert run.main(args + ["--mode", "dry-run"]) == 3          # a quiet week that may be incomplete fails in every mode

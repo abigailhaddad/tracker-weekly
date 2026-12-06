@@ -49,6 +49,14 @@ on:
         type: boolean
         default: false
 
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false   # the 7:00 run, the 9:30 retry and a manual dispatch queue instead of overlapping
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false   # the 7:00 run, the 9:30 retry and a manual dispatch queue instead of overlapping
+
 permissions:
   contents: write   # commits posts/ after a real send, for the Federal Data Stories site
 
@@ -80,7 +88,7 @@ jobs:
         # error; 4 the Claude spending limit was reached, run.CAP_EXIT: nothing drafted or sent for that issue) stops
         # the loop and fails here, and the notify job opens an issue.
         id: build
-        uses: abigailhaddad/topic-mail/.github/actions/send-mode@8d24c394a3452ce4b65a9f5e5da492d1d0c4ae3e
+        uses: abigailhaddad/topic-mail/.github/actions/send-mode@15335284bae4b61bf3212f8d4fb349de39259eed
         env:
           ISSUES: ${{ inputs.issues || 'jones_act,pra,privacy' }}
           WEEK: ${{ inputs.week }}
@@ -139,7 +147,7 @@ jobs:
     # Scheduled runs, and manual draft/send runs; never example or dry-run test dispatches.
     needs: week
     if: always()
-    uses: abigailhaddad/topic-mail/.github/workflows/notify.yml@8d24c394a3452ce4b65a9f5e5da492d1d0c4ae3e
+    uses: abigailhaddad/topic-mail/.github/workflows/notify.yml@15335284bae4b61bf3212f8d4fb349de39259eed
     permissions:
       issues: write
     with:

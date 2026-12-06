@@ -412,14 +412,14 @@ def main(argv=None) -> int:
     e["meta"]["llm_check"] = {**llmcheck.summary(), "problems": llmcheck.problems, "notes": llmcheck.notes}
     stem.with_suffix(".json").write_text(json.dumps(e["meta"], indent=2))
     record_hold = e["meta"]["record"]["hold"]
+    week_end = dt.datetime.combine(start + dt.timedelta(days=7), dt.time(), sel.EASTERN)
     if e["meta"]["quiet"]:
         print(json.dumps({"issue": a.issue, "week": str(start), "quiet": True, "counts": e["meta"]["counts"]}))
-        # quiet only as far as can be told (a failed Record check, or no key, can make a week look quiet): nothing is
-        # sent, and the run fails
-        if a.mode == "send" and (record_hold or llmcheck.problems or llmcheck.item_failures):
-            print(f"HELD: {a.issue} looks quiet, but: " + "; ".join(record_hold + llmcheck.problems + llmcheck.item_failures), file=sys.stderr)
-            return HELD_EXIT
-        return 0
+        # quiet only as far as can be told: a stale or half-empty snapshot, a failed Record check, or no key can all
+        # make a week look quiet. Freshness runs first (the same check a send gets); any problem fails the run.
+        f = data.freshness(e["meta"]["commit"], e["meta"]["commit_date"], week_end=week_end)
+        print(json.dumps({"freshness": f}), file=sys.stderr)
+        return topic_mail.quiet_exit(f["problems"] + record_hold + llmcheck.problems + llmcheck.item_failures, a.issue)
     stem.with_suffix(".md").write_text(e["subject"] + "\n\n" + e["body"] + "\n")
     stem.with_suffix(".opening.json").write_text(json.dumps(e["opening"], indent=2, ensure_ascii=False))
     print(json.dumps({"issue": a.issue, "week": str(start), "quiet": False, "counts": e["meta"]["counts"],
@@ -427,7 +427,6 @@ def main(argv=None) -> int:
     held = []
     if a.mode == "send":
         # Check the data is current right before sending; if not, save a draft instead and say why.
-        week_end = dt.datetime.combine(start + dt.timedelta(days=7), dt.time(), sel.EASTERN)
         f = data.freshness(e["meta"]["commit"], e["meta"]["commit_date"], week_end=week_end)
         print(json.dumps({"freshness": f}), file=sys.stderr)
         problems = f["problems"] + record_hold
@@ -455,7 +454,9 @@ def main(argv=None) -> int:
             return HELD_EXIT
         print(json.dumps({"topic": e["meta"]["topic"], **{x: r.get(x) for x in ("action", "id", "status", "tag_id")}}))
         if a.mode == "send" and not a.example and posts.was_sent(r):
-            p = posts.write_post(Path("."), e["meta"]["topic"], a.issue.replace("_", "-"), str(start), e["subject"], e["body"])
+            sent_subject, sent_body, sent_at = posts.sent_copy(r, e["subject"], e["body"])   # on a rerun, what Buttondown sent
+            p = posts.write_post(Path("."), e["meta"]["topic"], a.issue.replace("_", "-"), str(start), sent_subject,
+                                 sent_body, sent_at=sent_at)
             print(json.dumps({"post": str(p)}))
     if held:
         # the draft is saved, but the run fails (the workflow opens an issue). 3, not 2: argparse exits 2 on a

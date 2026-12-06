@@ -69,7 +69,7 @@ def test_failed_call_in_a_quiet_looking_week_holds(env, monkeypatch):
     monkeypatch.setattr(run, "build", build_failing("Record check, 2 section(s)", quiet=True))
     assert run.main(env["args"] + ["--mode", "send"]) == 3
     assert env["drafts"] == [] and env["posts"] == []
-    assert run.main(env["args"] + ["--mode", "dry-run"]) == 0       # a dry run never fails
+    assert run.main(env["args"] + ["--mode", "dry-run"]) == 3       # quiet_exit holds in every mode
 
 
 def test_missing_key_holds_a_send(env, monkeypatch):

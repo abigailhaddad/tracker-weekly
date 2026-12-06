@@ -79,6 +79,7 @@ def test_quiet_week_has_no_email(monkeypatch, tmp_path):
     monkeypatch.setattr(run.data, "snapshot", lambda slug, as_of, cache=None: s)
     monkeypatch.setenv("ANTHROPIC_API_KEY", "test")   # no key would hold the send (test_llm_hold.py); no call is made
     sent = []
+    monkeypatch.setattr(run.data, "freshness", lambda c, d, **k: {"ok": True, "problems": []})
     monkeypatch.setitem(__import__("sys").modules, "topic_mail", type("M", (), {"send": lambda *a, **k: sent.append(a)}))
     e = run.build("jones_act", MON, dt.datetime(2026, 11, 23, 15, tzinfo=dt.timezone.utc))
     assert e["meta"]["quiet"] and e["body"] is None and e["subject"] is None
@@ -430,3 +431,36 @@ def test_emails_never_link_to_the_issue_trackers_site():
     for f in list(src.glob("*.py")) + list(src.glob("*.yaml")):
         text = f.read_text(encoding="utf-8")
         assert "vercel.app" not in text, f
+
+
+def test_quiet_week_on_a_stale_snapshot_fails_instead_of_exiting_0(monkeypatch, tmp_path, capsys):
+    """A stalled tracker publish makes the week look quiet. Freshness runs before the quiet exit, so it fails (2026-12-05)."""
+    s = snap([bill("119-hr-2")], {"119-hr-2": [act("2026-10-01")]})
+    monkeypatch.setattr(run.data, "snapshot", lambda slug, as_of, cache=None: s)
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test")
+    called = []
+    def stale(c, d, **k):
+        called.append(k["week_end"])
+        return {"ok": False, "problems": ["the newest tracker data (2026-11-20T20:00:00Z) was collected before the week ended"]}
+    monkeypatch.setattr(run.data, "freshness", stale)
+    args = ["--issue", "jones_act", "--week", "2026-11-16", "--as-of", "2026-11-23T15:00:00Z", "--out", str(tmp_path)]
+    assert run.main(args + ["--mode", "send"]) == 3 and len(called) == 1
+    err = capsys.readouterr().err
+    assert "HELD" in err and "collected before the week ended" in err
+    assert run.main(args + ["--mode", "dry-run"]) == 3         # every mode
+    monkeypatch.setattr(run.data, "freshness", lambda c, d, **k: {"ok": True, "problems": []})
+    assert run.main(args + ["--mode", "send"]) == 0            # fresh and quiet: a real quiet week
+
+
+def test_a_rerun_after_a_sent_edition_saves_what_buttondown_sent(held_env, monkeypatch, tmp_path):
+    sent, args = held_env
+    monkeypatch.setattr(run.data, "freshness", lambda c, d, **k: {"ok": True, "problems": []})
+    monkeypatch.setattr(run.posts, "write_post", WRITE_POST)
+    already = {"action": "skipped: already sent", "status": "sent", "subject": "Sent subject", "body": "Sent body.",
+               "publish_date": "2026-11-25T12:00:05Z"}
+    monkeypatch.setitem(__import__("sys").modules, "topic_mail", type("M", (), {
+        "send": staticmethod(lambda *a, mode, **k: already)}))
+    monkeypatch.chdir(tmp_path)
+    assert run.main(args + ["--mode", "send"]) == 0
+    text = (tmp_path / "posts" / "jones-act" / "2026-11-16.md").read_text(encoding="utf-8")
+    assert "Sent body." in text and "Sent subject" in text and "Body." not in text.replace("Sent body.", "")
