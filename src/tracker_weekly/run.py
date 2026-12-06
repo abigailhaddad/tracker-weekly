@@ -13,9 +13,15 @@ send sends. A send held back because the tracker data is stale, or the week's Co
 complete on GovInfo or could not be checked (floor.py), still saves the draft, then exits 3 so the scheduled run
 fails and says why.
 
-The opening paragraph is written by Claude (opening.py) and needs ANTHROPIC_API_KEY. Without the key,
-or with --no-llm, or if the paragraph fails any check, the email is built without it and the run log
-says why. The facts given to Claude and the result are saved next to the email as <stem>.opening.json.
+The opening paragraph is written by Claude (opening.py) and needs ANTHROPIC_API_KEY. If the paragraph fails any
+check, the email is built without it and the run log says why; that is the checks working, and the email still
+sends. The facts given to Claude and the result are saved next to the email as <stem>.opening.json.
+
+Model calls (topic_mail.LLMCheck, one per run): a missing ANTHROPIC_API_KEY, or any Claude call that still fails
+after its retries (the Record check, the opening, the 'what it does' sentences, the subject line), holds a send: the
+draft is saved (built without what failed) and the run exits HELD_EXIT (3). So does amendment text in the week's
+Record that could not be read. A week that looks quiet is held the same way in a send (nothing drafted), since a
+failed Record check can make a week look quiet. --no-llm (a test run) builds without any call and doesn't need the key.
 """
 from __future__ import annotations
 
@@ -29,7 +35,7 @@ from pathlib import Path
 
 from congress_common import http as congress_http
 from congress_common import subject as subject_line
-from topic_mail import posts
+from topic_mail import HELD_EXIT, HeldSend, LLMCheck, posts
 
 from . import amendments, coming, data, does, floor, llm, opening, renamed, render
 
@@ -148,7 +154,8 @@ def new_bill_subject(slug: str, top: str | None, facts: dict | None) -> tuple[st
     return None, turned_down
 
 
-def make_subject(name: str, slug: str, top: str | None, facts: dict | None, use_model: bool) -> tuple[str, dict]:
+def make_subject(name: str, slug: str, top: str | None, facts: dict | None, use_model: bool,
+                 llmcheck=None) -> tuple[str, dict]:
     """(the subject, how it was written). An opening that leads with a bill introduced this week: fixed words
     (new_bill_subject), no model call. Otherwise, or when none of those passes: congress_common.subject.write (one cheap
     call, checked; its fallback is the opening's own words)."""
@@ -158,7 +165,7 @@ def make_subject(name: str, slug: str, top: str | None, facts: dict | None, use_
         rec = {"top": subject_line.norm(top), "how": "new bill in the opening: fixed wording, no model call",
                "options": [written], "turned_down": turned_down, "usd": 0.0, "written": written}
         return subject_line.compose(name, written), rec
-    subject, rec = subject_line.write(name, top, use_model=use_model, ask_fn=ask_subject)
+    subject, rec = subject_line.write(name, top, use_model=use_model, ask_fn=ask_subject, llm=llmcheck)
     if nb is not None:
         rec["new_bill_turned_down"] = nb[1]
     return subject, rec
@@ -168,15 +175,17 @@ def llm_available() -> bool:
     return bool(os.environ.get("ANTHROPIC_API_KEY", "").strip())
 
 
-def make_opening(slug: str, name: str, start: dt.date, wk: dict, core: dict, use_llm: bool | None) -> dict:
+def make_opening(slug: str, name: str, start: dt.date, wk: dict, core: dict, use_llm: bool | None,
+                 llmcheck=None) -> dict:
     """The opening paragraph and why it was or wasn't kept. use_llm None means: if the key is set."""
     if use_llm is None:
         use_llm = llm_available()
         if not use_llm:
-            print(f"{slug}: ANTHROPIC_API_KEY is not set; building the email without the opening paragraph", file=sys.stderr)
+            print(f"{slug}: ANTHROPIC_API_KEY is not set; building the email without the opening paragraph (a send is "
+                  f"held)", file=sys.stderr)
     if not use_llm:
         return {"status": "skipped", "text": None, "problems": [], "facts": opening.facts(name, start, wk, core)}
-    o = opening.write(name, start, wk, core)
+    o = opening.write(name, start, wk, core, llmcheck=llmcheck)
     if o["status"] == "kept":
         print(f"{slug}: opening paragraph kept", file=sys.stderr)
     else:
@@ -184,7 +193,7 @@ def make_opening(slug: str, name: str, start: dt.date, wk: dict, core: dict, use
     return o
 
 
-def make_does(slug: str, name: str, wk: dict, use_llm: bool | None) -> dict | None:
+def make_does(slug: str, name: str, wk: dict, use_llm: bool | None, llmcheck=None) -> dict | None:
     """One checked plain sentence per bill (does.py), or None when the model is off."""
     if use_llm is None:
         use_llm = llm_available()
@@ -193,7 +202,7 @@ def make_does(slug: str, name: str, wk: dict, use_llm: bool | None) -> dict | No
     bills = [x["bill"] for x in wk["new_bills"] + wk["actions"] + wk["late_actions"]
              if not x["bill"].get("renamed")]            # renamed since its stored text (renamed.py): no sentence
     bills += [amendments.as_bill(e) for e in wk.get("amendments", [])]
-    r = does.write(name, bills)
+    r = does.write(name, bills, llmcheck=llmcheck)
     for k, p in r["problems"].items():
         print(f"{slug}: no 'what it does' sentence for {k}: {'; '.join(p)}", file=sys.stderr)
     return r
@@ -208,7 +217,8 @@ def late_record(wk: dict) -> dict:
                         for x in wk["late_arriving"]["actions"]]}
 
 
-def read_record(slug: str, name: str, core: dict, start: dt.date, as_of: dt.datetime, use_llm: bool) -> dict:
+def read_record(slug: str, name: str, core: dict, start: dt.date, as_of: dt.datetime, use_llm: bool,
+                llmcheck=None) -> dict:
     """The week's Record from GovInfo (floor.py): sections to list, amendment text to classify, and what holds a send."""
     rec = floor.collect(core, start, as_of)
     floor.log(slug, rec)
@@ -219,7 +229,7 @@ def read_record(slug: str, name: str, core: dict, start: dt.date, as_of: dt.date
                       "quote_found": None}
     problems = []
     if use_llm:
-        problems = floor.check(slug, name, core, other)["problems"]
+        problems = floor.check(slug, name, core, other, llmcheck=llmcheck)["problems"]
     else:
         floor.unchecked(other, "no model: ANTHROPIC_API_KEY is not set, or --no-llm")
     for p in problems:
@@ -238,9 +248,10 @@ def read_record(slug: str, name: str, core: dict, start: dt.date, as_of: dt.date
 
 
 def build(slug: str, start: dt.date, as_of: dt.datetime, cache: Path | None = None,
-          use_llm: bool | None = None, cap: float | None = None) -> dict:
+          use_llm: bool | None = None, cap: float | None = None, llmcheck=None) -> dict:
     """The week's email for one issue. Raises llm.CapReached when the run's Claude spending limit is reached (main
-    then stops before anything is drafted or sent)."""
+    then stops before anything is drafted or sent). llmcheck: the run's topic_mail.LLMCheck; every model call made
+    here records into it, and so does amendment text that could not be read."""
     topic, name = ISSUES[slug]
     llm.LEDGER = llm.Ledger(llm.CAP_USD if cap is None else cap)   # this run's spending, from zero
     snap = data.snapshot(slug, as_of, cache)
@@ -253,8 +264,8 @@ def build(slug: str, start: dt.date, as_of: dt.datetime, cache: Path | None = No
         use_llm = llm_available()
         if not use_llm:
             print(f"{slug}: ANTHROPIC_API_KEY is not set; building the email without the opening paragraph, the "
-                  f"'what it does' sentences and the Record check", file=sys.stderr)
-    rec = read_record(slug, name, snap["core"], start, as_of, use_llm)
+                  f"'what it does' sentences and the Record check; a send is held", file=sys.stderr)
+    rec = read_record(slug, name, snap["core"], start, as_of, use_llm, llmcheck)
     wk = sel.week(snap, prev, start, floor=rec["floor"], amendment_candidates=rec["amendment_candidates"])
     am = amendments.classify(wk["amendment_candidates"], coming.patterns(snap["core"]), read=lambda s: s["text"]) \
         if wk["amendment_candidates"] else {"qualifying": [], "generic": [], "unreadable": []}
@@ -262,6 +273,8 @@ def build(slug: str, start: dt.date, as_of: dt.datetime, cache: Path | None = No
     wk["quiet"] = wk["quiet"] and not wk["amendments"]
     for u in am["unreadable"]:
         print(f"{slug}: amendment text could not be read, not shown: {u}", file=sys.stderr)
+        if llmcheck is not None:   # an item in the week dropping out of the email: holds a send
+            llmcheck.failed(f"amendment text {u.get('granule_id')}", u.get("error"))
     meta = {"issue": slug, "topic": topic, "week_start": start.isoformat(),
             "week_end": (start + dt.timedelta(days=6)).isoformat(), "as_of": as_of.isoformat(),
             "commit": snap["commit"], "commit_date": snap["commit_date"], "generated_at": snap["generated_at"],
@@ -290,9 +303,9 @@ def build(slug: str, start: dt.date, as_of: dt.datetime, cache: Path | None = No
         print(f"{slug}: {h}", file=sys.stderr)
     if use_llm is not False and llm_available():
         opening.add_passages(wk, snap["core"], does.bill_text)   # each bill's passage cut to the statute's clauses
-    op = make_opening(slug, name, start, wk, snap["core"], use_llm)
+    op = make_opening(slug, name, start, wk, snap["core"], use_llm, llmcheck)
     meta["opening"] = {k: op.get(k) for k in ("status", "problems")}
-    dz = make_does(slug, name, wk, use_llm)
+    dz = make_does(slug, name, wk, use_llm, llmcheck)
     meta["what_it_does"] = dz
     cu = coming.collect(snap["core"])
     pats = coming.patterns(snap["core"])
@@ -304,7 +317,7 @@ def build(slug: str, start: dt.date, as_of: dt.datetime, cache: Path | None = No
         raise llm.CapReached(f"Claude spend ${llm.LEDGER.usd:.3f} leaves less than ${SUBJECT_RESERVE_USD:.2f} of the "
                              f"run's limit ${llm.LEDGER.cap:.2f} for the subject line")
     subject, meta["subject"] = make_subject(name, slug, opening_text, op.get("facts") if opening_text else None,
-                                            use_model=subject_model)
+                                            use_model=subject_model, llmcheck=llmcheck)
     if meta["subject"].get("usd"):
         llm.LEDGER.add(meta["subject"]["usd"], "subject line")   # congress_common's price (subject.yaml)
     meta["spend"] = spend_record(slug)
@@ -364,8 +377,10 @@ def main(argv=None) -> int:
     if a.skip_if_sent and posts.has_post(Path("."), a.issue.replace("_", "-"), str(start)):
         print(json.dumps({"issue": a.issue, "week": str(start), "skipped": "already sent (posts/ has it)"}))
         return 0
+    # one per run: a missing ANTHROPIC_API_KEY or a failed call holds a send. --no-llm (a test run) needs no key.
+    llmcheck = LLMCheck(required=not a.no_llm)
     try:
-        e = build(a.issue, start, as_of, a.cache, use_llm=False if a.no_llm else None, cap=a.cap)
+        e = build(a.issue, start, as_of, a.cache, use_llm=False if a.no_llm else None, cap=a.cap, llmcheck=llmcheck)
     except llm.CapReached as exc:
         # nothing written, drafted, sent or posted; the run fails and the notify job opens an issue
         print(f"::error::SPEND CAP REACHED, nothing sent: {a.issue}: {exc}. The limit is set well above real spend "
@@ -374,13 +389,16 @@ def main(argv=None) -> int:
         return CAP_EXIT
     a.out.mkdir(parents=True, exist_ok=True)
     stem = a.out / f"{start}_{a.issue}"
+    e["meta"]["llm_check"] = {**llmcheck.summary(), "problems": llmcheck.problems}
     stem.with_suffix(".json").write_text(json.dumps(e["meta"], indent=2))
     record_hold = e["meta"]["record"]["hold"]
     if e["meta"]["quiet"]:
         print(json.dumps({"issue": a.issue, "week": str(start), "quiet": True, "counts": e["meta"]["counts"]}))
-        if a.mode == "send" and record_hold:   # quiet only as far as can be told: nothing is sent, and the run fails
-            print(f"HELD: {a.issue} looks quiet, but: " + "; ".join(record_hold), file=sys.stderr)
-            return 3
+        # quiet only as far as can be told (a failed Record check, or no key, can make a week look quiet): nothing is
+        # sent, and the run fails
+        if a.mode == "send" and (record_hold or llmcheck.problems):
+            print(f"HELD: {a.issue} looks quiet, but: " + "; ".join(record_hold + llmcheck.problems), file=sys.stderr)
+            return HELD_EXIT
         return 0
     stem.with_suffix(".md").write_text(e["subject"] + "\n\n" + e["body"] + "\n")
     stem.with_suffix(".opening.json").write_text(json.dumps(e["opening"], indent=2, ensure_ascii=False))
@@ -408,8 +426,13 @@ def main(argv=None) -> int:
         from topic_mail import send
         subject = (TEXT["example_prefix"] if a.example else "") + e["subject"]
         edition = f"{start}-example" if a.example else str(start)
-        r = send(e["meta"]["topic"], subject[:250], e["body"], edition=edition, mode=a.mode,
-                 preview_to=a.preview_to or None)
+        try:
+            r = send(e["meta"]["topic"], subject[:250], e["body"], edition=edition, mode=a.mode,
+                     preview_to=a.preview_to or None, llm=llmcheck)
+        except HeldSend as exc:
+            # mode send and a Claude call failed (or no key): topic-mail saved the draft instead of sending
+            print(f"HELD: {a.issue} was saved as a draft, not sent: {exc}", file=sys.stderr)
+            return HELD_EXIT
         print(json.dumps({"topic": e["meta"]["topic"], **{x: r.get(x) for x in ("action", "id", "status", "tag_id")}}))
         if a.mode == "send" and not a.example and posts.was_sent(r):
             p = posts.write_post(Path("."), e["meta"]["topic"], a.issue.replace("_", "-"), str(start), e["subject"], e["body"])
@@ -417,8 +440,8 @@ def main(argv=None) -> int:
     if held:
         # the draft is saved, but the run fails (the workflow opens an issue). 3, not 2: argparse exits 2 on a
         # usage error, and the workflow treats 3 as "held"
-        print(f"HELD: {a.issue} was saved as a draft, not sent: " + "; ".join(held), file=sys.stderr)
-        return 3
+        print(f"HELD: {a.issue} was saved as a draft, not sent: " + "; ".join(held + llmcheck.problems), file=sys.stderr)
+        return HELD_EXIT
     return 0
 
 

@@ -89,7 +89,7 @@ def test_s_1383_held_at_its_senate_text_is_renamed_and_not_described(titles):
     bills_sent = []
     import tracker_weekly.run as runmod
     orig = runmod.does.write
-    runmod.does.write = lambda name, bills: bills_sent.extend(bills) or {"lines": {}, "problems": {}}
+    runmod.does.write = lambda name, bills, llmcheck=None: bills_sent.extend(bills) or {"lines": {}, "problems": {}}
     try:
         run.make_does("pra", "Paperwork Reduction Act", wk, use_llm=True)
     finally:

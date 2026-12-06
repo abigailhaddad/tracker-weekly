@@ -7,7 +7,7 @@ ROOT = Path(__file__).resolve().parents[1]
 WF = yaml.safe_load((ROOT / ".github" / "workflows" / "weekly.yml").read_text())
 
 
-SHA = "368f74fb37ae2ca07fbb350b0a20e444f02659fb"   # GitHub needs the full commit in uses:
+SHA = "2ad6892030868f5195101b9b3d39ff373fc0c4ab"   # GitHub needs the full commit in uses:
 
 
 def test_held_send_lets_the_loop_finish_commits_posts_then_fails():
@@ -25,7 +25,8 @@ def test_held_send_lets_the_loop_finish_commits_posts_then_fails():
     fail = names.index("Fail the run if a send was held")
     assert fail == len(steps) - 1 and names.index("Save sent editions for the site") < fail
     assert steps[fail]["if"] == "steps.build.outputs.held == 'true'" and "exit 1" in steps[fail]["run"]
-    assert "return 3" in (ROOT / "src" / "tracker_weekly" / "run.py").read_text()
+    import topic_mail
+    assert topic_mail.HELD_EXIT == 3 and "return HELD_EXIT" in (ROOT / "src" / "tracker_weekly" / "run.py").read_text()
 
 
 def test_notify_opens_an_issue_when_a_real_run_fails():

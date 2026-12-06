@@ -77,6 +77,7 @@ def test_cli_rejects_a_week_that_has_not_ended(tmp_path):
 def test_quiet_week_has_no_email(monkeypatch, tmp_path):
     s = snap([bill("119-hr-2")], {"119-hr-2": [act("2026-10-01")]})
     monkeypatch.setattr(run.data, "snapshot", lambda slug, as_of, cache=None: s)
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test")   # no key would hold the send (test_llm_hold.py); no call is made
     sent = []
     monkeypatch.setitem(__import__("sys").modules, "topic_mail", type("M", (), {"send": lambda *a, **k: sent.append(a)}))
     e = run.build("jones_act", MON, dt.datetime(2026, 11, 23, 15, tzinfo=dt.timezone.utc))
