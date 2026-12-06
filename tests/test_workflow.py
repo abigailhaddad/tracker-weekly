@@ -7,7 +7,7 @@ ROOT = Path(__file__).resolve().parents[1]
 WF = yaml.safe_load((ROOT / ".github" / "workflows" / "weekly.yml").read_text())
 
 
-SHA = "afb669023da7264360579969c7f1ed7086425790"   # GitHub needs the full commit in uses:
+SHA = "d4556fd10caed3981a26777a7c57f3b7b53f206c"   # GitHub needs the full commit in uses:
 
 
 def test_held_send_lets_the_loop_finish_commits_posts_then_fails():

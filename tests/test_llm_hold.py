@@ -1,6 +1,7 @@
-"""Any Claude call that still fails after its retries holds the send (owner's rule, 2026-12-06; topic_mail.LLMCheck),
-and so does a missing ANTHROPIC_API_KEY. Before, the email went out without the opening or a bill's sentence. A
-paragraph or sentence the checks turn down is not a failure. No network: Claude and Buttondown are faked."""
+"""Any Claude call that still fails after its retries holds the send (owner's rule, 2026-12-05; topic_mail.LLMCheck),
+and so does a missing ANTHROPIC_API_KEY, a Record source that can't be read, and more than half the items failing one
+by one. One item that breaks (an amendment text, a bill's titles, a section or bill the model gave no answer for) does
+not hold. A paragraph or sentence the checks turn down is not a failure. No network: Claude and Buttondown are faked."""
 import datetime as dt
 import json
 
@@ -111,7 +112,9 @@ def test_does_records_failed_calls_and_skipped_bills_not_rejected_sentences(monk
     c = topic_mail.LLMCheck(env=None)
     monkeypatch.setattr(llm, "_parse", lambda model_cls, *a, **k: model_cls(bills=[]))
     does.write("Jones Act", [JONES], llmcheck=c)
-    assert c.failures == ["what it does 119-hr-10971: no sentence returned, after asking again"]
+    assert c.failures == [] and c.item_failures == ["what it does 119-hr-10971: no sentence returned, after asking again"]
+    c.items(4)                                 # run.build counts the week's bills; one of four is under the share
+    assert c.problems == [] and c.notes
 
     c = topic_mail.LLMCheck(env=None)
     monkeypatch.setattr(llm, "_parse", lambda model_cls, *a, **k: model_cls(
@@ -129,7 +132,9 @@ def test_record_check_records_a_failed_call_and_a_skipped_section(monkeypatch):
     c = topic_mail.LLMCheck(env=None)
     floor.check("pra", "Paperwork Reduction Act", PRA_CORE, [sec("CREC-1")], ask=lambda s, u: floor.Verdicts(sections=[]),
                 llmcheck=c)
-    assert c.failures == ["Record check CREC-1: no verdict returned"]
+    assert c.failures == [] and c.item_failures == ["Record check CREC-1: no verdict returned"]
+    c.items(3)
+    assert c.problems == [] and c.notes
 
 
 def test_subject_call_failure_is_recorded(monkeypatch):
@@ -138,3 +143,36 @@ def test_subject_call_failure_is_recorded(monkeypatch):
     subject, rec = run.make_subject("Jones Act", "jones_act", "The Senate Commerce Committee approved S. 69.", None,
                                     use_model=True, llmcheck=c)
     assert subject.startswith("Jones Act") and c.failures == ["subject: RuntimeError: 529 overloaded"]
+
+
+def test_one_unreadable_item_goes_out_but_a_source_down_holds(env, monkeypatch, capsys):
+    def build_with(fn):
+        def build(*a, llmcheck=None, **k):
+            fn(llmcheck)
+            return fake_e()
+        return build
+
+    def one_item(c):
+        c.items(10)
+        c.item_failed("amendment text CREC-1", "HTTP 404")
+        c.refused("Record check CREC-2", "no verdict returned")
+    monkeypatch.setattr(run, "build", build_with(one_item))
+    real_send = topic_mail.send
+    monkeypatch.setattr(topic_mail, "send", lambda *a, **k: ({"action": "sent", "id": "e1", "status": "sent"}
+                                                             if not k["llm"].problems else real_send(*a, **k)))
+    assert run.main(env["args"] + ["--mode", "send"]) == 0 and env["drafts"] == []     # sent, nothing held
+    meta = json.loads((env["tmp"] / "2026-11-16_jones_act.json").read_text())
+    assert len(meta["llm_check"]["item_failures"]) == 2 and len(meta["llm_check"]["notes"]) == 2
+
+    def most_items(c):
+        c.items(3)
+        c.item_failed("amendment text CREC-1", "HTTP 404")
+        c.item_failed("amendment text CREC-2", "HTTP 404")
+    monkeypatch.setattr(run, "build", build_with(most_items))
+    assert run.main(env["args"] + ["--mode", "send"]) == 3
+
+    monkeypatch.setattr(run, "build", build_with(lambda c: c.source_down("Congressional Record", "Record listing: HTTP 503")))
+    assert run.main(env["args"] + ["--mode", "send"]) == 3
+
+    monkeypatch.setattr(run, "build", build_failing("opening"))                         # an API failure still holds
+    assert run.main(env["args"] + ["--mode", "send"]) == 3

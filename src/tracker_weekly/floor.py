@@ -193,7 +193,8 @@ def check_input(s: dict, core: dict) -> dict:
 def check(slug: str, name: str, core: dict, sections: list[dict], ask=None, llmcheck=None) -> dict:
     """Sets s["check"] = {"status": kept|dropped|unchecked, "reason", "quote", "quote_found"} on each section.
     Returns {"problems": [...]}. Only the spending limit (llm.CapReached) raises. llmcheck: the run's
-    topic_mail.LLMCheck; a call that fails, and a section the answer skips, are recorded there (they hold a send)."""
+    topic_mail.LLMCheck (rule of 2026-12-05); a call that fails is llm.failed (holds a send); a section the answer
+    skips is llm.refused (not listed; counts toward the item share, which the caller counts with llm.items)."""
     import json
     if not sections:
         return {"problems": []}
@@ -222,7 +223,7 @@ def check(slug: str, name: str, core: dict, sections: list[dict], ask=None, llmc
             if not problems:
                 problems.append(f"no verdict for {s['granule_id']}")
             if answered and llmcheck is not None:
-                llmcheck.failed(f"Record check {s['granule_id']}", "no verdict returned")
+                llmcheck.refused(f"Record check {s['granule_id']}", "no verdict returned")
             continue
         found = llm.quote_in(v.quote, " ".join(s["passages"]), min_len=12)
         if not found:

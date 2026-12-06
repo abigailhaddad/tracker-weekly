@@ -154,8 +154,9 @@ def _ask(statute: str, srcs: list[dict], redo: dict[str, tuple[str, list[str]]] 
 def write(statute: str, bills: list[dict], fetch=bill_text, llmcheck=None) -> dict:
     """{"lines": {bill key: sentence}, "problems": {bill key: [...]}}. Bills without text get NO_TEXT; bills
     whose sentence fails twice are left out of "lines". Only the spending limit (llm.CapReached) raises.
-    llmcheck: the run's topic_mail.LLMCheck. Recorded there (holds a send): a call that fails, and a bill with no
-    sentence returned on either try. A sentence the checks turn down twice is not a failure."""
+    llmcheck: the run's topic_mail.LLMCheck (rule of 2026-12-05). A call that fails (llm.failed) holds a send. A bill
+    with no sentence returned on either try is llm.refused: it counts toward the item share (the caller, run.build,
+    counts the items) and goes out without a sentence. A sentence the checks turn down twice is not a failure."""
     lines, probs = {}, {}
     srcs = {}
     for b in bills:
@@ -203,5 +204,5 @@ def write(statute: str, bills: list[dict], fetch=bill_text, llmcheck=None) -> di
     if llmcheck is not None and not raised:
         for k in todo:
             if probs.get(k) == ["no sentence returned"]:     # asked twice, answered neither time
-                llmcheck.failed(f"what it does {k}", "no sentence returned, after asking again")
+                llmcheck.refused(f"what it does {k}", "no sentence returned, after asking again")
     return {"lines": lines, "problems": probs}

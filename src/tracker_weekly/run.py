@@ -17,11 +17,15 @@ The opening paragraph is written by Claude (opening.py) and needs ANTHROPIC_API_
 check, the email is built without it and the run log says why; that is the checks working, and the email still
 sends. The facts given to Claude and the result are saved next to the email as <stem>.opening.json.
 
-Model calls (topic_mail.LLMCheck, one per run): a missing ANTHROPIC_API_KEY, or any Claude call that still fails
-after its retries (the Record check, the opening, the 'what it does' sentences, the subject line), holds a send: the
-draft is saved (built without what failed) and the run exits HELD_EXIT (3). So does amendment text in the week's
-Record that could not be read. A week that looks quiet is held the same way in a send (nothing drafted), since a
-failed Record check can make a week look quiet. --no-llm (a test run) builds without any call and doesn't need the key.
+What holds a send (topic_mail.LLMCheck, one per run; the owner's rule of 2026-12-05): a missing ANTHROPIC_API_KEY, any
+Claude call that still fails after its retries (the Record check, the opening, the 'what it does' sentences, the
+subject line), a Record listing or day that can't be read or isn't on GovInfo yet (llm.source_down), or more than half
+of the run's items failing one by one. The draft is saved (built without what failed) and the run exits HELD_EXIT (3).
+One bill whose titles can't be read, one amendment text, one Record section or bill the model gave no answer for, does
+not hold: it is left out as before and logged (llm_check.item_failures). The items counted are the week's Record
+sections plus the bills listed with actions. A week that looks quiet is held the same way in a send (nothing drafted),
+since a failed Record check can make a week look quiet. --no-llm (a test run) builds without any call and doesn't need
+the key.
 """
 from __future__ import annotations
 
@@ -235,10 +239,21 @@ def read_record(slug: str, name: str, core: dict, start: dt.date, as_of: dt.date
     for p in problems:
         print(f"{slug}: {p}", file=sys.stderr)
     kept = [s for s in other if s["check"]["status"] == "kept"]
+    # a Record issue not on GovInfo, or a listing or day that can't be read: the source is partial, so the send holds
     hold = [f"Record issue {n} is not on GovInfo yet (it may be a day of this week)" for n in rec["gaps"]]
     hold += rec["errors"]
-    if n := sum(1 for s in other if s["check"]["status"] == "unchecked"):
-        hold.append(f"{n} Record section(s) matching the issue could not be checked, so are not listed")
+    if llmcheck is not None:
+        for h in hold:
+            llmcheck.source_down("Congressional Record", h)
+        llmcheck.items(len(other) + len(amend))     # the Record sections the run tried to read
+    # a section the model gave no verdict for was llm.refused above (not listed, counted toward the item share); one
+    # whose check call failed was llm.failed, which holds. Neither is in `hold`.
+    unchecked = sum(1 for s in other if s["check"]["status"] == "unchecked")
+    if unchecked and not use_llm:     # no model at all (no key, or --no-llm): nothing was checked, so a send holds
+        hold.append(f"{unchecked} Record section(s) matching the issue could not be checked, so are not listed")
+    if unchecked:
+        print(f"{slug}: {unchecked} Record section(s) matching the issue could not be checked, so are not listed",
+              file=sys.stderr)
     print(f"{slug}: Record: {len(other)} sections checked, {len(kept)} kept; {len(amend)} amendment text", file=sys.stderr)
     return {"floor": kept, "amendment_candidates": amend, "hold": hold,
             "meta": {"source": "GovInfo, Congressional Record (CREC), read by floor.py", "days": rec["days"],
@@ -273,8 +288,8 @@ def build(slug: str, start: dt.date, as_of: dt.datetime, cache: Path | None = No
     wk["quiet"] = wk["quiet"] and not wk["amendments"]
     for u in am["unreadable"]:
         print(f"{slug}: amendment text could not be read, not shown: {u}", file=sys.stderr)
-        if llmcheck is not None:   # an item in the week dropping out of the email: holds a send
-            llmcheck.failed(f"amendment text {u.get('granule_id')}", u.get("error"))
+        if llmcheck is not None:   # one amendment dropping out of the email: held only past half the items
+            llmcheck.item_failed(f"amendment text {u.get('granule_id')}", u.get("error"))
     meta = {"issue": slug, "topic": topic, "week_start": start.isoformat(),
             "week_end": (start + dt.timedelta(days=6)).isoformat(), "as_of": as_of.isoformat(),
             "commit": snap["commit"], "commit_date": snap["commit_date"], "generated_at": snap["generated_at"],
@@ -301,6 +316,10 @@ def build(slug: str, start: dt.date, as_of: dt.datetime, cache: Path | None = No
               f"not described", file=sys.stderr)
     for h in meta["renamed"]["hold"]:
         print(f"{slug}: {h}", file=sys.stderr)
+        if llmcheck is not None:   # one bill whose titles couldn't be read: held only past half the items
+            llmcheck.item_failed("bill titles", h)
+    if llmcheck is not None:       # the bills listed with actions (those checked, and those that couldn't be)
+        llmcheck.items(meta["renamed"]["checked"] + len(meta["renamed"]["hold"]))
     if use_llm is not False and llm_available():
         opening.add_passages(wk, snap["core"], does.bill_text)   # each bill's passage cut to the statute's clauses
     op = make_opening(slug, name, start, wk, snap["core"], use_llm, llmcheck)
@@ -389,15 +408,15 @@ def main(argv=None) -> int:
         return CAP_EXIT
     a.out.mkdir(parents=True, exist_ok=True)
     stem = a.out / f"{start}_{a.issue}"
-    e["meta"]["llm_check"] = {**llmcheck.summary(), "problems": llmcheck.problems}
+    e["meta"]["llm_check"] = {**llmcheck.summary(), "problems": llmcheck.problems, "notes": llmcheck.notes}
     stem.with_suffix(".json").write_text(json.dumps(e["meta"], indent=2))
     record_hold = e["meta"]["record"]["hold"]
     if e["meta"]["quiet"]:
         print(json.dumps({"issue": a.issue, "week": str(start), "quiet": True, "counts": e["meta"]["counts"]}))
         # quiet only as far as can be told (a failed Record check, or no key, can make a week look quiet): nothing is
         # sent, and the run fails
-        if a.mode == "send" and (record_hold or llmcheck.problems):
-            print(f"HELD: {a.issue} looks quiet, but: " + "; ".join(record_hold + llmcheck.problems), file=sys.stderr)
+        if a.mode == "send" and (record_hold or llmcheck.problems or llmcheck.item_failures):
+            print(f"HELD: {a.issue} looks quiet, but: " + "; ".join(record_hold + llmcheck.problems + llmcheck.item_failures), file=sys.stderr)
             return HELD_EXIT
         return 0
     stem.with_suffix(".md").write_text(e["subject"] + "\n\n" + e["body"] + "\n")
@@ -410,7 +429,7 @@ def main(argv=None) -> int:
         week_end = dt.datetime.combine(start + dt.timedelta(days=7), dt.time(), sel.EASTERN)
         f = data.freshness(e["meta"]["commit"], e["meta"]["commit_date"], week_end=week_end)
         print(json.dumps({"freshness": f}), file=sys.stderr)
-        problems = f["problems"] + record_hold + e["meta"].get("renamed", {}).get("hold", [])
+        problems = f["problems"] + record_hold
         if problems:
             print("NOT SENDING, saving a draft instead: " + "; ".join(problems), file=sys.stderr)
             a.mode = "draft"
