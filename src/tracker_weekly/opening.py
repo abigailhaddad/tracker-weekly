@@ -571,9 +571,10 @@ def label_members(t: str, known: dict[str, str]) -> str:
     return t
 
 
-def write(name: str, start: dt.date, wk: dict, core: dict) -> dict:
+def write(name: str, start: dt.date, wk: dict, core: dict, llmcheck=None) -> dict:
     """{"status": kept|dropped|error, "text", "problems", "facts"}. A failure means no opening; only the spending
-    limit (llm.CapReached) raises."""
+    limit (llm.CapReached) raises. llmcheck: the run's topic_mail.LLMCheck; a call that fails (the paragraph or its
+    rewrite) is recorded there and holds a send. A paragraph the checks turn down is not a failure."""
     f = facts(name, start, wk, core)
     if not has_week_items(wk, start):
         return {"status": "skipped", "text": None, "problems": ["nothing dated in the week: no lead"], "facts": f}
@@ -581,8 +582,12 @@ def write(name: str, start: dt.date, wk: dict, core: dict) -> dict:
         o = _call(name, facts_text(f))
     except llm.CapReached:   # the spending limit stops the run (run.main); never an email without its opening
         raise
-    except Exception as exc:  # noqa: BLE001 - any failure means the email goes without an opening
+    except Exception as exc:  # noqa: BLE001 - no opening in the draft; llmcheck holds a send
+        if llmcheck is not None:
+            llmcheck.failed("opening", exc)
         return {"status": "error", "text": None, "problems": [f"{type(exc).__name__}: {exc}"], "facts": f}
+    if llmcheck is not None:
+        llmcheck.ok()
     known = members(f)
     text = " ".join(o.paragraph.split())
     p = problems(text, f, o.sources, start) + member_problems(text, known)
@@ -592,12 +597,16 @@ def write(name: str, start: dt.date, wk: dict, core: dict) -> dict:
                                "word not in the facts")) for x in p):
         try:
             o = _call(name, facts_text(f), redo=text, why=p)
+            if llmcheck is not None:
+                llmcheck.ok()
             text = " ".join(o.paragraph.split())
             p = problems(text, f, o.sources, start) + member_problems(text, known)
         except llm.CapReached:
             raise
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:  # noqa: BLE001 - no opening in the draft; llmcheck holds a send
             p = p + [f"shorter rewrite failed: {type(exc).__name__}: {exc}"]
+            if llmcheck is not None:
+                llmcheck.failed("opening rewrite", exc)
     if not p:
         text = label_members(text, known)
     return {"status": "kept" if not p else "dropped", "text": text, "problems": p, "facts": f,

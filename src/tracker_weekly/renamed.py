@@ -10,7 +10,7 @@ things can then go wrong in a bill's line:
   sponsor (who introduced the earlier bill) and no part in the opening (congress_common.upcoming.renamed_since_text);
 - the passage is current but the display title is still the earlier bill's (S. 1383's still is, Dec 1, 2026): the
   title of the passage's own text is shown instead (congress_common.upcoming.title_for_text).
-Bills introduced in the week are not checked (one version). A bill whose titles can't be read holds a send.
+Bills introduced in the week are not checked (one version). One bill whose titles can't be read is an item failure (llm.item_failed): it holds a send only if more than half the items fail.
 """
 from __future__ import annotations
 
@@ -56,7 +56,7 @@ def mark(wk: dict, fetch) -> dict:
     """Checks every bill listed with actions (wk["actions"], wk["late_actions"]) and marks each in place: its title
     becomes the one to show; a renamed one gets renamed=True, stale_title and stale_text, and loses its passage, note,
     label and code sections (all from the earlier text) and its sponsor and cosponsor count (the earlier bill's).
-    Returns what was found, for the run's meta; "hold" lists the bills whose titles could not be read."""
+    Returns what was found, for the run's meta; "hold" lists the bills whose titles could not be read (run.build records each as llm.item_failed)."""
     out = {"checked": 0, "renamed": [], "retitled": [], "hold": []}
     copies = {}                                         # the snapshot's own rows (Coming up, floor.py) stay as published
     for x in wk.get("actions", []) + wk.get("late_actions", []):

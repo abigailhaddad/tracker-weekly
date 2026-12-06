@@ -81,8 +81,8 @@ _client = None
 def client():
     global _client
     if _client is None:
-        import anthropic  # imported here so the rest of the package works without the SDK configured
-        _client = anthropic.Anthropic()
+        from topic_mail import anthropic_client  # imported here so the rest of the package works without the SDK configured
+        _client = anthropic_client()   # retries overload and rate limits for minutes before a call counts as failed
     return _client
 
 

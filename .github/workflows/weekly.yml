@@ -3,8 +3,10 @@
 #
 # Secrets: BUTTONDOWN_API_KEY (only for mode draft/send); ANTHROPIC_API_KEY for the written opening paragraph and the
 # Congressional Record check (the model is in src/tracker_weekly/prompts.yaml; what it writes is checked in code).
-# Without ANTHROPIC_API_KEY the email is built without the opening and lists no Record sections, and a send is held if
-# any Record section was left unchecked. out/<week>_<issue>.opening.json keeps the facts sent and the result.
+# Without ANTHROPIC_API_KEY, or when any Claude call fails after its retries (Record check, opening, 'what it does'
+# sentences, subject line), a send is held: the draft is saved without what failed, and the issue exits 3; a quiet-
+# looking week is held the same way, with nothing drafted. A paragraph or sentence the code's checks turn down is
+# left out and the email still sends. out/<week>_<issue>.opening.json keeps the facts sent and the result.
 # Mode dry-run (default) writes the email to out/ and uploads it as a run artifact; nothing goes to Buttondown.
 # A quiet week (nothing happened) writes only out/<week>_<issue>.json and sends nothing in any mode.
 name: Weekly tracker topics
@@ -71,13 +73,14 @@ jobs:
       - run: pytest -q
       - name: Build the week
         # send-mode turns the event and inputs into --mode/--example/--preview-to; the run loops over the issues.
-        # exit 3 = that issue's send was held (stale data; saved as a draft instead): the loop goes on to the next
+        # exit 3 = that issue's send was held (stale data, Record not complete, no ANTHROPIC_API_KEY or a failed Claude
+        # call; saved as a draft instead): the loop goes on to the next
         # issue and exits 3 at the end; on-held continue records held=true and passes so posts/ from any real send are
         # still committed, and the last step fails the run. Any other non-zero exit (a crash; 2 is an argparse usage
         # error; 4 the Claude spending limit was reached, run.CAP_EXIT: nothing drafted or sent for that issue) stops
         # the loop and fails here, and the notify job opens an issue.
         id: build
-        uses: abigailhaddad/topic-mail/.github/actions/send-mode@368f74fb37ae2ca07fbb350b0a20e444f02659fb
+        uses: abigailhaddad/topic-mail/.github/actions/send-mode@8d24c394a3452ce4b65a9f5e5da492d1d0c4ae3e
         env:
           ISSUES: ${{ inputs.issues || 'jones_act,pra,privacy' }}
           WEEK: ${{ inputs.week }}
@@ -136,7 +139,7 @@ jobs:
     # Scheduled runs, and manual draft/send runs; never example or dry-run test dispatches.
     needs: week
     if: always()
-    uses: abigailhaddad/topic-mail/.github/workflows/notify.yml@368f74fb37ae2ca07fbb350b0a20e444f02659fb
+    uses: abigailhaddad/topic-mail/.github/workflows/notify.yml@8d24c394a3452ce4b65a9f5e5da492d1d0c4ae3e
     permissions:
       issues: write
     with:

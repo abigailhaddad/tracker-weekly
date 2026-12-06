@@ -190,9 +190,11 @@ def check_input(s: dict, core: dict) -> dict:
             "passages": s["passages"]}
 
 
-def check(slug: str, name: str, core: dict, sections: list[dict], ask=None) -> dict:
+def check(slug: str, name: str, core: dict, sections: list[dict], ask=None, llmcheck=None) -> dict:
     """Sets s["check"] = {"status": kept|dropped|unchecked, "reason", "quote", "quote_found"} on each section.
-    Returns {"problems": [...]}. Only the spending limit (llm.CapReached) raises."""
+    Returns {"problems": [...]}. Only the spending limit (llm.CapReached) raises. llmcheck: the run's
+    topic_mail.LLMCheck (rule of 2026-12-05); a call that fails is llm.failed (holds a send); a section the answer
+    skips is llm.refused (not listed; counts toward the item share, which the caller counts with llm.items)."""
     import json
     if not sections:
         return {"problems": []}
@@ -201,19 +203,27 @@ def check(slug: str, name: str, core: dict, sections: list[dict], ask=None) -> d
                                                           reasons="\n".join(f"- {r}" for r in REASONS))
     user = json.dumps([check_input(s, core) for s in sections], indent=1, ensure_ascii=False)
     problems = []
+    answered = False
     try:
         got = {v.id: v for v in ask(system, user).sections}
+        answered = True
+        if llmcheck is not None:
+            llmcheck.ok()
     except llm.CapReached:   # the spending limit stops the run (run.main): never a send with unchecked sections
         raise
     except Exception as exc:  # noqa: BLE001 - recorded; the sections are not listed and a send is held
         got = {}
         problems.append(f"Record check failed: {type(exc).__name__}: {exc}")
+        if llmcheck is not None:
+            llmcheck.failed(f"Record check, {len(sections)} section(s)", exc)
     for s in sections:
         v = got.get(s["granule_id"])
         if v is None:
             s["check"] = {"status": "unchecked", "reason": None, "quote": None, "quote_found": None}
             if not problems:
                 problems.append(f"no verdict for {s['granule_id']}")
+            if answered and llmcheck is not None:
+                llmcheck.refused(f"Record check {s['granule_id']}", "no verdict returned")
             continue
         found = llm.quote_in(v.quote, " ".join(s["passages"]), min_len=12)
         if not found:

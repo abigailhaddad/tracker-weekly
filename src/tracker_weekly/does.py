@@ -151,9 +151,12 @@ def _ask(statute: str, srcs: list[dict], redo: dict[str, tuple[str, list[str]]] 
     return {d.bill.strip(): d for d in r.bills}
 
 
-def write(statute: str, bills: list[dict], fetch=bill_text) -> dict:
+def write(statute: str, bills: list[dict], fetch=bill_text, llmcheck=None) -> dict:
     """{"lines": {bill key: sentence}, "problems": {bill key: [...]}}. Bills without text get NO_TEXT; bills
-    whose sentence fails twice are left out of "lines". Only the spending limit (llm.CapReached) raises."""
+    whose sentence fails twice are left out of "lines". Only the spending limit (llm.CapReached) raises.
+    llmcheck: the run's topic_mail.LLMCheck (rule of 2026-12-05). A call that fails (llm.failed) holds a send. A bill
+    with no sentence returned on either try is llm.refused: it counts toward the item share (the caller, run.build,
+    counts the items) and goes out without a sentence. A sentence the checks turn down twice is not a failure."""
     lines, probs = {}, {}
     srcs = {}
     for b in bills:
@@ -165,15 +168,21 @@ def write(statute: str, bills: list[dict], fetch=bill_text) -> dict:
     if not srcs:
         return {"lines": lines, "problems": probs}
     todo, redo = dict(srcs), None
+    raised = False
     for attempt in range(2):
         try:
             got = _ask(statute, list(todo.values()), redo)
         except llm.CapReached:   # the spending limit stops the run (run.main)
             raise
-        except Exception as exc:  # noqa: BLE001 - a failure means those bills go without a sentence
+        except Exception as exc:  # noqa: BLE001 - those bills go without a sentence (drafts); llmcheck holds a send
             for k in todo:
                 probs[k] = [f"{type(exc).__name__}: {exc}"]
+            if llmcheck is not None:
+                llmcheck.failed(f"what it does, {len(todo)} bill(s)", exc)
+            raised = True
             break
+        if llmcheck is not None:
+            llmcheck.ok()
         redo, nxt = {}, {}
         for k, s in todo.items():
             d = got.get(s["bill"])
@@ -192,4 +201,8 @@ def write(statute: str, bills: list[dict], fetch=bill_text) -> dict:
         todo = nxt
         if not todo:
             break
+    if llmcheck is not None and not raised:
+        for k in todo:
+            if probs.get(k) == ["no sentence returned"]:     # asked twice, answered neither time
+                llmcheck.refused(f"what it does {k}", "no sentence returned, after asking again")
     return {"lines": lines, "problems": probs}
