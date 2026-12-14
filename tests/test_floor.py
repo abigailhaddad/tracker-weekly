@@ -165,3 +165,10 @@ def test_a_record_gap_holds_the_send(monkeypatch, tmp_path, capsys):
     e["meta"]["quiet"] = True                                   # looks quiet, but the Record isn't all there
     assert run.main(args + ["--mode", "send"]) == 3 and sent == ["draft"]
     assert run.main(args + ["--mode", "dry-run"]) == 3          # a quiet week that may be incomplete fails in every mode
+
+
+def test_record_titles_get_their_bill_prefixes_in_the_usual_case():
+    assert floor.record_title("Cost Estimate of H.r.  6502, College Financial Aid Clarity Act") == \
+        "Cost Estimate of H.R. 6502, College Financial Aid Clarity Act"
+    assert floor.record_title("H.j.res. 5 and S.con.res. 3 and S.res. 9") == "H.J.Res. 5 and S.Con.Res. 3 and S.Res. 9"
+    assert floor.record_title("Measures: H.R. 12") == "Measures: H.R. 12"

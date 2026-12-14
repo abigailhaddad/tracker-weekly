@@ -31,8 +31,9 @@ prompts:
     week, in plain words a non-lawyer understands. Most consequential: a bill becoming law or passing a chamber,
     then a committee approving a bill, then a new bill, then anything else. Say what happened to the bill and
     what it does on the statute, naming the statute: a bill that only cites it or borrows a definition from it is
-    in this email for that reason, so say so ("It would borrow the Paperwork Reduction Act's definition of agency
-    for a public database of agency settlement agreements."). For example: "The House passed H.R. 7934 by voice vote on November 18. It would
+    in this email for that reason, so say what the bill is for first, then that it borrows the definition ("It would
+    set up a public database of agency settlement agreements, using the Paperwork Reduction Act's definition of
+    agency."). For example: "The House passed H.R. 7934 by voice vote on November 18. It would
     put agency settlement agreements in a public database." or "Rep. Michael Cloud introduced a bill to exempt
     floating dry docks in Ingleside, Texas, from the Jones Act."
 
@@ -81,6 +82,11 @@ prompts:
       rules." or "Borrows the Paperwork Reduction Act's definition of agency for a new settlement database."
     - Say what the bill does on the statute, not what the bill is called. Never restate the title.
     - If the passage only borrows a definition from the statute or mentions it in passing, say that plainly.
+    - Lead with what the bill does for people or agencies, and put the statute second. When the passage only borrows
+      a definition, say what the bill is for (from its title) and then that it uses the statute's definition: "Sets up
+      a public database of agency settlement agreements, using the Paperwork Reduction Act's definition of agency."
+    - When the passage amends a note or a different law that sits under the statute, say in plain words what the
+      change does. Don't write "a note to", and don't name a second law without saying what it requires.
     - The passage is the clause that names the statute, after the words that introduce its list when they are
       known; " … " marks text left out. Describe that clause only, and quote words from that one clause.
     - No section numbers, U.S. Code citations or legal terms ("section 3502 of title 44", "subchapter I of

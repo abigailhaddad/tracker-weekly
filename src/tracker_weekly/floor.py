@@ -52,6 +52,16 @@ LABEL_RE = {"hr": r"H\.\s*R\.", "s": r"S\.", "hres": r"H\.\s*Res\.", "sres": r"S
             "sconres": r"S\.\s*Con\.\s*Res\."}
 
 
+_BILL_CASE = re.compile(r"\b([HS])\.(r|res|j\.res|con\.res)\.(?=\s*\d)", re.I)
+_BILL_FORM = {"r": "R.", "res": "Res.", "j.res": "J.Res.", "con.res": "Con.Res."}
+
+
+def record_title(t) -> str:
+    """GovInfo's section title, whitespace collapsed, with its bill prefixes in the usual case ("Cost Estimate of
+    H.r. 6502" -> "H.R. 6502", "H.j.res. 5" -> "H.J.Res. 5")."""
+    t = " ".join(str(t or "").split())
+    return _BILL_CASE.sub(lambda m: f"{m.group(1).upper()}.{_BILL_FORM[m.group(2).lower()]}", t)
+
 def statute_patterns(core: dict) -> list[re.Pattern]:
     return [re.compile(crec.loosen(p), re.I) for p in (core.get("issue") or {}).get("text_patterns") or []]
 
@@ -101,7 +111,7 @@ def match(g: dict, pats: list[re.Pattern], bills: dict[str, re.Pattern], fill=cr
                 speakers[key] = {"name": who.get("name") or who.get("parsed"), "party": who.get("party"),
                                  "state": who.get("state"), "bioguide": who.get("bioguide")}
     ps = _passages(text, spans)
-    return {"granule_id": g["granule_id"], "date": g["date"], "title": " ".join((g.get("title") or "").split()),
+    return {"granule_id": g["granule_id"], "date": g["date"], "title": record_title(g.get("title")),
             "chamber": g.get("granule_class") or "", "url": g["url"], "cite": g.get("cite"),
             "mention_kind": "speech" if spoken else "inserted_text", "speakers": list(speakers.values()),
             "statute_matches": sorted({" ".join(h[2].split()).lower() for h in s_hits}),
