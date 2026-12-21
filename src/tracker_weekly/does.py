@@ -12,7 +12,8 @@ any) and writes one sentence (prompts.yaml, `what_it_does`). A sentence is used 
 - no bare "the Commission" or "the Secretary" (UNNAMED); when the passage relies on one, the bill's own definition
   is looked up in its text on GovInfo and given to Claude;
 A bill with no stored passage or note gets NO_TEXT and no model call. A sentence that fails is asked for
-once more with the problems listed; if it fails again, the bill is shown without one (and the run log says why).
+once more with the problems listed; one that failed only on length both times gets a third ask for SHORTEN_TO words;
+if it still fails, the bill is shown without one (and the run log says why).
 """
 from __future__ import annotations
 
@@ -25,6 +26,8 @@ from . import money
 from . import opening
 
 MAX_WORDS = 25
+SHORTEN_TO = 18      # what a sentence that was only too long is asked for the third time: well under MAX_WORDS
+TOO_LONG = "too long"
 NO_TEXT = llm.CONFIG["text"]["no_text"]   # prompts.yaml
 STOP = {"a", "an", "the", "of", "and", "or", "to", "for", "in", "on", "act", "bill", "this", "that", "with", "by", "from",
         "its", "it", "as", "at", "be", "is", "are", "would"}
@@ -103,7 +106,7 @@ def problems(text: str, src: dict, quote: str, statute: str) -> list[str]:
     if len(opening.count_sentences(t)) != 1:
         out.append("not one sentence")
     if len(t.split()) > MAX_WORDS:
-        out.append(f"too long ({len(t.split())} words)")
+        out.append(f"{TOO_LONG} ({len(t.split())} words)")
     if extra := llm.numbers(money.strip_rounded(t, body)) - llm.numbers(body):   # $316 million for $315,700,000
         out.append(f"numbers not in the bill's text: {sorted(extra)}")
     words = set(re.findall(r"[A-Za-z][A-Za-z'’.]*", body)) | set(re.findall(r"[A-Za-z][A-Za-z'’]*", body))
@@ -169,22 +172,32 @@ def write(statute: str, bills: list[dict], fetch=bill_text, llmcheck=None) -> di
         return {"lines": lines, "problems": probs}
     todo, redo = dict(srcs), None
     raised = False
-    for attempt in range(2):
+    for attempt in range(3):
+        asked = todo
+        if attempt == 2:
+            # a third ask only for sentences whose one problem, both times, was length (privacy, Dec 7 week: H.R.
+            # 9237 went out with no sentence over "too long (26 words)"), told to aim well under the limit; the
+            # answer gets every check again
+            asked = {k: s for k, s in todo.items() if probs.get(k) and all(x.startswith(TOO_LONG) for x in probs[k])}
+            if not asked:
+                break
+            redo = {s["bill"]: (redo[s["bill"]][0], [f"{TOO_LONG} ({len(redo[s['bill']][0].split())} words): write it "
+                                                      f"in {SHORTEN_TO} words or fewer"]) for s in asked.values()}
         try:
-            got = _ask(statute, list(todo.values()), redo)
+            got = _ask(statute, list(asked.values()), redo)
         except llm.CapReached:   # the spending limit stops the run (run.main)
             raise
         except Exception as exc:  # noqa: BLE001 - those bills go without a sentence (drafts); llmcheck holds a send
-            for k in todo:
+            for k in asked:
                 probs[k] = [f"{type(exc).__name__}: {exc}"]
             if llmcheck is not None:
-                llmcheck.failed(f"what it does, {len(todo)} bill(s)", exc)
+                llmcheck.failed(f"what it does, {len(asked)} bill(s)", exc)
             raised = True
             break
         if llmcheck is not None:
             llmcheck.ok()
         redo, nxt = {}, {}
-        for k, s in todo.items():
+        for k, s in asked.items():
             d = got.get(s["bill"])
             if d is None:
                 p, txt = ["no sentence returned"], ""
@@ -198,7 +211,7 @@ def write(statute: str, bills: list[dict], fetch=bill_text, llmcheck=None) -> di
             else:
                 lines[k] = txt
                 probs.pop(k, None)
-        todo = nxt
+        todo = {**{k: s for k, s in todo.items() if k not in asked}, **nxt}   # bills not asked this time stay as they were
         if not todo:
             break
     if llmcheck is not None and not raised:

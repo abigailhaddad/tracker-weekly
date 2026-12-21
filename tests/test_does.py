@@ -85,3 +85,29 @@ def test_no_lookup_when_the_passage_names_everything():
     calls = []
     does.source(JONES, fetch=lambda bill: calls.append(1) or "")
     assert calls == []
+
+
+def test_a_sentence_only_too_long_twice_gets_a_third_shorter_ask(monkeypatch):
+    """privacy, Dec 7 week: H.R. 9237 went out with no sentence because both tries were 26 words (the limit is 25).
+    A third ask, for SHORTEN_TO words, only when length was the one problem; its answer is checked like any other."""
+    long_ = "Exempts " + "very " * 25 + "certain floating dry docks in Ingleside, Texas, from Jones Act rules."
+    good = "Exempts certain floating dry docks in Ingleside, Texas, from Jones Act rules."
+    calls = []
+    def fake(model_cls, system, user, effort, max_tokens=4000):
+        calls.append(user)
+        return model_cls(bills=[{"bill": "H.R. 10971", "does": long_ if len(calls) < 3 else good, "quote": Q_J}])
+    monkeypatch.setattr(llm, "_parse", fake)
+    r = does.write("Jones Act", [JONES])
+    assert r["lines"] == {"119-hr-10971": good} and len(calls) == 3, (r, len(calls))
+    assert f"{does.SHORTEN_TO} words or fewer" in calls[2]
+    assert r["problems"] == {}
+
+
+def test_a_third_ask_is_not_made_for_other_problems(monkeypatch):
+    calls = []
+    def fake(model_cls, system, user, effort, max_tokens=4000):
+        calls.append(user)
+        return model_cls(bills=[{"bill": "H.R. 10971", "does": "Repeals " + "very " * 25 + "the Jones Act.", "quote": Q_J}])
+    monkeypatch.setattr(llm, "_parse", fake)
+    r = does.write("Jones Act", [JONES])
+    assert r["lines"] == {} and len(calls) == 2

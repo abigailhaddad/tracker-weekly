@@ -9,7 +9,7 @@ dependencies = [
     "pyyaml>=6",
     "requests>=2.31",
     "topic-mail @ git+https://github.com/abigailhaddad/topic-mail@afd5ffc1268f0646b2521dcafe2fdf4045a1b34c",
-    "congress-common @ git+https://github.com/abigailhaddad/congress-common@c79a8eaa7c77f4ff2a7d694a8ed8e24d02ddba6d",
+    "congress-common @ git+https://github.com/abigailhaddad/congress-common@962462334bbfb2372f1a27746cfafc7d08fc8ca1",
 ]
 
 [project.optional-dependencies]
