@@ -9,7 +9,7 @@ from tracker_weekly import select as sel
 MON = dt.date(2026, 11, 16)
 
 
-def bill(key, match_type="references", first_seen="2026-09-22T14:00:00+00:00", title="A bill", **kw):
+def bill(key, match_type="exempts", first_seen="2026-09-22T14:00:00+00:00", title="A bill", **kw):
     c, t, n = key.split("-")
     return {"key": key, "match_type": match_type, "first_seen_at": first_seen, "title": title, "congress": int(c),
             "bill_type": t, "number": int(n), "introduced_date": "2026-01-01",
@@ -102,7 +102,7 @@ def test_only_excluded_items_is_still_quiet():
     assert wk["quiet"] is True
     assert wk["excluded"] == {"actions_on_related_or_none_bills": 1, "actions_on_bills_not_in_bill_list": 0,
                               "actions_on_earlier_congress_bills": 0, "new_bills_related_or_none": 1,
-                              "found_this_week_earlier_congress": [], "found_this_week_introduced_earlier": []}
+                              "found_this_week_earlier_congress": [], "found_this_week_introduced_earlier": [], "bills_with_only_bookkeeping": []}
 
 
 # --- related / none exclusion ----------------------------------------------------------------
@@ -464,3 +464,49 @@ def test_a_rerun_after_a_sent_edition_saves_what_buttondown_sent(held_env, monke
     assert run.main(args + ["--mode", "send"]) == 0
     text = (tmp_path / "posts" / "jones-act" / "2026-11-16.md").read_text(encoding="utf-8")
     assert "Sent body." in text and "Sent subject" in text and "Body." not in text.replace("Sent body.", "")
+
+
+# --- 2026-12-30 review: bookkeeping and bills that only cite the statute ----------------------
+
+def test_a_bill_with_only_bookkeeping_is_left_out_and_logged():
+    """S. 4784, Dec 20, 2026: both tracker emails listed it for "Motion by Senator Thune to reconsider the vote ..."."""
+    t = ("Motion by Senator Thune to reconsider the vote (Record Vote No. 195) by which cloture was not invoked on the motion "
+         "to proceed to the measure agreed to in Senate by Voice Vote.")
+    wk = sel.week(snap([bill("119-s-4784")], {"119-s-4784": [act("2026-11-18", t)]}), None, MON)
+    assert wk["actions"] == [] and wk["quiet"] is True
+    assert wk["excluded"]["bills_with_only_bookkeeping"] == ["119-s-4784"]
+
+
+def test_bills_that_only_cite_the_statute_get_one_line_each():
+    """Privacy Act, Dec 30, 2026: seven of nine bills only named the Act, one "in passing", at three lines each."""
+    does_it = bill("119-hr-2", "exempts", title="Exempting Act")
+    cites = bill("119-hr-3", "references", title="Citing Act")
+    passed = act("2026-11-18", "Passed/agreed to in House: On passage Passed by voice vote.")
+    now = snap([does_it, cites], {"119-hr-2": [passed], "119-hr-3": [act("2026-11-12", "Introduced in House"), passed]})
+    prev = snap([does_it, cites], {})
+    body = render.body("privacy", "Privacy Act of 1974", MON, sel.week(now, prev, MON), "g", sel.eastern_date,
+                       does={"119-hr-2": "Exempts a program."})
+    main, rest = body.split("## Bills that cite the Privacy Act of 1974 without changing it\n\n")
+    assert "Exempting Act" in main and "Citing Act" not in main
+    assert body.count("Citing Act") == 1 and "Citing Act. Nov 18: Passed the House by voice vote" in rest   # its latest action, once
+
+
+def test_a_bill_that_only_cites_the_statute_is_never_the_lead():
+    """Privacy Act, Dec 30, 2026: the top item tried was a bill promising "the same level of privacy the Privacy Act provides"."""
+    from tracker_weekly import opening
+    passed = act("2026-11-18", "Passed/agreed to in House: On passage Passed by voice vote.")
+    cites, exempts = bill("119-hr-3", "references", title="Citing Act"), bill("119-hr-2", "exempts", title="Exempting Act")
+    wk = sel.week(snap([cites], {"119-hr-3": [passed]}), None, MON)
+    assert wk["quiet"] is False and opening.has_week_items(wk, MON) is False      # still sent, with no top item
+    wk = sel.week(snap([cites, exempts], {"119-hr-3": [passed], "119-hr-2": [passed]}), None, MON)
+    f = opening.facts("Privacy Act of 1974", MON, wk, {"bills": [cites, exempts]})
+    assert opening.has_week_items(wk, MON) and "Citing Act" not in opening.facts_text(f) and "Exempting Act" in opening.facts_text(f)
+
+
+def test_a_bill_signed_after_its_congress_ended_is_news():
+    """48 of the 118th Congress's laws have a latest action of Jan 4, 2025, the 119th's second day."""
+    b = bill("119-hr-2", "exempts", title="Signed Late Act")
+    wk = sel.week(snap([b], {"119-hr-2": [act("2027-01-05", "Signed by President.")]}), None, dt.date(2027, 1, 4))
+    body = render.body("pra", "Paperwork Reduction Act", dt.date(2027, 1, 4), wk, "g", sel.eastern_date)
+    assert "H.R. 2 (119th Congress)" in body and "Signed by the President" in body
+    assert sel.week(snap([b], {"119-hr-2": [act("2027-02-02", "Signed by President.")]}), None, dt.date(2027, 2, 1))["actions"] == []

@@ -20,7 +20,7 @@ WEEK = dt.date(2026, 11, 23)
 AS_OF = dt.datetime(2026, 12, 2, 12, tzinfo=dt.timezone.utc)
 
 
-def bill(key, introduced, first_seen, title, match_type="references", sponsor="Rep. Doe, Jane [D-NY-1]"):
+def bill(key, introduced, first_seen, title, match_type="exempts", sponsor="Rep. Doe, Jane [D-NY-1]"):
     c, t, n = key.split("-")
     return {"key": key, "match_type": match_type, "first_seen_at": first_seen, "introduced_date": introduced,
             "title": title, "congress": int(c), "bill_type": t, "number": int(n), "sponsor_name": sponsor,

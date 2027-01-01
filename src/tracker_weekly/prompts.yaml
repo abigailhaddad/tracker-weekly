@@ -193,6 +193,7 @@ text:
   what_happened: What happened this week
   what_else_happened: What else happened this week   # when the lead names one of the week's bills
   on_the_floor: On the floor (Congressional Record)
+  only_cites: "Bills that cite the {name} without changing it"   # one line each (render.only_cites)
   late_heading: Found this week, dated earlier            # dated before the week, first in the data this week
   late_note: "Dated in the {days} days before this week and added to the tracker's data this week: Congress posted it late, or the tracker found the bill late."
   sponsor: ", from {member}"

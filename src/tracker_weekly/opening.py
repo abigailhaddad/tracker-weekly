@@ -241,8 +241,8 @@ def floor_in_week(wk: dict, start: dt.date) -> list[dict]:
 
 def has_week_items(wk: dict, start: dt.date) -> bool:
     """Whether anything is dated in the week itself. Without that there is no lead: an email of only late items
-    (dated before the week) has no top item."""
-    return bool(wk["new_bills"] or wk["actions"] or floor_in_week(wk, start))
+    (dated before the week), or of bills that only cite the statute, has no top item."""
+    return bool([x for x in wk["new_bills"] + wk["actions"] if not sel.only_cites(x["bill"])] or floor_in_week(wk, start))
 
 
 def counts(wk: dict, start: dt.date) -> dict:
@@ -254,16 +254,18 @@ def counts(wk: dict, start: dt.date) -> dict:
 def facts(name: str, start: dt.date, wk: dict, core: dict) -> dict:
     """Everything the opening may draw on, as one JSON-able dict: the week's own items only. Items dated before the
     week (late_actions, a Record section or amendment dated earlier) are never in it, so are never the lead
+    (A bill that only cites the statute has one line near the end, so it is never the lead either.)
     (2026-11-30: the Nov 23 PRA email led with S. 69's Nov 18 committee approval, the Privacy Act email with
     H.R. 11055's Nov 18 introduction)."""
     end = start + dt.timedelta(days=6)
     bills = {b["key"]: b for b in core.get("bills") or []}
+    lead = lambda xs: [x for x in xs if not sel.only_cites(x["bill"])]  # noqa: E731
     out = {"statute": name,
            "week": {"from": human_date(start), "through": human_date(end)},
            "counts": counts(wk, start),
-           "new_bills_introduced_this_week": [bill_fact(x) for x in wk["new_bills"]],
+           "new_bills_introduced_this_week": [bill_fact(x) for x in lead(wk["new_bills"])],
            # a bill renamed since its stored text (renamed.py) is not described: its passage is the earlier bill's
-           "actions_this_week": [bill_fact(x) for x in wk["actions"] if not x["bill"].get("renamed")],
+           "actions_this_week": [bill_fact(x) for x in lead(wk["actions"]) if not x["bill"].get("renamed")],
            "congressional_record_this_week": [floor_fact(s, bills) for s in floor_in_week(wk, start)]}
     return out
 

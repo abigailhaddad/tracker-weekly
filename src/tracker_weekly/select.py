@@ -2,7 +2,8 @@
 
 Everything is dated by when it happened (Congress.gov's dates), never by when the tracker noticed it, and only bills
 of the Congress sitting that week are listed: the tracker's data also holds bills from every earlier Congress back to
-the 1970s, and a bill from an earlier Congress is never news, however it reaches the data.
+the 1970s, and a bill from an earlier Congress is never news, however it reaches the data (but for the one that just
+ended, in January: sitting()).
 
 - new bills: bills of the sitting Congress introduced during the week (introduced_date);
 - actions: every recorded action dated in the week on a tracked bill of the sitting Congress;
@@ -32,6 +33,9 @@ from __future__ import annotations
 import datetime as dt
 import re
 from zoneinfo import ZoneInfo
+
+from congress_common import actions as acts
+from congress_common import congress
 
 EASTERN = ZoneInfo("America/New_York")
 EXCLUDED_TYPES = ("related", "none", None)  # as build.py's "what's new"
@@ -72,12 +76,6 @@ def tracked_bills(core: dict) -> dict[str, dict]:
     return {b["key"]: b for b in core.get("bills") or [] if b.get("match_type") not in EXCLUDED_TYPES}
 
 
-def congress_on(d: dt.date) -> int:
-    """The Congress sitting on day d: the 119th from Jan 3, 2025 through Jan 2, 2027."""
-    c = (d.year - 1789) // 2 + 1
-    return c - 1 if d.year % 2 == 1 and (d.month, d.day) < (1, 3) else c
-
-
 def bill_congress(b: dict) -> int | None:
     c = b.get("congress") or str(b.get("key") or "").split("-")[0]
     try:
@@ -87,9 +85,10 @@ def bill_congress(b: dict) -> int | None:
 
 
 def sitting(start: dt.date) -> set[int]:
-    """The Congress(es) sitting during the week (two only for the week of Jan 3 in an odd year)."""
+    """The Congress(es) whose bills the week lists: the sitting one, and in January of an odd year the one that just ended
+    too, while its last bills are signed (congress_common.congress.congresses_for)."""
     lo, hi = week_bounds(start)
-    return {congress_on(lo), congress_on(hi)}
+    return set(congress.congresses_for(lo, hi))
 
 
 def current_bills(core: dict, start: dt.date) -> dict[str, dict]:
@@ -180,6 +179,17 @@ def new_bill_items(core: dict, actions: dict, start: dt.date) -> list[dict]:
     return out
 
 
+def only_cites(b: dict) -> bool:
+    """The tracker's label: the bill cites or relies on the statute without changing it or exempting anything from it."""
+    return b.get("match_type") == "references"
+
+
+def sayable(items: list[dict]) -> list[dict]:
+    """The bills with something to say about their actions. One whose only action is bookkeeping has no line
+    (congress_common.actions.lines) and is left out: S. 4784, Dec 20, 2026, a motion to reconsider a failed vote."""
+    return [x for x in items if acts.lines(x["actions"], x["bill"].get("bill_type") or "")]
+
+
 def week(snap: dict, prev: dict | None, start: dt.date, floor: list[dict] | None = None,
          amendment_candidates: list[dict] | None = None) -> dict:
     """floor: the week's Record sections to list (floor.py, checked); amendment_candidates: the week's amendment text
@@ -187,8 +197,8 @@ def week(snap: dict, prev: dict | None, start: dt.date, floor: list[dict] | None
     core, actions = snap["core"], snap["actions"]
     new = new_bill_items(core, actions, start)
     new_keys = {x["bill"]["key"] for x in new}
-    out = {"new_bills": new,
-           "actions": [x for x in week_actions(core, actions, start) if x["bill"]["key"] not in new_keys],
+    moved = [x for x in week_actions(core, actions, start) if x["bill"]["key"] not in new_keys]
+    out = {"new_bills": new, "actions": sayable(moved),
            "floor": list(floor or []), "late_actions": [],
            "excluded": excluded_counts(core, actions, start)}
     # Actions dated before the week that first appeared in this week's data. 2026-11-29: they go in the email (until
@@ -198,7 +208,10 @@ def week(snap: dict, prev: dict | None, start: dt.date, floor: list[dict] | None
     if prev is not None:
         out["late_arriving"]["actions"] = [x for x in late_actions(core, actions, prev["core"], prev["actions"], start)
                                            if x["bill"]["key"] not in new_keys]
-    out["late_actions"] = out["late_arriving"]["actions"]
+    out["late_actions"] = sayable(out["late_arriving"]["actions"])
+    out["excluded"]["bills_with_only_bookkeeping"] = sorted(
+        {x["bill"]["key"] for x in moved + out["late_arriving"]["actions"]}
+        - {x["bill"]["key"] for x in out["actions"] + out["late_actions"]})
     # Amendment text ("Text of amendments", "Text of Senate Amendment 6881") is not listed as such; run.py reads each
     # one's text and lists only those that do something to the statute (amendments.py), which then make the week
     # worth sending.
