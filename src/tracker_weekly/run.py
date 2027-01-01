@@ -205,7 +205,8 @@ def make_does(slug: str, name: str, wk: dict, use_llm: bool | None, llmcheck=Non
     if not use_llm:
         return None
     bills = [x["bill"] for x in wk["new_bills"] + wk["actions"] + wk["late_actions"]
-             if not x["bill"].get("renamed")]            # renamed since its stored text (renamed.py): no sentence
+             if not x["bill"].get("renamed")             # renamed since its stored text (renamed.py): no sentence
+             and not render.only_cites(x["bill"])]       # one line, with no sentence
     bills += [amendments.as_bill(e) for e in wk.get("amendments", [])]
     r = does.write(name, bills, llmcheck=llmcheck)
     for k, p in r["problems"].items():

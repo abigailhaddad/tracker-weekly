@@ -15,7 +15,7 @@ from congress_common import upcoming
 from congress_common.markdown import esc, short_date, url  # noqa: F401
 
 from .llm import CONFIG
-from .select import LATE_LOOKBACK_DAYS
+from .select import LATE_LOOKBACK_DAYS, only_cites
 
 T = CONFIG["text"]            # every word below is in prompts.yaml (text)
 REPO = "https://github.com/abigailhaddad/tracker-weekly"   # the one place the repo URL is written (email footer)
@@ -122,6 +122,25 @@ def bill_block(slug: str, item: dict, year: int, does: dict | None = None) -> li
     more = actions_cut(item["actions"], b.get("bill_type") or "", len(shown))
     if more:
         out.append(f"  - {esc(T['more_actions'].format(n=more, actions='action' if more == 1 else 'actions'))}")
+    return out
+
+
+def cites_lines(slug: str, items: list[dict], year: int) -> list[str]:
+    """One line per bill that only cites the statute: its number, title and latest action. 2026-12-30: the Privacy Act
+    email gave three lines each to bills that name the Act among laws to follow, one "in passing"."""
+    by_bill: dict[str, tuple[dict, list]] = {}
+    for x in items:
+        b, got = by_bill.setdefault(x["bill"]["key"], (x["bill"], []))
+        got += acts.lines(x["actions"], b.get("bill_type") or "")
+    out = []
+    for b, got in by_bill.values():
+        line = f"- **[{esc(bill_label(b, year))}]({url(bill_link(slug, b))})**"
+        if b.get("title"):
+            line += f", {esc(title_in_line(b['title']))}"
+        if got:
+            d, what = max(got, key=lambda g: g[0])
+            line += f". {short_date(d, year)}: {esc(what)}"
+        out.append(line)
     return out
 
 
@@ -254,6 +273,11 @@ def body(slug: str, name: str, start: dt.date, wk: dict, generated_at: str, east
     what = T["what_else_happened"] if lead_names_a_bill(opening, wk, y) else T["what_happened"]
     above = {x["bill"]["key"] for x in wk["new_bills"] + wk["actions"]}   # the lead's bill included
     lead, wk = lead_and_rest(slug, opening, wk, y)
+    led = above - {x["bill"]["key"] for x in wk["new_bills"] + wk["actions"]}              # the lead's own bill
+    # a bill that only cites the statute has one line near the end, whichever list it came from
+    cites = [x for k in ("new_bills", "actions", "late_actions") for x in wk[k]
+             if only_cites(x["bill"]) and not (k == "late_actions" and lead and x["bill"]["key"] in led)]
+    wk = {**wk, **{k: [x for x in wk[k] if not only_cites(x["bill"])] for k in ("new_bills", "actions", "late_actions")}}
     out = [f"## {T['top_item']}", "", lead, ""] if lead else []
     if wk["new_bills"]:
         out += [f"## {T['new_bills']}", ""]
@@ -287,6 +311,8 @@ def body(slug: str, name: str, start: dt.date, wk: dict, generated_at: str, east
         for e in amend_late:
             out += amendment_block(e, y, does)
         out.append("")
+    if cites:
+        out += [f"## {T['only_cites'].format(name=name)}", ""] + cites_lines(slug, cites, y) + [""]
     if coming:
         out += [f"## {upcoming.HEADING}", ""] + [l for x in coming for l in upcoming.coming_up_block(x, "", in_scope)] + [""]
     claude = bool(opening) or any(v and v != NO_TEXT for v in (does or {}).values())
